@@ -1,7 +1,7 @@
 // Los objetos: qué salen de las piñatas, qué hacen y quién manda. Fuera de línea manda tu carrera; en línea,
-// la sala: el navegador solo pide usar y aplica lo que la sala le cuenta. Nombres e ideas propuestos, sin aprobar.
+// la sala: el navegador solo pide usar y aplica lo que la sala le cuenta.
 import { Azar, hacia, mezclar, topar } from './azar';
-import type { Carro, Suceso } from './carro';
+import { maneraDe, type Carro, type Suceso } from './carro';
 import type { Muestra, Pista } from './pista';
 
 export const OBJETOS = [
@@ -35,7 +35,7 @@ export interface Donde { pista: Pista; carros: Carro[]; orden: number[]; t: numb
 
 /** Cambia un carro según lo que le pasó. Es lo único que toca sus efectos, aquí y en línea. */
 export function aplicar(c: Carro, que: Suceso, n: number) {
-	const quita = (o: number) => { const i = c.bolsa.indexOf(o); if (i >= 0) c.bolsa.splice(i, 1); };
+	const k = maneraDe(c.modelo).aguanta, quita = (o: number) => { const i = c.bolsa.indexOf(o); if (i >= 0) c.bolsa.splice(i, 1); };
 	if (que === 'pinata') c.rueda = DURA.rueda;
 	else if (que === 'objeto') { c.rueda = 0; if (c.bolsa.length < BOLSA) c.bolsa.push(n); }
 	else if (que === 'fruta') c.frutas = topar(n, 0, LLENO);
@@ -44,11 +44,12 @@ export function aplicar(c: Carro, que: Suceso, n: number) {
 		if (o === O.raspadura) { if (c.quien === 'red') return; c.empuje = Math.max(c.empuje, mas ? 2.7 : 1.5); c.vel = Math.max(c.vel, 24); }
 		else if (o === O.pintao) { c.sombrero = mas ? 2 : 1; c.sombra = DURA.sombrero; }
 		else if (o === O.diablo) { c.bus = DURA.bus + (mas ? 2 : 0); c.trompo = c.pegado = c.mojado = 0; c.derrape = c.nivel = c.carga = 0; }
-	} else if (que === 'trompo') { c.trompo = DURA.trompo; c.vel *= 0.45; c.derrape = c.nivel = c.carga = c.empuje = 0; c.quemando = false; c.calma = DURA.trompo + DURA.calma; c.tregua = 7; }
-	else if (que === 'pegado') { c.pegado = DURA.pegado; c.vel *= 0.6; c.derrape = c.nivel = c.carga = c.empuje = 0; c.calma = DURA.pegado + DURA.calma; c.tregua = 7; }
-	else if (que === 'mojado') { c.mojado = DURA.mojado + n; }
+	} else if (que === 'trompo') { c.trompo = DURA.trompo * k; c.vel *= 0.45; c.derrape = c.nivel = c.carga = c.empuje = 0; c.quemando = false; c.calma = DURA.trompo + DURA.calma; c.tregua = 7; }
+	else if (que === 'pegado') { c.pegado = DURA.pegado * k; c.vel *= 0.6; c.derrape = c.nivel = c.carga = c.empuje = 0; c.calma = DURA.pegado + DURA.calma; c.tregua = 7; }
+	else if (que === 'mojado') { c.mojado = (DURA.mojado + n) * k; }
 	else if (que === 'tapa') { c.sombrero = Math.max(0, c.sombrero - 1); c.calma = Math.max(c.calma, 1); }
 	else if (que === 'robado') quita(n);
+	else if (que === 'marea') { c.luna = 0; if (c.quien !== 'red') c.empuje = Math.max(c.empuje, n ? 0.8 : 1.8); }
 }
 /** El tiempo de los efectos corre igual para todos. */
 export function pasarEfectos(c: Carro, dt: number) {

@@ -10,7 +10,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--crema); out
 /* Los botones son piezas de pixel art: borde macizo, esquina cortada y canto de abajo. */
 .pieza { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 18px 8px; background: var(--crema); color: var(--tinta); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 -5px 0 #2c224033; }
 .pieza:active { transform: translateY(3px); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 3px 0 #2c224033; }
-.pieza.sol { background: var(--sol); } .pieza.mar { background: var(--mar); color: #fff; } .pieza.sol:hover { background: #ffd24f; } .pieza:hover { filter: brightness(1.04); }
+.pieza.sol { background: var(--sol); } .pieza.mar { background: var(--mar); color: #fff; } .pieza.rojo { background: var(--rojo); color: #fff; } .pieza.sol:hover { background: #ffd24f; } .pieza:hover { filter: brightness(1.04); }
 .borde { text-shadow: -3px 0 var(--tinta), 3px 0 var(--tinta), 0 -3px var(--tinta), 0 3px var(--tinta), -3px -3px var(--tinta), 3px -3px var(--tinta), -3px 3px var(--tinta), 3px 3px var(--tinta), 0 6px var(--tinta); }
 .velo { position: fixed; inset: 0; display: grid; place-items: center; background: #2c2240a8; padding: var(--a) var(--d) var(--b) var(--i); overflow: auto; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }

@@ -1,5 +1,6 @@
 // Pilotos y carros, moldeados con cajas y vestidos de pixel art. Miran hacia +Z y pisan en y = 0.
-import { Forma } from './forma';
+import { CAMPOS, Forma } from './forma';
+import { cuadro } from './laminas';
 
 /** Huesos: chasis, cuatro ruedas, cuerpo, cabeza, brazos y lo que cuelga (cola, bufanda). */
 export const H = { chasis: 0, rueda: 1, cuerpo: 5, cabeza: 6, brazos: 7, cuelga: 8 } as const;
@@ -112,14 +113,21 @@ const CASCOS: ((f: Forma) => void)[] = [
 		f.caja(-0.2, 0.88, -0.72, 0.52, 0.42, 0.42, BLANCO, { dibujos: { arriba: 'mangos' } }).caja(0.3, 0.8, -0.72, 0.4, 0.28, 0.4, 0xffd8c0, { dibujos: { arriba: 'mangos' } }); f.de('liso').caja(0, 0.5, 0.05, 1.01, 0.06, 1.63, 0x3fbf5c);
 	}
 ];
+/** El color que manda en cada carro: es el que cambia con la pintura. En los de madera se tiñe la madera. */
+const MANDA = [0xf0384a, 0xf0c890, 0xffd23a, 0x3f7df2, 0xaeb4cc, BLANCO];
 const RINES = [0xffffff, 0x9ff0ea, 0xffd9d0, 0xcfe0ff, 0xffd7a6, 0xd5f7c4];
 /** Un carro con su piloto: una sola malla, los huesos la mueven. */
-export function carroCompleto(p: number, m: number) {
+export function carroCompleto(p: number, m: number, pintura: number | null = null) {
 	const f = new Forma();
 	f.den = 26; f.de('liso').caja(0, 0.24, 0, 0.74, 0.12, 1.9, TINTA);
 	f.de('tronco').caja(0, 0.3, 0.72, 1.1, 0.08, 0.1, 0x8a86a0).caja(0, 0.35, -0.66, 1.1, 0.1, 0.12, 0x8a86a0);
 	f.de('liso').caja(0, 0.72, -0.4, 0.56, 0.44, 0.12, TINTA, { afina: [0.8, 1], corre: -0.06 });
-	CASCOS[m % CASCOS.length](f); escapes(f); ruedas(f, RINES[m % RINES.length]); piloto(f, p);
+	const de = f.v.length; CASCOS[m % CASCOS.length](f);
+	if (pintura !== null) {
+		const q = MANDA[m % MANDA.length], r = [q >> 16, (q >> 8) & 255, q & 255], n = [pintura >> 16, (pintura >> 8) & 255, pintura & 255], h = cuadro('huacal'), v = f.v;
+		for (let i = de; i < v.length; i += CAMPOS) if (v[i + 6] === r[0] && v[i + 7] === r[1] && v[i + 8] === r[2] && (m !== 5 || v[i + 11] === h)) for (let k = 0; k < 3; k++) v[i + 6 + k] = m === 5 || m === 1 ? n[k] * 0.8 + 51 : n[k];
+	}
+	escapes(f); ruedas(f, RINES[m % RINES.length]); piloto(f, p);
 	return f;
 }
 /** Un mango brillante para recoger. */

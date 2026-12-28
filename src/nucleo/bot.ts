@@ -1,7 +1,7 @@
 // Un rival mira un poco adelante en la trazada y pide lo mismo que pediría una persona.
 import { Azar, corto, topar } from './azar';
 import type { Carrera } from './carrera';
-import { MANEJO, type Carro, type Mando } from './carro';
+import { MANEJO, maneraDe, type Carro, type Mando } from './carro';
 import { BOLSA, O } from './objetos';
 import type { Muestra, Pista } from './pista';
 
@@ -33,7 +33,7 @@ export class Bot {
 		if ((this.cambia -= dt) < 0) { this.cambia = this.z.entre(1.2, 3); this.meta = this.z.entre(-1.5, 1.5); }
 		this.gusto += (this.meta - this.gusto) * dt * 0.8;
 		let ruta = c.ruta, s = c.s + ve;
-		if (abierto && this.va && !c.ruta && s > p.sale - 2 && s < p.sale + 26) { ruta = 1; s = Math.max(4, s - p.sale + 2); }
+		if (abierto && (this.va || w?.abrio === c.id) && !c.ruta && s > p.sale - 2 && s < p.sale + 26) { ruta = 1; s = Math.max(4, s - p.sale + 2); }
 		else if (c.ruta && s > p.atajo.largo - 3) { s = p.vuelve + (s - p.atajo.largo) + 5; ruta = 0; }
 		const q = p.rutaDe(ruta), e = q.en(ruta ? s : s % L, M);
 		let d = topar(q.linea(s) + this.gusto, -e.w + 1.5, e.w - 1.5);
@@ -45,15 +45,15 @@ export class Bot {
 		let k = 0, kl = 0;
 		for (let i = 2; i <= 6; i++) k += r.en(c.s + i * 3.2, M).k / 5;
 		for (let i = 0; i < 6; i++) kl = Math.max(kl, Math.abs(r.en(c.s + i * 6, M).k));
-		const m: Mando = { acelera: 1, gira: 0, derrapa: false, turbo: false }, dobla = Math.abs(k) * c.vel;
+		const kg = maneraDe(c.modelo).gira, m: Mando = { acelera: 1, gira: 0, derrapa: false, turbo: false }, dobla = Math.abs(k) * c.vel;
 		if (c.derrape) {
 			const a = quiere * c.derrape;
 			this.suelta = a < 0.28 || (c.nivel >= this.nivel && a < 0.8) ? this.suelta + dt : 0;
 			m.derrapa = this.suelta < 0.07 && a > -0.2;
-			m.gira = topar((quiere - c.derrape * MANEJO.derrapa) / MANEJO.ajusta, -1, 1);
+			m.gira = topar((quiere - c.derrape * MANEJO.derrapa) / (MANEJO.ajusta * kg), -1, 1);
 			if (!m.derrapa) { this.nivel = 1 + this.z.entero(3); this.suelta = 0; }
 		} else {
-			m.gira = topar(quiere / (MANEJO.gira * (1 - 0.3 * Math.min(1, c.vel / MANEJO.maxima))), -1, 1);
+			m.gira = topar(quiere / (MANEJO.gira * kg * (1 - 0.3 * Math.min(1, c.vel / MANEJO.maxima))), -1, 1);
 			if (dobla > 0.62 && Math.abs(quiere) > 0.55 && Math.sign(quiere) === Math.sign(k) && c.vel > 14 && !c.aire) { m.derrapa = true; m.gira = Math.sign(k); }
 		}
 		if (dobla > 1.75) m.acelera = 0.4;

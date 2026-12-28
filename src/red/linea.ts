@@ -25,7 +25,7 @@ export class Linea {
 	ping = 0;
 	private e: Enchufe; private puestos: Puesto[] = []; private fotos: { t: number; carros: Estado[]; abierto: boolean; cosas: Suelta[] }[] = []; private pasos: Carrera['llegaron'] = [];
 	private falta = 0; private ecos = 0; private yo = -1; private salto = 0; private ahora: () => number;
-	constructor(conectar: Conectar, saludo: { nombre: string; piloto: number; modelo: number }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000) {
+	constructor(conectar: Conectar, saludo: { nombre: string; piloto: number; modelo: number; pintura: number }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000) {
 		this.ahora = ahora;
 		this.e = conectar({ abre: () => this.decir({ que: 'hola', v: VERSION, ...saludo }), llega: (d) => (typeof d === 'string' ? this.oir(d) : this.foto(d)), cierra: () => this.acabar('red') });
 	}
@@ -39,7 +39,7 @@ export class Linea {
 		if (m.que === 'sala') { Object.assign(this, { codigo: m.codigo, privada: m.privada, tu: m.tu, jefe: m.jefe, gente: m.gente, en: m.en, corriendo: m.corriendo }); if (this.estado === 'conectando') this.estado = 'sala'; this.avisos.sala(); }
 		else if (m.que === 'larga') {
 			this.puestos = m.parrilla; this.fotos = []; this.pasos = []; this.estado = 'corriendo'; this.yo = m.parrilla.findIndex((p) => p.de === this.tu); this.salto = 0;
-			this.avisos.larga(m.parrilla.map((p, i) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, quien: i === this.yo ? 'tu' : 'red' })), m.semilla, this.yo, m.t, m.vueltas);
+			this.avisos.larga(m.parrilla.map((p, i) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: i === this.yo ? 'tu' : 'red' })), m.semilla, this.yo, m.t, m.vueltas);
 		} else if (m.que === 'pasa') this.pasos.push(...m.l);
 		else if (m.que === 'fin') { this.estado = 'fin'; this.tabla = m.tabla; this.avisos.fin(); }
 		else if (m.que === 'eco') { const p = this.ahora() - m.t; this.ping = this.ping ? mezclar(this.ping, p, 0.2) : p; }
@@ -54,7 +54,7 @@ export class Linea {
 		const u = this.fotos[this.fotos.length - 1]; if (!u) return;
 		const debe = u.t + this.ping / 2 - c.t;
 		if (Math.abs(debe) > 0.5) c.t += debe; else c.t += topar(debe, -0.002, 0.002);
-		if (u.abierto && c.t > 0) c.abierto = true;
+		if (u.abierto && c.t > 0) { c.cerrara = Math.max(c.cerrara, c.t + 0.4); c.abierto = true; }
 		const t = c.t - ATRAS;
 		let a = u, b = u;
 		for (let i = this.fotos.length - 1; i > 0; i--) if (this.fotos[i - 1].t <= t) { a = this.fotos[i - 1]; b = this.fotos[i]; break; }
@@ -76,6 +76,7 @@ export class Linea {
 	despues(c: Carrera, yo: Carro) {
 		if (this.estado !== 'corriendo') return;
 		if (c.pide) { this.decir({ que: 'usa', ...c.pide }); c.pide = null; }
+		if (c.pideMarea) { this.decir({ que: 'marea' }); c.pideMarea = false; }
 		if (++this.salto % Math.round(60 / ENVIOS) === 0) { const b = new ArrayBuffer(LARGO_ESTADO); escribir(new DataView(b), 0, estadoDe(yo, c.t)); this.e.enviar(b); }
 		if (this.salto % 90 === 1) this.decir({ que: 'eco', t: this.ahora() });
 	}

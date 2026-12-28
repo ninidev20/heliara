@@ -1,96 +1,168 @@
-# Heliara: plan hasta terminarla
+# Heliara: roadmap hasta venderla
 
-Lo marcado **decidido** ya no se discute. Todo lo demás es **propuesta** y está por confirmar.
+Carreras arcade en 3D y pixel art, con animales de por aquí en carros hechos con lo que había en la casa. Se juega en el navegador, con teclado, dedos o control. Demo gratis y un solo pago de US$4.99 que desbloquea todo.
 
-## Qué es
+**Lo que la hace distinta:** la pista cambia mientras corres. En la última vuelta cae el sol y se abre otro camino. Y si derrapas bien, llenas la luna y puedes cambiarla antes que nadie.
 
-Carreras arcade en 3D y pixel art, con animales de por aquí en carros hechos con lo que había en la casa. Se juega en el navegador, con teclado, dedos o control.
+## Por qué vale 4.99
 
-**La idea que la hace distinta (propuesta):** en la última vuelta cae el sol y la pista cambia. En Costa Mangle baja la marea y se abre un atajo por la laguna. Cada pista tiene su propio cambio.
-
-## Decidido
-
-- Se llama Heliara. Es 3D con pixel art, como Pumzaka.
-- Es un juego pequeño y terminable: cuando está todo este contenido, está terminado. No necesita DLC.
-- Demo gratis: un mapa, un personaje, un vehículo y carreras ilimitadas. Un pago único desbloquea todo (precio previsto US$4.99).
-- Alrededor de seis mapas, cada uno con su ambiente. Rivales NPC.
-- Se juega con amigos y también con desconocidos en un lobby. En línea va con Durable Objects de Cloudflare.
-- 2026-12-28, después de probarla: **va con objetos** que se consiguen en el camino, para que haya más caos y risas con amigos.
-- Carga al instante. Identidad propia, sin personajes, pistas ni nombres de otras marcas.
-
-## Contenido final (propuesta)
+Una demo dice si el juego gusta. Lo que se paga es todo esto, terminado, sin anuncios, sin compras adentro y sin DLC pendiente:
 
 | | Demo gratis | Juego completo |
 |---|---|---|
-| Pistas | Costa Mangle | 6 |
-| Pilotos | Rita, rana dorada | 6 |
-| Carros | El Raspao | 6, con manejo distinto |
-| Modos | Carrera clásica | Clásica, campeonato, contrarreloj, eliminación y obstáculos |
-| Niveles de rivales | 3 | 3 |
+| Pistas | Costa Mangle | 6, cada una con su cambio y su atajo |
+| Pilotos | Rita | 6 |
+| Carros | El Raspao | 6, con manejo y maña propios |
+| Pinturas | De fábrica | 12, que se ganan jugando |
+| Objetos | Los 7 y el de Costa Mangle | Los 7, más uno propio de cada pista |
+| Modos | Carrera | Carrera, copas, contrarreloj con fantasma, eliminación y retos |
+| Con gente | Costa Mangle, con amigos o desconocidos | Todas las pistas |
+| Horas (estimado, por medir) | Media hora | De 6 a 10 solo, y lo que quieran con amigos |
 
-### Los objetos (propuesta, los siete ya se juegan)
+**Terminada** quiere decir que está todo lo de esta tabla y que nada se cae. No necesita seguir creciendo para valer lo que cuesta.
 
-Salen de piñatas que cuelgan sobre la pista. Se guardan dos. Con diez mangos, el próximo sale **cargado**.
+## Decidido
 
-| Objeto | Qué hace | Cargado |
-|---|---|---|
-| Raspadura | Azúcar pura: sales disparado | Dura casi el doble |
-| Bola de raspao | Rueda, rebota y tumba al que agarre, adelante o atrás | Salen tres |
-| Concolón | Queda en la pista y pega al que lo pisa | Tapa todo el ancho |
-| Talingo | Vuela y le roba el objeto al de adelante | Salen dos |
-| Sombrero pintao | Cubre de un golpe | Cubre de dos |
-| Aguacero | Moja y frena a todos los de adelante | Dura más |
-| Diablo rojo | Te vuelves bus: nadie te para y tumbas al que toques | Dura más |
+- Se llama Heliara. 3D con pixel art. Seis mapas, seis pilotos y seis carros. Rivales del juego, amigos y desconocidos.
+- Con objetos que se consiguen en el camino, para más caos y risas con amigos.
+- Demo gratis con un mapa, un personaje, un vehículo y carreras ilimitadas. Pago único.
+- En línea con Durable Objects de Cloudflare.
+- Carga al instante: menos de 200 KB en el primer viaje. Lo que no hace falta para empezar llega después.
+- Identidad propia, sin personajes, pistas ni nombres de otras marcas.
+- Publicar, encender las salas y cobrar esperan el visto bueno de NiniDev20. Fusionar una etapa no publica nada.
 
-- **Quien va atrás tiene chance:** lo que toca depende de los metros que te lleva el primero, no del puesto. El diablo rojo y el aguacero nunca le salen al primero.
-- **Ir primero no es un castigo:** ningún objeto busca al primero, le sale más el sombrero, y después de un golpe hay unos segundos de calma. Los rivales del juego no se ensañan con quien acaban de golpear.
-- Medido en 40 carreras de rivales: el último de la primera vuelta terminó en promedio en el puesto 3,7 con objetos y en el 4,5 sin ellos. El primero recibe unos dos golpes por carrera, y los del medio más de cuatro.
-- Para pistas que vienen: el culeco en Noche de carnaval.
+### Decisiones de diseño tomadas en el camino
 
-De otros juegos se tomó la idea, no los objetos: guardar dos y mandarlos adelante o atrás (Blur), y juntar frutas para potenciarlos (Crash Team Racing). Queda propuesto, sin construir, que llenar la barra derrapando deje provocar cambios en la pista (Split/Second): espera respuesta.
+Son del desarrollo, no de NiniDev20, y se cambian si al jugar no gustan:
 
-### Las seis pistas y su última vuelta
+- **El piloto es apariencia; el carro es el que cambia el manejo.** Así nadie pierde por escoger al animal que le gusta.
+- **Los seis carros están parejos.** Se midió con cientos de carreras entre rivales y una prueba lo vigila.
+- **La luna llena cambia la pista.** Crece al soltar derrapes. Llena, se gasta al pasar por el arco de la luna. Si la pista ya cambió, da un empujón. La idea de provocar cambios en la pista viene de Split/Second.
+- **La demo juega en línea** en Costa Mangle, para que siempre haya gente en el lobby.
+- **Las pinturas se ganan, no se venden.**
+- De otros juegos se toma la idea, nunca los objetos ni los nombres: guardar dos objetos y mandarlos adelante o atrás (Blur), juntar frutas para potenciarlos (Crash Team Racing).
 
-1. **Costa Mangle:** pueblo de playa. Baja la marea y se abre la laguna. *Hecha.*
-2. **Selva de niebla:** cerro y río. Baja la niebla y solo guían las luciérnagas de la orilla.
-3. **Ciudad de noche:** avenidas y techos. Cae el aguacero y el piso resbala más.
-4. **Cafetales del volcán:** bajadas largas. El volcán tira una corriente de ceniza que cierra un camino y abre otro.
-5. **Las esclusas:** barcos y contenedores. Se llena la esclusa y se corre por encima de un barco.
-6. **Noche de carnaval:** la pista final. Salen los culecos y las carrozas, y el camino cambia por donde pasan.
+## El contenido
 
-### Los pilotos
+### Las seis pistas
 
-Rita (rana dorada), Toño (tucán), Chela (gato solo), Lalo (perezoso), Yuya (iguana) y Bolo (armadillo). Los seis ya están modelados y corren como rivales en la demo.
+| Pista | Cómo es | Qué cambia con la luna y en la última vuelta | Objeto propio |
+|---|---|---|---|
+| Costa Mangle ✅ | Pueblo de playa, loma y laguna | Baja la marea y se abre la laguna | Cangrejo: se te sube al volante |
+| Selva de niebla | Cerro, río y puentes colgantes | Se cierra la niebla y las luciérnagas marcan un sendero | Hormigas arrieras: se llevan los mangos |
+| Ciudad de noche | Avenidas, mercado y techos | Cae el aguacero y se corre por los techos | Paraguas: salta y planea |
+| Cafetales del volcán | Bajadas largas y secaderos | La ceniza cierra la bajada y abre el túnel del beneficio | Saco de café: rueda cuesta abajo |
+| Las esclusas | Barcos, grúas y contenedores | Se llena la esclusa y se cruza por encima de un barco | Remolcador: jala al de adelante |
+| Noche de carnaval | La pista final, entre carrozas | Salen los culecos y el camino cambia por donde pasan | Culeco: moja a todo el que pase |
 
 ### Los carros
 
-El Raspao, El Cayuco, La Chivita, La Nevera, La Paila y El Huacal. Los seis ya están modelados. Hoy corren igual; el manejo distinto se hace en la etapa 3.
+| Carro | Su maña | En qué paga |
+|---|---|---|
+| El Raspao | Sale con más de medio tanque | Parejo en todo: es el de la demo |
+| El Cayuco | Fuera de la pista casi no se frena | Es liviano |
+| La Chivita | En los choques mueve a los demás | Arranca lento y dobla poco |
+| La Nevera | Los golpes y la lluvia le duran la mitad | Es la de menos tope |
+| La Paila | Sus derrapes la lanzan más lejos | Si no derrapas, no luce |
+| El Huacal | Cada mango le llena el doble | Todos la empujan |
 
-## Etapas, en orden
+### Los objetos
 
-1. **Primera versión jugable.** *Hecha:* una pista, derrape, turbo, cinco rivales, tres vueltas, final y revancha. En línea construida y apagada.
-2. **Objetos y afinar el manejo.** Objetos hechos; falta que se sientan bien. Que la prueben personas de verdad, y cambiar lo que no se sienta bien. No se hace otra pista antes de que esto guste.
-3. **Carros con carácter.** Manejo distinto para cada uno, escoger piloto y carro, y colores para desbloquear jugando.
-4. **Pistas 2 y 3,** con su cambio de última vuelta y su música.
-5. **Encender en línea,** con el visto bueno de NiniDev20: amigos por enlace y lobby de desconocidos. Prueba con dos aparatos de verdad.
-6. **Pistas 4, 5 y 6.**
-7. **Modos:** campeonato, contrarreloj contra tu fantasma, eliminación y obstáculos.
-8. **Cierre:** compra única en la cuenta NiniDev20, regalar licencias, tutorial corto, inglés, prueba final con jugadores y publicación con la demo.
+Salen de piñatas. Se guardan dos. Con diez mangos, el próximo sale **cargado**.
 
-Cada etapa termina con una versión que se puede jugar.
+| Objeto | Qué hace | Cargado |
+|---|---|---|
+| Raspadura | Sales disparado | Dura casi el doble |
+| Bola de raspao | Rueda, rebota y tumba, adelante o atrás | Salen tres |
+| Concolón | Pega al que lo pisa | Tapa todo el ancho |
+| Talingo | Le roba el objeto al de adelante | Salen dos |
+| Sombrero pintao | Cubre de un golpe | Cubre de dos |
+| Aguacero | Moja y frena a los de adelante | Dura más |
+| Diablo rojo | Te vuelves bus y tumbas al que toques | Dura más |
 
-## Preguntas que contesta NiniDev20, en este orden
+Lo que toca depende de los metros que te lleva el primero. Ninguno busca al primero y después de un golpe hay unos segundos de calma.
 
-1. ~~¿Objetos o puro manejo?~~ Contestada el 28 de diciembre: con objetos.
-2. ¿Que el derrape deje provocar cambios de pista, como abrir el atajo de la marea?
-3. ¿Los pilotos cambian algo o son solo apariencia? (Propuesta: solo apariencia; el carro es el que cambia el manejo.)
-4. ¿La demo gratis puede jugar en línea? (Propuesta: sí, en su única pista, para que haya gente en el lobby.)
-5. ¿Le gustan los nombres de los objetos, los pilotos, los carros y las pistas?
-6. ¿Le gusta la lista de seis pistas, o cambia alguna?
+## Etapas
+
+Cada una termina con una versión que se juega, con sus pruebas pasando, y se fusiona sola. Si algo no se siente bien al jugarla, se arregla antes de seguir.
+
+### ✅ 0.1 · Una pista que se siente bien
+Motor propio, Costa Mangle, derrape, turbo, cinco rivales, final y revancha. Salas en línea construidas y apagadas.
+
+### ✅ 0.2 · Objetos
+Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
+
+### ✅ 0.3 · Garaje y luna
+**Entra:** escoger piloto, carro y pintura; seis carros con maña; seis pinturas que se ganan; la luna, su arco y la marea que baja antes de tiempo.
+**Está lista cuando:** ningún carro gana de más, los rivales también usan la luna y las salas la entienden.
+
+### 0.4 · Selva de niebla
+**Entra:** la segunda pista completa, con su niebla y su sendero; escoger pista en el menú; que cada pista cargue lo suyo sin alargar la entrada; música propia por pista; las hormigas arrieras y, en Costa Mangle, el cangrejo.
+**Está lista cuando:** se corre entera en teléfono y computadora sin quitar cuadros frente a Costa Mangle, y la primera carga sigue bajo 200 KB.
+
+### 0.5 · Contrarreloj y medallas
+**Entra:** correr solo contra tu fantasma y contra tres fantasmas del juego (bronce, plata y oro) por pista; la mejor vuelta de cada carro; pantalla de récords.
+**Está lista cuando:** el fantasma repite tu carrera exacta y la medalla de oro cuesta, pero sale.
+
+### 0.6 · Ciudad de noche
+**Entra:** la tercera pista: de noche, con faroles, mercado y techos; el piso mojado resbala; el paraguas.
+**Está lista cuando:** se distingue la pista de noche en un teléfono con poco brillo.
+
+### 0.7 · Copas
+**Entra:** copa de tres pistas y copa de seis, con puntos, podio y celebración; rivales con carácter (uno que ensucia, uno que no perdona, uno que se confía); seis pinturas más.
+**Está lista cuando:** una copa se puede dejar a medias y seguir otro día.
+
+### 0.8 · Cafetales del volcán
+**Entra:** la cuarta pista: la de las bajadas largas y los saltos; la ceniza; el saco de café.
+
+### 0.9 · Las esclusas
+**Entra:** la quinta pista: niveles de agua que suben, barcos que se mueven y grúas; el remolcador.
+
+### 0.10 · Noche de carnaval y los otros modos
+**Entra:** la sexta pista, con carrozas que cambian el camino; los culecos; eliminación (cada 25 segundos sale el último) y doce retos cortos.
+**Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro.
+
+### 0.11 · Con gente de verdad
+**Entra:** encender las salas, con visto bueno; amigos por enlace, lobby de desconocidos, escoger pista por votación, gestos rápidos sin chat escrito, reconexión si se cae la señal.
+**Está lista cuando:** dos aparatos reales en redes distintas terminan cinco carreras seguidas viendo lo mismo, y hay un aviso claro si se acaba el cupo gratis del día.
+
+### 0.12 · Que se sienta terminada
+**Entra:**
+- Tutorial de un minuto que se juega, no que se lee.
+- Sonido y música revisados de oído, con mezcla por pista y volumen aparte.
+- Opciones: cambiar teclas, tamaño y lado de los botones táctiles, menos movimiento de cámara, colores para daltonismo.
+- Rendimiento medido en un teléfono modesto y en una computadora sin tarjeta de video: 60 cuadros como meta y 30 como piso.
+- Firefox, Chrome, Safari, y control de consola.
+- Inglés completo, escogido solo según el navegador.
+
+**Está lista cuando:** alguien que nunca la vio termina su primera carrera sin ayuda.
+
+### 0.13 · Cuenta y compra
+**Entra:** entrar con la cuenta NiniDev20, guardar el avance en la cuenta y en el aparato, desbloquear con la compra, regalar una copia, recuperar la compra en otro aparato. El pago va por la misma tienda que Noctara.
+**Está lista cuando:** una compra de prueba desbloquea, se recupera en otro aparato y nadie sin compra pasa de la demo. Queda apagado hasta el visto bueno.
+
+### 1.0 · A la venta
+**Entra:** página de venta con el juego jugable arriba, capturas y preguntas; política de compra clara (ventas finales, salvo lo que la ley exija); reel vertical; ficha en la sala de juegos; prueba final con jugadores de verdad.
+**Está lista cuando:** NiniDev20 da el visto bueno para publicar y cobrar.
+
+## Lo que se cuida en todas las etapas
+
+- **Peso:** la primera carga no pasa de 200 KB con gzip. La construcción falla si se pasa.
+- **Reglas:** mismas reglas para ti, los rivales y el servidor, y la misma semilla da la misma carrera.
+- **Justicia:** quien va atrás tiene chance, sin castigar al primero. Se mide en cada etapa.
+- **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
+- **Honestidad:** lo que no se ha probado en un aparato real se dice.
+
+## Medidas de hoy (0.3)
+
+- Primera carga: 99 KB con gzip.
+- En 72 carreras entre rivales, los seis carros quedan en promedio entre el puesto 3,3 y el 3,7. Alguien baja la marea antes de tiempo casi una vez por carrera.
+- El último de la primera vuelta terminó en promedio en el puesto 3,7 con objetos y en el 4,5 sin ellos (medido en 0.2).
+- Sin probar: teléfono real, Firefox, control, sonido de oído y dos aparatos en línea.
 
 ## En línea, con números
 
 - Una sala es un Durable Object para seis personas. Los puestos vacíos los llenan rivales del juego.
-- Cada quien mueve su propio carro sin esperar a la red. La sala revisa que no haya trampas en la velocidad, los bordes y el orden de la pista.
-- Cada persona manda 15 mensajes por segundo. Con el plan gratis de Cloudflare (100 000 solicitudes al día, 20 mensajes cuentan como una) alcanza, **por cálculo y no por prueba**, para unas 200 carreras de seis personas al día. Ese límite se comparte con Pumzaka, que ya juega en línea en la misma cuenta, así que encender Heliara gasta del mismo saco. Pasado el límite, el juego en línea deja de conectar hasta el día siguiente; el juego contra rivales sigue igual.
+- Cada quien mueve su propio carro sin esperar a la red. La sala revisa velocidad, bordes y orden de la pista, decide los objetos y es la que baja la marea.
+- Con el plan gratis de Cloudflare alcanza, **por cálculo y no por prueba**, para unas 200 carreras de seis personas al día, compartidas con Pumzaka. Pasado el límite, lo en línea deja de conectar hasta el día siguiente; contra rivales sigue igual.
 - Límites leídos el 28 de diciembre de 2026 en https://developers.cloudflare.com/durable-objects/platform/pricing/

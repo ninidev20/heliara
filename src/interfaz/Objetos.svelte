@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { LLENO, OBJETOS } from '../nucleo/objetos';
 	import type { Juego } from '../juego/juego.svelte';
+	import Luna from './Luna.svelte';
 	import Icono, { MANGO } from './Icono.svelte';
 	let { j, cerrar }: { j: Juego; cerrar: () => void } = $props();
 </script>
@@ -9,7 +10,8 @@
 	<h2>Objetos</h2>
 	<p>Rompe las piñatas. Guardas dos y {j.aparato === 'tactil' ? 'los usas con el botón del dibujo; si arrastras el botón hacia abajo, sale para el otro lado' : 'los usas con E o con Z; si frenas a la vez, sale para el otro lado'}.</p>
 	<ul>{#each OBJETOS as o, i (o.id)}<li><Icono n={i} lado={44} /><div><b>{o.nombre}</b><span>{o.que}.</span><i>Cargado: {o.cargado.charAt(0).toLowerCase() + o.cargado.slice(1)}.</i></div></li>{/each}
-		<li><Icono n={MANGO} lado={44} /><div><b>Mangos</b><span>Junta {LLENO} y tu próximo objeto sale cargado.</span></div></li></ul>
+		<li><Icono n={MANGO} lado={44} /><div><b>Mangos</b><span>Junta {LLENO} y tu próximo objeto sale cargado.</span></div></li>
+		<li><Luna k={1} lado={44} /><div><b>La luna</b><span>Crece cada vez que sueltas un derrape. Cuando está llena, pasa por el arco de la luna y baja la marea: se abre el atajo por un rato.</span><i>Si ya estaba abierto, te da un empujón.</i></div></li></ul>
 	<button class="pieza sol" onclick={cerrar}>Listo</button>
 </div>
 
