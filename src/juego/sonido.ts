@@ -2,14 +2,17 @@
 import { topar } from '../nucleo/azar';
 
 const NOTA = (n: number) => 440 * 2 ** ((n - 69) / 12);
-/** Cuatro compases en la menor: bajo, marimba y el golpe. Los números son notas MIDI; 0 es silencio. */
-const ACORDES = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
-const MELODIA = [76, 0, 74, 72, 0, 72, 74, 0, 77, 0, 76, 74, 0, 72, 0, 69, 79, 0, 76, 72, 0, 76, 79, 0, 78, 0, 74, 71, 0, 74, 0, 71];
+/** Cada pista tiene su tema: cuatro acordes, una melodía y su paso. Los números son notas MIDI; 0 es silencio. */
+interface Tema { bpm: number; acordes: number[][]; bajo: number[]; melodia: number[]; /** Tambor grave de monte, en vez de campana. */ monte?: boolean }
+const TEMAS: Record<string, Tema> = {
+	costa: { bpm: 104, acordes: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bajo: [0, 6, 8, 14], melodia: [76, 0, 74, 72, 0, 72, 74, 0, 77, 0, 76, 74, 0, 72, 0, 69, 79, 0, 76, 72, 0, 76, 79, 0, 78, 0, 74, 71, 0, 74, 0, 71] },
+	selva: { bpm: 96, monte: true, acordes: [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55]], bajo: [0, 3, 8, 11], melodia: [74, 0, 0, 72, 69, 0, 72, 0, 74, 0, 77, 0, 76, 72, 0, 0, 70, 0, 0, 74, 77, 0, 74, 0, 72, 0, 76, 0, 79, 0, 76, 74] }
+};
 export class Sonido {
 	private c: AudioContext | null = null; private todo!: GainNode; private musica!: GainNode; private efectos!: GainNode;
 	private motor: { a: OscillatorNode; b: OscillatorNode; f: BiquadFilterNode; g: GainNode } | null = null;
 	private llanta: GainNode | null = null; private viento: GainNode | null = null; private ruido!: AudioBuffer;
-	private paso = 0; private sigue = 0; private reloj = 0; prisa = 1; suena = false;
+	private paso = 0; private sigue = 0; private reloj = 0; prisa = 1; suena = false; tema = 'costa';
 	volumen = { musica: 0.5, efectos: 0.8 };
 	/** Se llama con el primer toque: antes el navegador no deja. */
 	abrir() {
@@ -55,6 +58,7 @@ export class Sonido {
 		else if (que === 'trompo') { this.golpe(300, 0.24, 0.7, 0, this.efectos, 'lowpass'); this.pito(900, 0.7, 0.2, 'triangle', 160); }
 		else if (que === 'pegado') { this.golpe(420, 0.3, 0.6, 0, this.efectos, 'lowpass'); this.pito(200, 0.4, 0.24, 'sawtooth', 70); }
 		else if (que === 'tapa') { this.pito(1400, 0.12, 0.2, 'triangle', 700); this.golpe(1800, 0.08, 0.4); }
+		else if (que === 'cangrejo') { for (let i = 0; i < 6; i++) this.golpe(3000 + (i % 2) * 900, 0.03, 0.4, this.c.currentTime + i * 0.07); this.pito(700, 0.2, 0.14, 'square', 420); }
 		else if (que === 'mojado') { this.golpe(120, 1.1, 0.8, 0, this.efectos, 'lowpass'); this.golpe(3200, 1.4, 0.18); }
 		else if (que === 'robado' || que === 'talingo') { this.pito(1500, 0.12, 0.16, 'sawtooth', 2300); this.pito(2100, 0.16, 0.14, 'sawtooth', 1100, this.c.currentTime + 0.13); }
 		else if (que === 'diste') { this.pito(988, 0.09, 0.18, 'square'); this.pito(1480, 0.18, 0.16, 'square', 1480, this.c.currentTime + 0.08); }
@@ -66,12 +70,13 @@ export class Sonido {
 	private tocar() {
 		const c = this.c; if (!c || !this.suena || this.volumen.musica <= 0) { if (c) this.sigue = c.currentTime + 0.1; return; }
 		if (this.sigue < c.currentTime) this.sigue = c.currentTime + 0.05;
-		const d = 60 / (104 * this.prisa) / 4, M = this.musica;
+		const T = TEMAS[this.tema] ?? TEMAS.costa, d = 60 / (T.bpm * this.prisa) / 4, M = this.musica;
 		while (this.sigue < c.currentTime + 0.18) {
-			const s = this.paso % 64, t = this.sigue, q = s % 16, ac = ACORDES[(s >> 4) & 3], raiz = ac[0] - 24;
-			if ([0, 6, 8, 14].includes(q)) this.pito(NOTA(q === 8 ? raiz + 7 : raiz), 0.24, 0.42, 'triangle', NOTA(q === 8 ? raiz + 7 : raiz), t, M);
+			const s = this.paso % 64, t = this.sigue, q = s % 16, ac = T.acordes[(s >> 4) & 3], raiz = ac[0] - 24;
+			if (T.bajo.includes(q)) this.pito(NOTA(q === 8 ? raiz + 7 : raiz), 0.24, 0.42, 'triangle', NOTA(q === 8 ? raiz + 7 : raiz), t, M);
 			if (q % 4 === 2) for (const n of ac) this.pito(NOTA(n + 12), 0.09, 0.07, 'square', NOTA(n + 12), t, M);
-			const n = MELODIA[(this.paso >> 1) % 32]; if (s % 2 === 0 && n && (this.paso >> 6) % 2) { this.pito(NOTA(n), 0.22, 0.17, 'triangle', NOTA(n), t, M); this.pito(NOTA(n + 12), 0.08, 0.05, 'sine', NOTA(n + 12), t, M); }
+			const n = T.melodia[(this.paso >> 1) % 32]; if (s % 2 === 0 && n && (this.paso >> 6) % 2) { this.pito(NOTA(n), 0.22, 0.17, 'triangle', NOTA(n), t, M); this.pito(NOTA(n + 12), 0.08, 0.05, 'sine', NOTA(n + 12), t, M); }
+			if (T.monte) { if (q % 6 === 0 || q === 14) this.pito(q ? 150 : 92, 0.3, 0.42, 'sine', q ? 84 : 46, t, M); if (q === 5 || q === 13) this.pito(1180, 0.06, 0.1, 'sine', 1720, t, M); if (q % 2) this.golpe(4200, 0.03, 0.06, t, M); this.paso++; this.sigue += d; continue; }
 			// Tambor, güiro y campana.
 			if (q === 0 || q === 10) this.pito(120, 0.16, 0.5, 'sine', 48, t, M); if (q === 4 || q === 12) this.golpe(1500, 0.1, 0.2, t, M); if (q % 4 === 0 || q % 4 === 2 || q % 4 === 3) this.golpe(5200, q % 4 === 0 ? 0.09 : 0.035, 0.09, t, M); if (q === 6 || q === 14) this.pito(320, 0.08, 0.22, 'sine', 210, t, M);
 			this.paso++; this.sigue += d;

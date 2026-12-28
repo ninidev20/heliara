@@ -96,7 +96,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Entra:** escoger piloto, carro y pintura; seis carros con maña; seis pinturas que se ganan; la luna, su arco y la marea que baja antes de tiempo.
 **Está lista cuando:** ningún carro gana de más, los rivales también usan la luna y las salas la entienden.
 
-### 0.4 · Selva de niebla
+### ✅ 0.4 · Selva de niebla
 **Entra:** la segunda pista completa, con su niebla y su sendero; escoger pista en el menú; que cada pista cargue lo suyo sin alargar la entrada; música propia por pista; las hormigas arrieras y, en Costa Mangle, el cangrejo.
 **Está lista cuando:** se corre entera en teléfono y computadora sin quitar cuadros frente a Costa Mangle, y la primera carga sigue bajo 200 KB.
 
@@ -153,9 +153,11 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
 - **Honestidad:** lo que no se ha probado en un aparato real se dice.
 
-## Medidas de hoy (0.3)
+## Medidas de hoy (0.4)
 
-- Primera carga: 99 KB con gzip.
+- Primera carga: 106 KB con gzip, con las dos pistas adentro.
+- Selva de niebla: 1091 metros contra 905 de Costa Mangle; una carrera dura cerca de dos minutos. Su atajo ahorra 68 metros y el de Costa Mangle, 41. En las dos, alguien abre el atajo con la luna casi una vez por carrera.
+- La selva dibuja cerca de 20 por ciento más triángulos que la costa. Falta medir los cuadros en un teléfono real.
 - En 72 carreras entre rivales, los seis carros quedan en promedio entre el puesto 3,3 y el 3,7. Alguien baja la marea antes de tiempo casi una vez por carrera.
 - El último de la primera vuelta terminó en promedio en el puesto 3,7 con objetos y en el 4,5 sin ellos (medido en 0.2).
 - Sin probar: teléfono real, Firefox, control, sonido de oído y dos aparatos en línea.

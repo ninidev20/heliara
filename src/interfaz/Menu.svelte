@@ -10,7 +10,7 @@
 	let { j }: { j: Juego } = $props();
 	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), codigo = $state('');
 	const niveles: [Nivel, string][] = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']];
-	const marca = $derived(j.ajustes.marcas[claveMarca(j.ajustes.dificultad)]);
+	const marca = $derived(j.ajustes.marcas[claveMarca(j.ajustes.dificultad, j.pista.datos.id)]);
 	const por: Record<string, string> = { apagado: 'Las carreras en línea ya están hechas, pero el servidor sigue apagado. Por ahora corres contra rivales del juego.', red: 'No se pudo entrar. Revisa tu conexión y prueba otra vez.', 'no-hay': 'Esa sala ya no existe. Pídele a tu amigo otro enlace.', llena: 'Esa sala está llena o ya está corriendo.', version: 'Hay una versión nueva. Recarga la página.', quieto: 'Saliste de la sala por estar quieto.' };
 </script>
 
@@ -22,8 +22,11 @@
 		<p class="borde lema">{LEMA}</p>
 	</header>
 	<section>
+		<div class="arranca">
 		{#if j.listo < 0}<p class="nota">{j.listo === -1 ? 'Este navegador no deja dibujar en 3D (WebGL). Prueba con Firefox o Chrome al día.' : 'Se perdió la tarjeta de video. Recarga la página.'}</p>
 		{:else}<button class="pieza sol correr" onclick={() => j.jugar()}>{j.listo === 1 ? 'Correr' : 'Armando la pista…'}</button>{/if}
+		<div class="pista"><button aria-label="Pista anterior" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{j.pista.datos.nombre}</b><span>{j.pista.datos.lugar}</span></p><button aria-label="Pista siguiente" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
+		</div>
 		<div class="nivel" role="radiogroup" aria-label="Rivales">{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{t}</button>{/each}</div>
 		<div class="fila">
 			<button class="pieza rojo" onclick={() => (garaje = true)}>Garaje</button>
@@ -34,7 +37,7 @@
 		</div>
 		{#if j.servidor}<form class="fila" onsubmit={(e) => { e.preventDefault(); if (codigo.length === 5) j.conectar(`sala/${codigo}`); }}><input id="codigo" placeholder="Código de sala" maxlength="5" autocomplete="off" autocapitalize="characters" aria-label="Código de sala" bind:value={() => codigo, (v) => (codigo = v.toUpperCase())} /><button class="pieza" disabled={codigo.length !== 5}>Entrar</button></form>{/if}
 		{#if por[j.porque]}<p class="nota" role="status">{por[j.porque]}</p>
-		{:else}<p class="borde pie">{PILOTOS[j.ajustes.piloto].nombre} en {CARROS[j.ajustes.modelo].nombre} · Costa Mangle · 3 vueltas{#if marca}<br>Tu marca: {reloj(marca.carrera)}, mejor vuelta {reloj(marca.vuelta)}{/if}</p>{/if}
+		{:else}<p class="borde pie">{PILOTOS[j.ajustes.piloto].nombre} en {CARROS[j.ajustes.modelo].nombre} · 3 vueltas{#if marca}<br>Tu marca: {reloj(marca.carrera)}, mejor vuelta {reloj(marca.vuelta)}{/if}</p>{/if}
 	</section>
 </main>
 {/if}
@@ -50,13 +53,14 @@
 	.lema { margin-top: 24px; font-size: clamp(21px, 2.4vw, 27px); max-width: 17em; }
 	section { display: grid; gap: 14px; justify-items: start; }
 	.correr { font-size: 44px; line-height: 1; min-height: 72px; padding: 8px 46px 14px; }
+	.pista { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; width: min(100%, 372px); background: var(--tinta); } .pista button { height: 52px; font-size: 42px; line-height: 0; padding-bottom: 10px; background: var(--mar); } .pista p { text-align: center; line-height: .95; } .pista b { display: block; font-weight: 400; font-size: 28px; } .pista span { font-size: 18px; color: #cfc4e4; }
 	.nivel { display: flex; background: var(--tinta); padding: 4px; } .nivel button { min-height: 44px; padding: 4px 16px 6px; font-size: 23px; color: #cfc4e4; } .nivel .si { background: var(--rojo); color: #fff; }
-	.fila { display: flex; flex-wrap: wrap; gap: 14px; }
+	.fila { display: flex; flex-wrap: wrap; gap: 14px; } .arranca { display: grid; gap: 16px; justify-items: start; width: 100%; }
 	input { width: 172px; min-height: 48px; padding: 4px 12px; background: var(--crema); color: var(--tinta); border: 4px solid var(--tinta); font-size: 22px; }
 	.pie { font-size: 21px; } .nota { background: var(--tinta); padding: 10px 14px; font-size: 21px; max-width: 24em; }
 	button:disabled { opacity: .55; }
-	@media (max-height: 460px) { .lema, .pie { display: none; } main { gap: 22px; } section { gap: 10px; } .correr { min-height: 58px; font-size: 36px; } h1 { font-size: 92px; } }
+	@media (max-height: 460px) { .lema, .pie, .pista span { display: none; } .pista button { height: 40px; } main { gap: 16px; } main > section { max-width: 620px; } .arranca { display: flex; align-items: center; gap: 16px; } .pista { width: 290px; } .fila { gap: 11px; } .fila .pieza { min-height: 42px; padding: 3px 13px 6px; } section { gap: 11px; } .correr { min-height: 58px; font-size: 36px; } h1 { font-size: 80px; } }
 	/* De pie: el nombre arriba, los botones abajo y el carro en medio. */
-	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 44px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .sol { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
-	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie { display: none; } .correr { min-height: 60px; font-size: 38px; } section { gap: 10px; } .fila { gap: 10px; } }
+	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 44px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .sol { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section, .arranca { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
+	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie, .pista span { display: none; } .pista button { height: 42px; } .correr { min-height: 54px; font-size: 34px; } section, .arranca { gap: 11px; } .fila { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; } .fila .pieza { grid-column: span 2; min-height: 42px; padding: 2px 2px 5px; font-size: 19px; } .fila .pieza:nth-child(n+4) { grid-column: span 3; } }
 </style>

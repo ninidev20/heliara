@@ -3,22 +3,21 @@ import { afterAll, expect, test } from 'bun:test';
 import { Bot } from '../src/nucleo/bot';
 import { DT } from '../src/nucleo/carro';
 import { Carrera, type Inscrito } from '../src/nucleo/carrera';
-import { COSTA } from '../src/nucleo/mapas/costa';
-import { Pista } from '../src/nucleo/pista';
+import { pistaDe } from '../src/nucleo/mapas';
 import { apodo, estadoDe, escribir, LARGO_ESTADO, leer, VERSION } from '../src/red/cable';
 import { Linea, porCable } from '../src/red/linea';
 import { abrir } from '../servidor/local';
 import { Sala } from '../servidor/sala';
 import { Vestibulo } from '../servidor/vestibulo';
 
-const pista = new Pista(COSTA), srv = abrir(0, 2), url = `ws://localhost:${srv.puerto}/heliara/linea/`, duerme = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const pista = pistaDe('costa'), srv = abrir(0, 2), url = `ws://localhost:${srv.puerto}/heliara/linea/`, duerme = (ms: number) => new Promise((r) => setTimeout(r, ms));
 afterAll(() => srv.cerrar());
 /** Una persona simulada: recibe la parrilla, corre en su propia pantalla y manda su carro. */
 class Cliente {
-	c: Carrera | null = null; yo = -1; l: Linea; fin = false; usos = 0; golpes = 0; sueltas = 0; cerro = ''; peor = 0; private r: ReturnType<typeof setInterval> | null = null; private b = new Bot(Math.random() * 1e6, 'picante', 0);
-	constructor(a: string, nombre: string, base = url) { this.l = new Linea(porCable(base + a), { nombre, piloto: 0, modelo: 0, pintura: 0 }, { sala: () => {}, larga: (p: Inscrito[], s, tu, t, v) => { this.fin = false; this.c = new Carrera(pista, p, s, 'normal', v); this.c.t = t; this.yo = tu; this.andar(); }, fin: () => { this.fin = true; this.parar(); }, cierra: (p) => { this.cerro = p; this.parar(); } }); }
+	c: Carrera | null = null; en = ''; yo = -1; l: Linea; fin = false; usos = 0; golpes = 0; sueltas = 0; cerro = ''; peor = 0; private r: ReturnType<typeof setInterval> | null = null; private b = new Bot(Math.random() * 1e6, 'picante', 0);
+	constructor(a: string, nombre: string, base = url, readonly mapa = 'costa') { this.l = new Linea(porCable(base + a), { nombre, piloto: 0, modelo: 0, pintura: 0, mapa }, { sala: () => {}, larga: (p: Inscrito[], s, tu, t, v, mapa) => { this.fin = false; this.en = mapa; this.c = new Carrera(pistaDe(mapa), p, s, 'normal', v); this.c.t = t; this.yo = tu; this.andar(); }, fin: () => { this.fin = true; this.parar(); }, cierra: (p) => { this.cerro = p; this.parar(); } }); }
 	private andar() { let a = performance.now(), debe = 0; this.parar(); this.r = setInterval(() => { const t = performance.now(); debe += (t - a) / 1000; a = t; while (debe > DT) { debe -= DT; this.tic(); } }, 16); }
-	private tic() { const c = this.c!, yo = c.carros[this.yo]; const antes = c.carros.map((q) => [q.x, q.z]); this.l.antes(c, DT); c.avanzar(DT, new Map([[this.yo, this.b.decidir(pista, yo, c.carros, 0, c.abierto, DT, c)]])); for (const q of c.carros) for (const e of q.sucesos) { if (e.que === 'usa') this.usos++; if (e.que === 'trompo' || e.que === 'pegado') this.golpes++; } this.sueltas = Math.max(this.sueltas, c.objetos.cosas.length); yo.ritmo = 1; if (c.t > 1) c.carros.forEach((q, i) => { if (i !== this.yo) this.peor = Math.max(this.peor, Math.hypot(q.x - antes[i][0], q.z - antes[i][1])); }); this.l.despues(c, yo); }
+	private tic() { const c = this.c!, yo = c.carros[this.yo]; const antes = c.carros.map((q) => [q.x, q.z]); this.l.antes(c, DT); c.avanzar(DT, new Map([[this.yo, this.b.decidir(c.pista, yo, c.carros, 0, c.abierto, DT, c)]])); for (const q of c.carros) for (const e of q.sucesos) { if (e.que === 'usa') this.usos++; if (e.que === 'trompo' || e.que === 'pegado') this.golpes++; } this.sueltas = Math.max(this.sueltas, c.objetos.cosas.length); yo.ritmo = 1; if (c.t > 1) c.carros.forEach((q, i) => { if (i !== this.yo) this.peor = Math.max(this.peor, Math.hypot(q.x - antes[i][0], q.z - antes[i][1])); }); this.l.despues(c, yo); }
 	parar() { if (this.r) clearInterval(this.r); this.r = null; }
 	irse() { this.parar(); this.l.cerrar(); }
 }
@@ -38,11 +37,11 @@ test('la sala baja la marea solo a quien está junto al arco, y no dos veces seg
 	c.s = pista.luna; s.llega(p, marea); expect(r.abierto).toBe(true); s.pasar(1 / 30); expect(oye.some((m) => m.includes('"marea",1'))).toBe(true); r.abierto = false; r.cerrara = -1; s.llega(p, marea); expect(r.abierto).toBe(false);
 });
 test('amigos por código: carrera completa, uno se va a la mitad, revancha', async () => {
-	const a = new Cliente('nueva', 'Ana'); await duerme(200); expect(a.l.codigo).toHaveLength(5);
+	const a = new Cliente('nueva', 'Ana', url, 'selva'); await duerme(200); expect(a.l.codigo).toHaveLength(5);
 	const b = new Cliente(`sala/${a.l.codigo}`, 'Beto'), c = new Cliente(`sala/${a.l.codigo}`, 'Ana'), nadie = new Cliente('sala/ZZZZZ', 'Nadie'); await duerme(250);
 	expect(nadie.cerro).toBe('no-hay'); expect(a.l.gente.length).toBe(3); expect(new Set(a.l.gente.map((g) => g.nombre)).size).toBe(3);
 	b.l.empezar(); await duerme(120); expect(b.c).toBeNull(); a.l.empezar(); await duerme(9000);
-	expect([a, b, c].every((q) => q.c && q.c.carros.length === 6)).toBe(true);
+	expect([a, b, c].every((q) => q.c && q.c.carros.length === 6 && q.en === 'selva')).toBe(true);
 	// Los tres ven lo mismo: el carro de Beto está casi en el mismo lugar en todas las pantallas.
 	const en = (q: Cliente) => q.c!.carros[b.yo].prog; expect(Math.abs(en(a) - en(b))).toBeLessThan(9); expect(Math.abs(en(a) - en(c))).toBeLessThan(6);
 	// Los objetos también: los tres saben qué lleva cada quien.

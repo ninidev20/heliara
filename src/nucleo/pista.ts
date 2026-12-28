@@ -2,12 +2,18 @@
 // Todo se mide en metros a lo largo (s) y de lado (d, positivo a la derecha de quien corre).
 import { mezclar, topar } from './azar';
 
-export type Suelo = 'asfalto' | 'tablas' | 'tierra' | 'arena';
+export type Suelo = 'asfalto' | 'tablas' | 'tierra' | 'arena' | 'piedra';
 export type Borde = 'muro' | 'cerca' | 'llantas' | 'baranda' | 'nada';
 /** Punto de control: dónde está, a qué altura, medio ancho, y desde ahí qué suelo y qué borde lleva. */
-export interface Punto { x: number; z: number; y: number; w?: number; suelo?: Suelo; borde?: Borde; puente?: boolean; selva?: boolean }
+export interface Punto { x: number; z: number; y: number; w?: number; suelo?: Suelo; borde?: Borde; puente?: boolean; /** Un puente que cuelga de sogas, sin pilotes. */ colgante?: boolean; selva?: boolean }
+/** Lo que se dice cuando cambia la pista. */
+export interface Voz { ultima: string; tu: string; tuQue: string; otro: string; cierra: string; atajo: string; llena: string }
 export interface DatosMapa {
-	id: string; nombre: string; lugar: string;
+	id: string; nombre: string; lugar: string; voz: Voz;
+	/** Altura del agua antes y después del cambio. */
+	agua: [number, number];
+	/** El objeto que solo sale en esta pista. */
+	propio: { id: 'cangrejo' | 'hormigas'; nombre: string; que: string; cargado: string };
 	/** Qué cambia en la última vuelta. */
 	cambio: string;
 	puntos: Punto[];
@@ -21,6 +27,8 @@ export interface DatosMapa {
 	rampas: number[];
 	/** El arco de la luna: pasar por él con la luna llena cambia la pista. */
 	luna: number;
+	/** Qué tan rápido crece la luna aquí: más donde su arco está al principio de la vuelta. */
+	crece?: number;
 }
 /** Lo que hay entre el asfalto y el borde. */
 export const ARCEN = 3;
@@ -44,7 +52,7 @@ export class Ruta {
 		const PARTES = 40, tramos = cerrada ? m : m - 1;
 		for (let i = 0; i < tramos; i++) {
 			const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
-			suelo = { ...suelo, puente: false, selva: false, ...b };
+			suelo = { ...suelo, puente: false, selva: false, colgante: false, ...b };
 			// Tangentes según la distancia entre puntos: así no se hacen nudos donde están juntos.
 			const l0 = Math.hypot(b.x - a.x, b.z - a.z) || 1, l1 = Math.hypot(c.x - b.x, c.z - b.z) || 1, l2 = Math.hypot(d.x - c.x, d.z - c.z) || 1;
 			const tan = (f: 'x' | 'y' | 'z'): [number, number] => [((b[f] - a[f]) / l0 * l1 + (c[f] - b[f]) / l1 * l0) / (l0 + l1) * l1, ((c[f] - b[f]) / l1 * l2 + (d[f] - c[f]) / l2 * l1) / (l1 + l2) * l1];

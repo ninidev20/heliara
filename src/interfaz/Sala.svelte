@@ -12,6 +12,7 @@
 		{#if !s}<h2>Buscando sala…</h2>
 		{:else}
 			<h2>{s.privada ? 'Tu sala' : 'Carrera con gente'}</h2>
+			<p>En {s.mapa}</p>
 			{#if s.privada}<p>Código <b class="codigo">{s.codigo}</b></p><button class="pieza mar" onclick={mandar}>{copiado ? 'Enlace copiado' : 'Mandar enlace'}</button>{/if}
 			<ul>{#each { length: CUPO } as _, i (i)}<li class={{ vacio: !s.gente[i], yo: s.gente[i]?.yo }}>{s.gente[i]?.nombre ?? 'Rival del juego, si nadie llega'}</li>{/each}</ul>
 			{#if s.corriendo}<p>Están corriendo. Entras a la próxima.</p>

@@ -11,7 +11,7 @@ export interface Oidos { abre(): void; llega(d: string | ArrayBuffer): void; cie
 export type Conectar = (o: Oidos) => Enchufe;
 export interface Avisos {
 	sala(): void;
-	larga(parrilla: Inscrito[], semilla: number, tu: number, t: number, vueltas: number): void;
+	larga(parrilla: Inscrito[], semilla: number, tu: number, t: number, vueltas: number, mapa: string): void;
 	fin(): void;
 	cierra(por: string): void;
 }
@@ -20,12 +20,12 @@ const ATRAS = 0.13;
 
 export class Linea {
 	estado: 'conectando' | 'sala' | 'corriendo' | 'fin' | 'cerrada' = 'conectando';
-	codigo = ''; privada = false; tu = -1; jefe = -1; en: number | null = null; corriendo = false; gente: Gente[] = [];
+	codigo = ''; mapa = ''; privada = false; tu = -1; jefe = -1; en: number | null = null; corriendo = false; gente: Gente[] = [];
 	/** Ida y vuelta, en segundos. */
 	ping = 0;
 	private e: Enchufe; private puestos: Puesto[] = []; private fotos: { t: number; carros: Estado[]; abierto: boolean; cosas: Suelta[] }[] = []; private pasos: Carrera['llegaron'] = [];
 	private falta = 0; private ecos = 0; private yo = -1; private salto = 0; private ahora: () => number;
-	constructor(conectar: Conectar, saludo: { nombre: string; piloto: number; modelo: number; pintura: number }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000) {
+	constructor(conectar: Conectar, saludo: { nombre: string; piloto: number; modelo: number; pintura: number; mapa: string }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000) {
 		this.ahora = ahora;
 		this.e = conectar({ abre: () => this.decir({ que: 'hola', v: VERSION, ...saludo }), llega: (d) => (typeof d === 'string' ? this.oir(d) : this.foto(d)), cierra: () => this.acabar('red') });
 	}
@@ -36,10 +36,10 @@ export class Linea {
 	esBot(i: number) { return this.puestos[i]?.de === -1; }
 	private oir(s: string) {
 		let m: DelServidor; try { m = JSON.parse(s); } catch { return; }
-		if (m.que === 'sala') { Object.assign(this, { codigo: m.codigo, privada: m.privada, tu: m.tu, jefe: m.jefe, gente: m.gente, en: m.en, corriendo: m.corriendo }); if (this.estado === 'conectando') this.estado = 'sala'; this.avisos.sala(); }
+		if (m.que === 'sala') { Object.assign(this, { codigo: m.codigo, mapa: m.mapa, privada: m.privada, tu: m.tu, jefe: m.jefe, gente: m.gente, en: m.en, corriendo: m.corriendo }); if (this.estado === 'conectando') this.estado = 'sala'; this.avisos.sala(); }
 		else if (m.que === 'larga') {
 			this.puestos = m.parrilla; this.fotos = []; this.pasos = []; this.estado = 'corriendo'; this.yo = m.parrilla.findIndex((p) => p.de === this.tu); this.salto = 0;
-			this.avisos.larga(m.parrilla.map((p, i) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: i === this.yo ? 'tu' : 'red' })), m.semilla, this.yo, m.t, m.vueltas);
+			this.avisos.larga(m.parrilla.map((p, i) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: i === this.yo ? 'tu' : 'red' })), m.semilla, this.yo, m.t, m.vueltas, m.mapa);
 		} else if (m.que === 'pasa') this.pasos.push(...m.l);
 		else if (m.que === 'fin') { this.estado = 'fin'; this.tabla = m.tabla; this.avisos.fin(); }
 		else if (m.que === 'eco') { const p = this.ahora() - m.t; this.ping = this.ping ? mezclar(this.ping, p, 0.2) : p; }
