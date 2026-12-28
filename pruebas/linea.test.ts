@@ -16,7 +16,7 @@ afterAll(() => srv.cerrar());
 /** Una persona simulada: recibe la parrilla, corre en su propia pantalla y manda su carro. */
 class Cliente {
 	c: Carrera | null = null; yo = -1; l: Linea; fin = false; usos = 0; golpes = 0; sueltas = 0; cerro = ''; peor = 0; private r: ReturnType<typeof setInterval> | null = null; private b = new Bot(Math.random() * 1e6, 'picante', 0);
-	constructor(a: string, nombre: string, base = url) { this.l = new Linea(porCable(base + a), { nombre, piloto: 0, modelo: 0 }, { sala: () => {}, larga: (p: Inscrito[], s, tu, t, v) => { this.fin = false; this.c = new Carrera(pista, p, s, 'normal', v); this.c.t = t; this.yo = tu; this.andar(); }, fin: () => { this.fin = true; this.parar(); }, cierra: (p) => { this.cerro = p; this.parar(); } }); }
+	constructor(a: string, nombre: string, base = url) { this.l = new Linea(porCable(base + a), { nombre, piloto: 0, modelo: 0, pintura: 0 }, { sala: () => {}, larga: (p: Inscrito[], s, tu, t, v) => { this.fin = false; this.c = new Carrera(pista, p, s, 'normal', v); this.c.t = t; this.yo = tu; this.andar(); }, fin: () => { this.fin = true; this.parar(); }, cierra: (p) => { this.cerro = p; this.parar(); } }); }
 	private andar() { let a = performance.now(), debe = 0; this.parar(); this.r = setInterval(() => { const t = performance.now(); debe += (t - a) / 1000; a = t; while (debe > DT) { debe -= DT; this.tic(); } }, 16); }
 	private tic() { const c = this.c!, yo = c.carros[this.yo]; const antes = c.carros.map((q) => [q.x, q.z]); this.l.antes(c, DT); c.avanzar(DT, new Map([[this.yo, this.b.decidir(pista, yo, c.carros, 0, c.abierto, DT, c)]])); for (const q of c.carros) for (const e of q.sucesos) { if (e.que === 'usa') this.usos++; if (e.que === 'trompo' || e.que === 'pegado') this.golpes++; } this.sueltas = Math.max(this.sueltas, c.objetos.cosas.length); yo.ritmo = 1; if (c.t > 1) c.carros.forEach((q, i) => { if (i !== this.yo) this.peor = Math.max(this.peor, Math.hypot(q.x - antes[i][0], q.z - antes[i][1])); }); this.l.despues(c, yo); }
 	parar() { if (this.r) clearInterval(this.r); this.r = null; }
@@ -30,6 +30,12 @@ test('la sala no le cree a quien se teletransporta ni a la basura', () => {
 	const s = new Sala('ABCDE', true, 5), p = s.entrar(() => {}, () => {}); s.llega(p, JSON.stringify({ que: 'hola', v: VERSION, nombre: 'Tramposo', piloto: 0, modelo: 0 })); s.llega(p, '{"que":"empezar"}'); expect(s.carrera).not.toBeNull();
 	for (let i = 0; i < 150; i++) s.pasar(1 / 30); const c = s.carrera!.carros[p.puesto], x = c.x, m = pista.ruta.en(400), b = new ArrayBuffer(LARGO_ESTADO); escribir(new DataView(b), 0, { ...estadoDe(c, s.carrera!.t), x: m.x, z: m.z }); s.llega(p, b); expect(c.x).toBe(x);
 	s.llega(p, new ArrayBuffer(3)); s.llega(p, '{'); s.llega(p, 'null'); escribir(new DataView(b), 0, { ...estadoDe(c, 5), x: NaN }); s.llega(p, b); expect(Number.isFinite(c.x)).toBe(true);
+});
+test('la sala baja la marea solo a quien está junto al arco, y no dos veces seguidas', () => {
+	const s = new Sala('ABCDE', true, 5), oye: string[] = [], p = s.entrar((d) => { if (typeof d === 'string') oye.push(d); }, () => {}); s.llega(p, JSON.stringify({ que: 'hola', v: VERSION, nombre: 'Luna', piloto: 2, modelo: 4, pintura: 99 })); expect(p.pintura).toBe(0); s.llega(p, '{"que":"empezar"}');
+	for (let i = 0; i < 400; i++) s.pasar(1 / 30); const r = s.carrera!, c = r.carros[p.puesto], marea = '{"que":"marea"}'; expect(c.modelo).toBe(4);
+	c.s = 10; r.abierto = false; r.cerrara = -1; s.llega(p, marea); expect(r.abierto).toBe(false);
+	c.s = pista.luna; s.llega(p, marea); expect(r.abierto).toBe(true); s.pasar(1 / 30); expect(oye.some((m) => m.includes('"marea",1'))).toBe(true); r.abierto = false; r.cerrara = -1; s.llega(p, marea); expect(r.abierto).toBe(false);
 });
 test('amigos por código: carrera completa, uno se va a la mitad, revancha', async () => {
 	const a = new Cliente('nueva', 'Ana'); await duerme(200); expect(a.l.codigo).toHaveLength(5);

@@ -35,5 +35,6 @@ export const COSTA: DatosMapa = {
 		...[0.94, 0.946, 0.952].map((f): [number, number] => [f, 0])
 	],
 	pinatas: [0.12, 0.37, 0.635, 0.87],
-	rampas: [0.565]
+	rampas: [0.565],
+	luna: 0.6
 };

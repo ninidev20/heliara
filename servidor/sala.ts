@@ -8,7 +8,7 @@ import { Pista } from '../src/nucleo/pista';
 import { apodo, ENVIOS, escribirFoto, LARGO_ESTADO, leer, sano, VERSION, type DelServidor, type Puesto } from '../src/red/cable';
 
 export type Mandar = (d: string | ArrayBuffer) => void;
-export interface Persona { id: number; nombre: string; piloto: number; modelo: number; mandar: Mandar; echar: () => void; /** Su puesto en la carrera de ahora, o -1. */ puesto: number; ultimo: number; trampas: number; callado: number }
+export interface Persona { id: number; nombre: string; piloto: number; modelo: number; pintura: number; mandar: Mandar; echar: () => void; /** Su puesto en la carrera de ahora, o -1. */ puesto: number; ultimo: number; trampas: number; callado: number; /** Cuándo bajó la marea por última vez. */ marea: number }
 /** Lo que espera una sala abierta antes de arrancar: más si estás solo, para dar tiempo a que llegue alguien. */
 export const ESPERA_SOLO = 20, ESPERA_JUNTOS = 10, REVANCHA = 15;
 const CALLADO = 25;
@@ -27,14 +27,14 @@ export class Sala {
 	get jefe() { return Math.min(...this.gente.keys(), Infinity); }
 
 	entrar(mandar: Mandar, echar: () => void): Persona {
-		const p: Persona = { id: ++this.n, nombre: '', piloto: 0, modelo: 0, mandar, echar, puesto: -1, ultimo: 0, trampas: 0, callado: 0 };
+		const p: Persona = { id: ++this.n, nombre: '', piloto: 0, modelo: 0, pintura: 0, mandar, echar, puesto: -1, ultimo: 0, trampas: 0, callado: 0, marea: -99 };
 		return p;
 	}
 	llega(p: Persona, d: string | ArrayBuffer) {
 		p.callado = 0;
 		if (typeof d !== 'string') { this.mueve(p, d); return; }
 		if (d.length > 400) return;
-		let m: { que?: unknown; v?: unknown; nombre?: unknown; piloto?: unknown; modelo?: unknown; t?: unknown; atras?: unknown };
+		let m: { que?: unknown; v?: unknown; nombre?: unknown; piloto?: unknown; modelo?: unknown; pintura?: unknown; t?: unknown; atras?: unknown };
 		try { m = JSON.parse(d); } catch { return; }
 		if (!m || typeof m !== 'object') return;
 		if (m.que === 'hola' && !this.gente.has(p.id)) {
@@ -42,12 +42,14 @@ export class Sala {
 			if (this.gente.size >= CUPO || (this.carrera && !this.privada)) { this.decir(p, { que: 'no', por: 'llena' }); p.echar(); return; }
 			const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 6 ? (v as number) : 0);
 			let nombre = apodo(m.nombre) || `Piloto ${p.id}`; while ([...this.gente.values()].some((q) => q.nombre === nombre)) nombre = `${nombre.slice(0, 11)} ${p.id}`;
-			Object.assign(p, { nombre, piloto: n(m.piloto), modelo: n(m.modelo) });
+			Object.assign(p, { nombre, piloto: n(m.piloto), modelo: n(m.modelo), pintura: n(m.pintura) });
 			this.gente.set(p.id, p);
 			if (!this.privada) this.en = this.gente.size === 1 ? ESPERA_SOLO : this.gente.size >= CUPO ? Math.min(this.en ?? 4, 4) : Math.min(this.en ?? ESPERA_JUNTOS, ESPERA_JUNTOS);
 			this.contar(); this.cambia();
 		} else if (m.que === 'empezar') { if (this.gente.has(p.id) && this.privada && !this.carrera && p.id === this.jefe) this.largar(); }
 		else if (m.que === 'usa') { const r = this.carrera, c = p.puesto >= 0 ? r?.carros[p.puesto] : null; if (r && c && !r.fin && c.quien === 'red') r.objetos.usar(r, c, m.atras === true); }
+		// La luna la lleva cada navegador; la sala revisa que esté junto al arco y que no abuse.
+		else if (m.que === 'marea') { const r = this.carrera, c = p.puesto >= 0 ? r?.carros[p.puesto] : null; if (r && c && !r.fin && c.quien === 'red' && Math.abs(c.s - r.pista.luna) < 45 && r.t - p.marea > 18) { p.marea = r.t; r.bajar(c); } }
 		else if (m.que === 'eco' && typeof m.t === 'number') this.decir(p, { que: 'eco', t: m.t });
 	}
 	/** Quien se va deja su carro a un bot, para no dañarle la carrera a los demás. */
@@ -58,13 +60,13 @@ export class Sala {
 		this.contar(); this.cambia();
 	}
 	private decir(p: Persona, m: DelServidor) { p.mandar(JSON.stringify(m)); }
-	private contar() { const g = [...this.gente.values()].map(({ id, nombre, piloto, modelo }) => ({ id, nombre, piloto, modelo })); for (const p of this.gente.values()) this.decir(p, { que: 'sala', codigo: this.codigo, privada: this.privada, tu: p.id, jefe: this.jefe, gente: g, en: this.en === null ? null : Math.ceil(this.en), corriendo: !!this.carrera }); }
+	private contar() { const g = [...this.gente.values()].map(({ id, nombre, piloto, modelo, pintura }) => ({ id, nombre, piloto, modelo, pintura })); for (const p of this.gente.values()) this.decir(p, { que: 'sala', codigo: this.codigo, privada: this.privada, tu: p.id, jefe: this.jefe, gente: g, en: this.en === null ? null : Math.ceil(this.en), corriendo: !!this.carrera }); }
 	private largar() {
-		const semilla = this.z.entero(2 ** 31), l = [...this.gente.values()], en: Inscrito[] = l.map((p) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, quien: 'red' }));
+		const semilla = this.z.entero(2 ** 31), l = [...this.gente.values()], en: Inscrito[] = l.map((p) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: 'red' }));
 		const todos = completar(en, semilla), orden = this.z.mezcla(todos.map((_q, i) => i));
 		this.carrera = new Carrera(pista!, orden.map((i) => todos[i]), semilla, 'normal', this.vueltas); this.carrera.objetos.anota = true;
-		this.puestos = orden.map((i) => ({ nombre: todos[i].nombre, piloto: todos[i].piloto, modelo: todos[i].modelo, de: l[i]?.id ?? -1 }));
-		for (const p of l) { p.puesto = this.puestos.findIndex((q) => q.de === p.id); p.ultimo = -99; p.trampas = 0; }
+		this.puestos = orden.map((i) => ({ nombre: todos[i].nombre, piloto: todos[i].piloto, modelo: todos[i].modelo, pintura: todos[i].pintura ?? 0, de: l[i]?.id ?? -1 }));
+		for (const p of l) { p.puesto = this.puestos.findIndex((q) => q.de === p.id); p.ultimo = -99; p.trampas = 0; p.marea = -99; }
 		this.en = null; this.debe = 0; this.avisado = -1;
 		for (const p of l) this.decir(p, { que: 'larga', semilla, parrilla: this.puestos, vueltas: this.vueltas, t: this.carrera.t });
 		this.cambia();

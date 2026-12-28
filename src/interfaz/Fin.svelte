@@ -11,6 +11,7 @@
 	<div class="tabla">
 		<h2 class="borde">{titulo}</h2>
 		{#if j.hud.marca}<p class="marca">{j.hud.marca}</p>{/if}
+		{#if j.hud.gano}<p class="marca gano">Ganaste la pintura {j.hud.gano}: está en el Garaje</p>{/if}
 		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}</span><time>{q.t ? reloj(q.t) : 'corriendo'}</time></li>{/each}</ol>
 		<p class="mejor">Tu mejor vuelta: {reloj(j.yo.mejor)}</p>
 		<div class="botones">
@@ -24,7 +25,7 @@
 <style>
 	.fin { position: fixed; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding: var(--a) var(--d) var(--b) calc(var(--i) + 3vw); overflow: auto; }
 	.tabla { width: min(450px, 100%); margin-block: auto; } h2 { font-weight: 400; font-size: clamp(58px, 11vmin, 96px); line-height: .85; color: var(--sol); margin-bottom: 18px; }
-	.marca { display: inline-block; background: var(--rojo); padding: 4px 12px 6px; margin-bottom: 10px; font-size: 24px; }
+	.marca { display: inline-block; background: var(--rojo); padding: 4px 12px 6px; margin-bottom: 10px; font-size: 24px; } .gano { background: var(--mar); }
 	ol { list-style: none; padding: 0; display: grid; gap: 5px; } li { display: grid; grid-template-columns: 30px 24px 1fr auto; align-items: center; gap: 10px; background: #2c2240e0; padding: 5px 14px 8px; font-size: 26px; animation: entra .3s steps(6) both; animation-delay: calc(var(--k) * 60ms); } li b { font-weight: 400; color: var(--sol); } li i { width: 22px; height: 22px; } time { font-variant-numeric: tabular-nums; } .yo { background: var(--sol); color: var(--tinta); } .yo b { color: var(--tinta); }
 	@keyframes entra { from { transform: translateX(-70px); opacity: 0; } }
 	.mejor { background: #2c2240e0; display: inline-block; padding: 4px 14px 7px; margin-top: 8px; font-size: 23px; }

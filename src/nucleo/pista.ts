@@ -19,6 +19,8 @@ export interface DatosMapa {
 	pinatas: number[];
 	/** Rampas: en qué parte de la vuelta terminan. */
 	rampas: number[];
+	/** El arco de la luna: pasar por él con la luna llena cambia la pista. */
+	luna: number;
 }
 /** Lo que hay entre el asfalto y el borde. */
 export const ARCEN = 3;
@@ -124,6 +126,8 @@ export class Pista {
 	readonly aceleradores: { s: number; d: number }[];
 	readonly mangos: { s: number; d: number }[];
 	readonly rampas: number[];
+	/** Metro de la vuelta donde está el arco de la luna. */
+	readonly luna: number;
 	readonly pinatas: { s: number; d: number }[];
 	constructor(readonly datos: DatosMapa) {
 		this.ruta = new Ruta(datos.puntos, true);
@@ -135,6 +139,7 @@ export class Pista {
 		this.aceleradores = datos.aceleradores.map(pon);
 		this.mangos = datos.mangos.map(pon);
 		this.pinatas = datos.pinatas.flatMap((f) => FILA.map((d) => ({ s: f * this.ruta.largo, d })));
+		this.luna = datos.luna * this.ruta.largo;
 		this.rampas = datos.rampas.map((f) => f * this.ruta.largo);
 	}
 	get largo() { return this.ruta.largo; }

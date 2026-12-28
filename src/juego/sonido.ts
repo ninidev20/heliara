@@ -59,6 +59,8 @@ export class Sonido {
 		else if (que === 'robado' || que === 'talingo') { this.pito(1500, 0.12, 0.16, 'sawtooth', 2300); this.pito(2100, 0.16, 0.14, 'sawtooth', 1100, this.c.currentTime + 0.13); }
 		else if (que === 'diste') { this.pito(988, 0.09, 0.18, 'square'); this.pito(1480, 0.18, 0.16, 'square', 1480, this.c.currentTime + 0.08); }
 		else if (que === 'bus') [0, 0.17, 0.34, 0.6].forEach((t, i) => { for (const h of [370, 466]) this.pito(h * (i === 3 ? 0.84 : 1), i === 3 ? 0.55 : 0.13, 0.16 * topar(n, 0.2, 1), 'sawtooth', h * (i === 3 ? 0.84 : 1), this.c!.currentTime + t); });
+		else if (que === 'llena') [523, 784, 1047, 1568].forEach((h, i) => this.pito(h, 0.5, 0.13, 'sine', h * 1.01, this.c!.currentTime + i * 0.1));
+		else if (que === 'marea') { this.golpe(260, 2.2, 0.8, 0, this.efectos, 'lowpass'); this.golpe(1400, 1.8, 0.22); [1568, 1175, 784, 523].forEach((h, i) => this.pito(h, 0.7, 0.13, 'sine', h, this.c!.currentTime + i * 0.13)); }
 		else if (que === 'vacio') this.pito(300, 0.2, 0.14, 'triangle', 120);
 	}
 	private tocar() {

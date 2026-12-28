@@ -3,11 +3,12 @@
 	import type { Juego } from '../juego/juego.svelte';
 	import { LLENO } from '../nucleo/objetos';
 	import Icono, { MANGO } from './Icono.svelte';
+	import Luna from './Luna.svelte';
 	import { Ruta } from '../nucleo/pista';
 	let { j }: { j: Juego } = $props();
 	const h = $derived(j.hud), tactil = $derived(j.aparato === 'tactil');
 	const linea = (r: Ruta) => { let s = ''; for (let i = 0; i < r.X.length; i += 6) s += `${s ? 'L' : 'M'}${r.X[i].toFixed(0)} ${r.Z[i].toFixed(0)}`; return s; };
-	const vuelta = $derived(linea(j.pista.ruta) + 'Z'), atajo = $derived(linea(j.pista.atajo)), meta = $derived(j.pista.ruta.en(0));
+	const vuelta = $derived(linea(j.pista.ruta) + 'Z'), atajo = $derived(linea(j.pista.atajo)), meta = $derived(j.pista.ruta.en(0)), arco = $derived(j.pista.ruta.en(j.pista.luna));
 	const CELDAS = 10;
 	const consejos = $derived(tactil
 		? ['', 'Justo antes del ¡ya!, deja puesto Turbo', 'En la curva, deja puesto Derrapar mientras doblas', '¡Eso! Suéltalo y sales disparado', 'Turbo quema el sol del tanque', '']
@@ -17,7 +18,7 @@
 <div class={['hud', { tactil }]}>
 	<div class="lugar borde" data-l={h.lugar}><b>{h.lugar}</b><i>.º</i><small>de {h.total}</small></div>
 	<div class="vuelta borde">{#if h.vuelta === h.vueltas}<b class="ultima">Última vuelta</b>{:else}<b>Vuelta {h.vuelta}/{h.vueltas}</b>{/if}<span>{reloj(h.t)}</span></div>
-	<svg class="mapa" viewBox="-176 -150 324 270" aria-hidden="true"><path d={vuelta} class="o" /><path d={vuelta} class="c" />{#if h.abierto}<path d={atajo} class="t" />{/if}<rect x={meta.x - 3} y={meta.z - 12} width="6" height="24" fill="#2c2240" />
+	<svg class="mapa" viewBox="-176 -150 324 270" aria-hidden="true"><path d={vuelta} class="o" /><path d={vuelta} class="c" />{#if h.abierto}<path d={atajo} class="t" />{/if}<rect x={arco.x - 9} y={arco.z - 9} width="18" height="18" fill={h.luna >= 1 ? '#fff4dc' : '#8f83d8'} stroke="#2c2240" stroke-width="5" /><rect x={meta.x - 3} y={meta.z - 12} width="6" height="24" fill="#2c2240" />
 		{#each j.puntos.filter((p) => !p.yo) as p, i (i)}<rect x={p.x - 7} y={p.z - 7} width="14" height="14" fill={p.c} stroke="#2c2240" stroke-width="4" />{/each}
 		{#each j.puntos.filter((p) => p.yo) as p (0)}<rect x={p.x - 11} y={p.z - 11} width="22" height="22" fill="#f0384a" stroke="#fff4dc" stroke-width="6" />{/each}</svg>
 	{#if !tactil}
@@ -25,6 +26,7 @@
 	{/if}
 	{#if !tactil}<div class={['bolsa', { cargada: h.frutas >= LLENO }]} aria-label="Objetos"><div class="uno">{#if h.rueda && !h.bolsa.length}<Icono n={h.rueda - 1} lado={60} />{:else if h.bolsa.length}<Icono n={h.bolsa[0]} lado={60} />{/if}</div><div class="dos">{#if h.rueda && h.bolsa.length === 1}<Icono n={h.rueda - 1} lado={32} />{:else if h.bolsa.length > 1}<Icono n={h.bolsa[1]} lado={32} />{/if}</div></div>{/if}
 	<div class={['frutas', 'borde', { llena: h.frutas >= LLENO }]}><Icono n={MANGO} lado={34} />{h.frutas}<small>/{LLENO}</small></div>
+	<div class={['luna', { llena: h.luna >= 1 }]} aria-label="Luna"><Luna k={h.luna} lado={52} /></div>
 	{#if h.mojado}<div class="agua"></div>{/if}
 	{#if h.dice && !h.aviso && !h.alReves}{#key h.diceN}<p class="dice borde"><b>{h.dice}</b>{#if h.diceQue}<span>{h.diceQue}</span>{/if}</p>{/key}{/if}
 	{#if h.cuenta}{#key h.cuenta}<div class={['cuenta', { ya: h.cuenta < 0 }]}>{h.cuenta < 0 ? '¡Ya!' : h.cuenta}</div>{/key}{/if}
@@ -52,9 +54,11 @@
 	.bolsa { position: absolute; left: 50%; translate: -50% 0; top: var(--a); display: flex; align-items: flex-end; } .bolsa > div { background: var(--crema); border: 5px solid var(--tinta); display: grid; place-items: center; } .uno { width: 84px; height: 84px; box-shadow: inset 0 -7px 0 #2c224026; } .dos { width: 50px; height: 50px; margin-left: -5px; } .cargada > .uno { background: var(--sol); animation: brilla .5s steps(2) infinite; }
 	@keyframes brilla { 50% { background: #ffe27a; } }
 	.frutas { position: absolute; left: var(--i); top: calc(var(--a) + clamp(76px, 15vmin, 120px)); display: flex; align-items: center; gap: 6px; font-size: 32px; line-height: 1; } .frutas small { font-size: 22px; } .llena { color: var(--sol); }
+	.luna { position: absolute; left: var(--i); top: calc(var(--a) + clamp(120px, 21vmin, 172px)); } .luna.llena { animation: sube .6s steps(3) infinite alternate; }
+	@keyframes sube { to { transform: translateY(-6px) scale(1.12); } }
 	.dice { position: absolute; left: 12px; right: 12px; top: 24%; text-align: center; display: grid; gap: 4px; animation: entra .2s steps(4) both; } .dice b { font-size: clamp(32px, 6vmin, 50px); line-height: .95; color: var(--sol); } .dice span { font-size: clamp(22px, 3.6vmin, 29px); }
 	.agua { position: absolute; inset: 0; background: linear-gradient(#2c5a9a66, #2c5a9a1c 60%); }
-	@media (max-aspect-ratio: 1/1) { .frutas { top: calc(var(--a) + 118px); } .dice { top: 27%; } .consejo { bottom: auto; top: 27%; font-size: 22px; } .lugar small { display: block; margin: 12px 0 0 2px; } }
-	@media (max-height: 460px) { .frutas { top: calc(var(--a) + 66px); font-size: 27px; } .dice { top: 17%; } .bolsa { scale: .8; transform-origin: top; } .mapa { top: calc(var(--a) + 66px); width: 92px; } .lugar b { font-size: 74px; } .aviso { top: 18%; } .cuenta { top: 18%; } .tactil .consejo { top: 34%; font-size: 22px; } }
+	@media (max-aspect-ratio: 1/1) { .frutas { top: calc(var(--a) + 118px); } .luna { top: calc(var(--a) + 160px); } .dice { top: 27%; } .consejo { bottom: auto; top: 27%; font-size: 22px; } .lugar small { display: block; margin: 12px 0 0 2px; } }
+	@media (max-height: 460px) { .frutas { top: calc(var(--a) + 66px); font-size: 27px; } .luna { top: calc(var(--a) + 100px); scale: .85; transform-origin: left top; } .dice { top: 17%; } .bolsa { scale: .8; transform-origin: top; } .mapa { top: calc(var(--a) + 66px); width: 92px; } .lugar b { font-size: 74px; } .aviso { top: 18%; } .cuenta { top: 18%; } .tactil .consejo { top: 34%; font-size: 22px; } }
 	@media (max-width: 350px) { .vuelta { font-size: 22px; } .vuelta b { font-size: 26px; } .mapa { width: 92px; top: calc(var(--a) + 62px); } }
 </style>

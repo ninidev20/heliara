@@ -2,7 +2,7 @@
 
 Carreras arcade en 3D y pixel art que cargan al instante en el navegador. Un juego de NiniDev20.
 
-**Estado:** primera versión jugable. No está publicada. Trae siete objetos que salen de piñatas. Las carreras en línea están construidas y apagadas.
+**Estado:** 0.3, en construcción y sin publicar. Una pista, seis carros con manejo propio, siete objetos y una luna que, llena, cambia la pista. Las carreras en línea están construidas y apagadas.
 
 ## Correrla
 
@@ -24,7 +24,7 @@ bun run objeto     # las salas dentro de Durable Objects, en local
 - `src/red/` y `servidor/`: las carreras en línea.
 - `pruebas/` y `herramientas/`: pruebas y el banco que juega el juego compilado y le saca fotos.
 
-El plan completo está en [docs/PLAN.md](docs/PLAN.md).
+El roadmap hasta venderla está en [docs/PLAN.md](docs/PLAN.md).
 
 ## Encender las carreras en línea
 

@@ -16,7 +16,7 @@ export class Escenario {
 	private z = new Azar(20261228);
 	private cercaV: Cerca[] = [];
 	constructor(readonly p: Pista) {
-		this.medirCerca(); this.terreno(); this.calle(); this.bordes(); this.salida(); this.pueblo(); this.playa(); this.monte(); this.adornos();
+		this.medirCerca(); this.terreno(); this.calle(); this.bordes(); this.salida(); this.arcoLuna(); this.pueblo(); this.playa(); this.monte(); this.adornos();
 	}
 	/** El pedazo al que le toca un punto. */
 	en(x: number, z: number): Forma { const k = `${Math.floor((x + LADO) / TROZO)},${Math.floor((z + LADO) / TROZO)}`; let f = this.trozos.get(k); if (!f) this.trozos.set(k, (f = new Forma())); return f; }
@@ -147,6 +147,18 @@ export class Escenario {
 		// De una cuerda entre dos palos cuelga cada fila de piñatas.
 		for (const s of new Set(this.p.pinatas.map((q) => q.s))) { const q = this.p.ruta.en(s), w2 = q.w + ARCEN + 0.4, a = this.lado(s, -w2, 5.5), b = this.lado(s, w2, 5.5), h = this.en(q.x, q.z), g = Math.atan2(b[0] - a[0], b[2] - a[2]), l = Math.hypot(b[0] - a[0], b[2] - a[2]); for (const o of [a, b]) { h.de('tronco').caja(o[0], o[1] - 2.7, o[2], 0.24, 5.7, 0.24, 0xffe0c0); h.de('liso').caja(o[0], o[1] + 0.2, o[2], 0.34, 0.2, 0.34, 0xf0384a); } h.de('liso').en((a[0] + b[0]) / 2, 5.5 + q.y, (a[2] + b[2]) / 2, 0, g, 0, () => h.caja(0, 0, 0, 0.09, 0.09, l, 0x7a4a34)); }
 		for (const s of [28, 62, 92, -46, -70]) { const q = this.p.ruta.en(s), w2 = q.w + ARCEN + 0.6, a = this.lado(s, -w2, 5.6), b = this.lado(s, w2, 5.6), h = this.en(q.x, q.z); for (const o of [a, b]) h.de('tronco').caja(o[0], o[1] - 2.8, o[2], 0.2, 5.8, 0.2, 0xffffff); const n2 = 18; for (let i = 0; i < n2; i++) { const t = (i + 0.5) / n2, t2 = t + 0.42 / n2, t1 = t - 0.42 / n2, y = (t: number) => mezclar(a[1], b[1], t) - Math.sin(t * Math.PI) * 1.1, P = (t: number, d: number): V => [mezclar(a[0], b[0], t), y(t) - d, mezclar(a[2], b[2], t)]; h.con({ mece: 3 }, () => h.de('banderin').cara(P(t1, 0.85), P(t2, 0.85), P(t2, 0), P(t1, 0), [0xf0384a, 0xffc21a, 0x18b5ae, 0xfff6e2, 0x8f5fd6][i % 5], true, true)); } }
+	}
+	/** El arco de la luna: dos columnas de piedra y una luna de cuadritos que alumbra. */
+	private arcoLuna() {
+		const s = this.p.luna, e = this.p.ruta.en(s), g = Math.atan2(e.tx, e.tz), f = this.en(e.x, e.z), w = e.w + ARCEN + 0.9, D = ['..####..', '.###....', '###.....', '###.....', '###.....', '###....#', '.######.', '..####..'], t = 0.6;
+		f.en(e.x, e.y, e.z, 0, g, 0, () => {
+			f.den = 14;
+			for (const k of [-1, 1]) { f.de('piedrita').caja(k * w, 0.4, 0, 1.7, 1.6, 1.7, 0xb9b2e0).caja(k * w, 3.4, 0, 1.1, 5.2, 1.1, 0xcfc8f0); f.de('liso').caja(k * w, 6.1, 0, 1.5, 0.4, 1.5, 0x5a4bb8); f.con({ brillo: 60 }, () => { f.caja(k * w, 6.6, 0, 0.7, 0.6, 0.7, 0xdfe8ff); for (let i = 0; i < 3; i++) for (const z of [-1, 1]) f.caja(k * w, 1.9 + i * 1.3, z * 0.56, 0.4, 0.4, 0.06, 0x9fd8ff); }); }
+			const n = 11; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n, x = (a - 0.5) * 2 * w, y = 6 + Math.sin(a * Math.PI) * 1.5; f.de('piedrita').en(x, y, 0, 0, 0, Math.cos(a * Math.PI) * 0.42, () => f.caja(0, 0, 0, (2 * w) / n + 0.25, 0.55, 0.7, i % 2 ? 0xcfc8f0 : 0x8f83d8)); }
+			f.con({ brillo: 90 }, () => { f.de('liso'); D.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#') f.caja((i - 3.5) * t, 12.6 - j * t, 0, t, t, 0.6, (i + j) % 5 ? 0xfff6d8 : 0xe8dcb0); })); });
+			// La raya que hay que cruzar.
+			f.con({ brillo: 40 }, () => { f.de('liso'); for (let i = 0; i < 12; i++) if (i % 2) f.cara([-e.w + ((i + 1) / 12) * e.w * 2, 0.08, -0.45], [-e.w + (i / 12) * e.w * 2, 0.08, -0.45], [-e.w + (i / 12) * e.w * 2, 0.08, 0.45], [-e.w + ((i + 1) / 12) * e.w * 2, 0.08, 0.45], 0xbfd4ff); });
+		});
 	}
 	private casa(x: number, z: number, g: number, w: number, d: number, pisos: number, col: number, techo: number) {
 		const f = this.en(x, z), y = Math.min(this.alto(x, z), this.alto(x + 2, z + 2), this.alto(x - 2, z - 2));

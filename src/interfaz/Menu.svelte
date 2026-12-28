@@ -3,15 +3,18 @@
 	import type { Nivel } from '../nucleo/bot';
 	import { claveMarca, reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
+	import { CARROS, PILOTOS } from '../nucleo/pilotos';
+	import Garaje from './Garaje.svelte';
 	import Objetos from './Objetos.svelte';
 	import Opciones from './Opciones.svelte';
 	let { j }: { j: Juego } = $props();
-	let ajustes = $state(false), objetos = $state(false), codigo = $state('');
+	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), codigo = $state('');
 	const niveles: [Nivel, string][] = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']];
 	const marca = $derived(j.ajustes.marcas[claveMarca(j.ajustes.dificultad)]);
 	const por: Record<string, string> = { apagado: 'Las carreras en línea ya están hechas, pero el servidor sigue apagado. Por ahora corres contra rivales del juego.', red: 'No se pudo entrar. Revisa tu conexión y prueba otra vez.', 'no-hay': 'Esa sala ya no existe. Pídele a tu amigo otro enlace.', llena: 'Esa sala está llena o ya está corriendo.', version: 'Hay una versión nueva. Recarga la página.', quieto: 'Saliste de la sala por estar quieto.' };
 </script>
 
+{#if garaje}<Garaje {j} cerrar={() => (garaje = false)} />{:else}
 <main>
 	<header>
 		<svg class="sol" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff7a1f" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z" /><path fill="#ffc21a" d="M5 4h6v1h1v6h-1v1H5v-1H4V5h1z" /><path fill="#fff4dc" d="M5 5h3v1H6v2H5z" /></svg>
@@ -23,6 +26,7 @@
 		{:else}<button class="pieza sol correr" onclick={() => j.jugar()}>{j.listo === 1 ? 'Correr' : 'Armando la pista…'}</button>{/if}
 		<div class="nivel" role="radiogroup" aria-label="Rivales">{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{t}</button>{/each}</div>
 		<div class="fila">
+			<button class="pieza rojo" onclick={() => (garaje = true)}>Garaje</button>
 			<button class="pieza mar" onclick={() => j.conectar('azar')}>Con gente</button>
 			<button class="pieza mar" onclick={() => j.conectar('nueva')}>Con amigos</button>
 			<button class="pieza" onclick={() => (objetos = true)}>Objetos</button>
@@ -30,9 +34,10 @@
 		</div>
 		{#if j.servidor}<form class="fila" onsubmit={(e) => { e.preventDefault(); if (codigo.length === 5) j.conectar(`sala/${codigo}`); }}><input id="codigo" placeholder="Código de sala" maxlength="5" autocomplete="off" autocapitalize="characters" aria-label="Código de sala" bind:value={() => codigo, (v) => (codigo = v.toUpperCase())} /><button class="pieza" disabled={codigo.length !== 5}>Entrar</button></form>{/if}
 		{#if por[j.porque]}<p class="nota" role="status">{por[j.porque]}</p>
-		{:else}<p class="borde pie">Rita en El Raspao · Costa Mangle · 3 vueltas{#if marca}<br>Tu marca: {reloj(marca.carrera)}, mejor vuelta {reloj(marca.vuelta)}{/if}</p>{/if}
+		{:else}<p class="borde pie">{PILOTOS[j.ajustes.piloto].nombre} en {CARROS[j.ajustes.modelo].nombre} · Costa Mangle · 3 vueltas{#if marca}<br>Tu marca: {reloj(marca.carrera)}, mejor vuelta {reloj(marca.vuelta)}{/if}</p>{/if}
 	</section>
 </main>
+{/if}
 {#if objetos}<div class="velo"><Objetos {j} cerrar={() => (objetos = false)} /></div>{/if}
 {#if ajustes}<div class="velo"><Opciones {j} cerrar={() => (ajustes = false)} /></div>{/if}
 

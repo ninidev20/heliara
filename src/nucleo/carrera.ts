@@ -1,7 +1,7 @@
 // Una carrera completa, sin saber de pantallas ni de red. La misma corre en el navegador, en las pruebas y en el servidor.
 import { Azar, hacia, topar } from './azar';
 import { Bot, type Nivel } from './bot';
-import { carroNuevo, chocar, empujar, manejar, poner, QUIETO, type Carro, type Mando, type Suceso } from './carro';
+import { carroNuevo, chocar, empujar, manejar, maneraDe, poner, QUIETO, type Carro, type Mando, type Suceso } from './carro';
 import type { Muestra, Pista } from './pista';
 import { LLENO, Objetos, pasarEfectos } from './objetos';
 import { PILOTOS } from './pilotos';
@@ -13,7 +13,9 @@ export const CUENTA = 3.6;
 export const ESPERA = 30;
 /** Altura del mar con marea alta y con marea baja. */
 export const MAREA = { alta: 0, baja: -1.25 };
-export interface Inscrito { nombre: string; piloto: number; modelo: number; quien: Carro['quien'] }
+/** Segundos que queda abierto el atajo cuando alguien baja la marea antes de tiempo. */
+export const MAREADA = 13;
+export interface Inscrito { nombre: string; piloto: number; modelo: number; pintura?: number; quien: Carro['quien'] }
 
 export class Carrera {
 	readonly carros: Carro[] = [];
@@ -21,15 +23,17 @@ export class Carrera {
 	/** Segundos desde el «ya». En la cuenta es negativo. */
 	t = -CUENTA;
 	fin = false;
-	/** El atajo se abre cuando alguien empieza la última vuelta. */
-	abierto = false;
+	/** El atajo se abre un rato cuando alguien baja la marea, y se queda abierto desde que empieza la última vuelta. */
+	abierto = false; ultima = false;
+	/** Hasta cuándo dura abierto y quién lo abrió. */
+	cerrara = -1; abrio = -1;
 	marea = MAREA.alta;
 	/** Quién va primero, segundo... por número de carro. */
 	orden: number[] = [];
 	readonly objetos: Objetos;
 	/** En línea decide la sala: aquí solo se pide usar, y lo que pasó llega en `llegaron`. */
 	manda = true;
-	pide: { atras: boolean } | null = null;
+	pide: { atras: boolean } | null = null; pideMarea = false;
 	llegaron: [number, Suceso, number][] = [];
 	private cierra = Infinity;
 	private z: Azar;
@@ -38,7 +42,7 @@ export class Carrera {
 	constructor(readonly pista: Pista, gente: Inscrito[], readonly semilla: number, readonly dificultad: Nivel = 'normal', readonly vueltas = VUELTAS, private conObjetos = true) {
 		this.z = new Azar(semilla); this.objetos = new Objetos(semilla);
 		gente.slice(0, CUPO).forEach((g, i) => {
-			const c = carroNuevo(i, g.nombre, g.piloto, g.modelo, g.quien, pista.mangos.length, pista.pinatas.length);
+			const c: Carro = carroNuevo(i, g.nombre, g.piloto, g.modelo, g.quien, pista.mangos.length, pista.pinatas.length);
 			poner(pista, c, -5 - i * 3.1, i % 2 ? 2.5 : -2.5);
 			c.prog = -5 - i * 3.1;
 			this.carros.push(c);
@@ -75,7 +79,10 @@ export class Carrera {
 			if (m.usa && !c.usaba) { if (this.manda) this.objetos.usar(this, c, !!m.atras); else if (c.quien === 'tu') this.pide = { atras: !!m.atras }; }
 			c.usaba = !!m.usa;
 			this.rebufar(c, dt);
+			const sc = c.s;
 			manejar(p, c, m, dt, this.abierto);
+			// Con la luna llena, pasar por su arco cambia la pista.
+			if (c.luna >= 1 && !c.ruta && !c.llego && sc < p.luna && c.s >= p.luna && c.s - sc < 20) { if (this.manda) this.bajar(c); else if (c.quien === 'tu') this.pideMarea = true; }
 			this.recoger(c, dt);
 			this.revisar(c, total);
 			if (b?.perdido) { const pr = c.prog; poner(p, c, p.aVuelta(c.ruta, c.s), 0); c.prog = pr; b.listo(); }
@@ -85,6 +92,8 @@ export class Carrera {
 			if (f > 2) { this.carros[i].sucesos.push({ que: 'choque', n: f }); this.carros[j].sucesos.push({ que: 'choque', n: f }); }
 		}
 		if (this.manda) this.objetos.avanzar(this, dt);
+		// No se cierra encima de quien va por dentro.
+		this.abierto = this.ultima || this.t < this.cerrara || (this.abierto && this.carros.some((c) => c.ruta === 1));
 		this.marea = hacia(this.marea, this.abierto ? MAREA.baja : MAREA.alta, 0.55, dt);
 		// Después del final los carros siguen rodando, pero la tabla ya no cambia.
 		if (this.fin) return;
@@ -93,6 +102,10 @@ export class Carrera {
 		const gente = this.carros.filter((c) => c.quien !== 'bot');
 		if (gente.length && gente.every((c) => c.llego)) this.cierra = Math.min(this.cierra, this.t + 0.5);
 		if (this.t >= this.cierra || this.carros.every((c) => c.llego)) this.cerrar();
+	}
+	/** Baja la marea antes de tiempo. Si ya está abajo, la luna llena regala un empujón. */
+	bajar(c: Carro) {
+		if (!this.abierto) { this.cerrara = this.t + MAREADA; this.abierto = true; this.abrio = c.id; this.objetos.pasa(c, 'marea', 1); } else { this.objetos.pasa(c, 'marea', 0); }
 	}
 	private rebufar(c: Carro, dt: number) {
 		let hay = false;
@@ -103,7 +116,7 @@ export class Carrera {
 	private recoger(c: Carro, dt: number) {
 		if (c.ruta) return;
 		const p = this.pista, L = p.largo, cerca = (s: number, r: number) => { const a = Math.abs(c.s - s); return Math.min(a, L - a) < r; };
-		p.mangos.forEach((q, i) => { if (c.mangos[i] > 0) c.mangos[i] -= dt; else if (cerca(q.s, 1.3) && Math.abs(c.d - q.d) < 1.7 && c.aire < 0.4) { c.mangos[i] = 7; c.tanque = Math.min(1, c.tanque + 0.09); c.sucesos.push({ que: 'mango', n: i }); if (this.manda && this.conObjetos && c.frutas < LLENO) this.objetos.pasa(c, 'fruta', c.frutas + 1); } });
+		p.mangos.forEach((q, i) => { if (c.mangos[i] > 0) c.mangos[i] -= dt; else if (cerca(q.s, 1.3) && Math.abs(c.d - q.d) < 1.7 && c.aire < 0.4) { c.mangos[i] = 7; c.tanque = Math.min(1, c.tanque + maneraDe(c.modelo).mango); c.sucesos.push({ que: 'mango', n: i }); if (this.manda && this.conObjetos && c.frutas < LLENO) this.objetos.pasa(c, 'fruta', c.frutas + 1); } });
 		if (!c.aire && c.quien !== 'red') for (const q of p.aceleradores) if (cerca(q.s, 2.2) && Math.abs(c.d - q.d) < 2.1 && c.empuje < 0.75) { c.empuje = 0.95; c.vel = Math.max(c.vel, 24); c.sucesos.push({ que: 'acelerador', n: 0 }); }
 	}
 	/** Vueltas y llegada. */
@@ -117,7 +130,7 @@ export class Carrera {
 			c.desde = this.t; c.vueltas = n;
 			if (c.prog >= total) { this.llegar(c, this.t); return; }
 			c.sucesos.push({ que: 'vuelta', n: n + 1 });
-			if (n + 1 >= this.vueltas) this.abierto = true;
+			if (n + 1 >= this.vueltas) this.ultima = this.abierto = true;
 		}
 	}
 	llegar(c: Carro, t: number) {
