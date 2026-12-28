@@ -1,0 +1,35 @@
+# Heliara
+
+Carreras arcade en 3D y pixel art que cargan al instante en el navegador. Un juego de NiniDev20.
+
+**Estado:** primera versión jugable. No está publicada. Trae siete objetos que salen de piñatas. Las carreras en línea están construidas y apagadas.
+
+## Correrla
+
+```sh
+bun install
+bun run dev        # jugar en local
+bun run build      # deja todo en dist/index.html y falla si pasa de 200 KB con gzip
+bun run check      # tipos
+bun test pruebas   # reglas del juego y salas en línea
+bun run objeto     # las salas dentro de Durable Objects, en local
+```
+
+## Cómo está armada
+
+- `src/nucleo/`: el juego sin dibujos (pista, manejo, rivales, carrera). A 60 pasos por segundo y siempre igual con la misma semilla. Lo usan el navegador y el servidor.
+- `src/motor/`: el dibujo, con WebGL propio y sin bibliotecas. Las texturas y los modelos se pintan con código.
+- `src/juego/`: une todo: cámara, controles, sonido y ajustes.
+- `src/interfaz/`: las pantallas, en Svelte.
+- `src/red/` y `servidor/`: las carreras en línea.
+- `pruebas/` y `herramientas/`: pruebas y el banco que juega el juego compilado y le saca fotos.
+
+El plan completo está en [docs/PLAN.md](docs/PLAN.md).
+
+## Encender las carreras en línea
+
+Está apagado a propósito y espera el visto bueno de NiniDev20. `cloudflare.config.ts` es un borrador que todavía no se ha compilado ni desplegado con `cf`. Al publicar falta también dejar la página bajo `/heliara/`, como hace Pumzaka.
+
+## Licencia
+
+AGPL-3.0-or-later. La letra Jersey 15 usa la licencia SIL Open Font License 1.1.

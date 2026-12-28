@@ -1,0 +1,31 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { NOMBRE } from '../config';
+	import { Juego } from '../juego/juego.svelte';
+	import Fin from './Fin.svelte';
+	import Hud from './Hud.svelte';
+	import Menu from './Menu.svelte';
+	import Pausa from './Pausa.svelte';
+	import Sala from './Sala.svelte';
+	import Tactil from './Tactil.svelte';
+	let lienzo: HTMLCanvasElement, j = $state.raw<Juego | null>(null);
+	onMount(() => {
+		document.title = NOMBRE;
+		j = new Juego(lienzo);
+		if (location.hash === '#prueba') (window as unknown as { heliara: Juego }).heliara = j;
+		// El enlace de un amigo trae el código de su sala.
+		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m && j.servidor) j.conectar(`sala/${m[1]}`);
+	});
+</script>
+
+<canvas bind:this={lienzo} aria-label="Pista de carreras"></canvas>
+{#if j}
+	{#if j.pantalla === 'menu'}<Menu {j} />
+	{:else if j.pantalla === 'sala'}<Sala {j} />
+	{:else if j.pantalla === 'fin'}<Fin {j} />
+	{:else}
+		<Hud {j} />
+		{#if j.aparato === 'tactil' && j.pantalla === 'carrera'}<Tactil {j} />{/if}
+		{#if j.pantalla === 'pausa'}<Pausa {j} />{/if}
+	{/if}
+{/if}

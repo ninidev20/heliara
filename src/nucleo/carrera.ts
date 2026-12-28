@@ -1,0 +1,143 @@
+// Una carrera completa, sin saber de pantallas ni de red. La misma corre en el navegador, en las pruebas y en el servidor.
+import { Azar, hacia, topar } from './azar';
+import { Bot, type Nivel } from './bot';
+import { carroNuevo, chocar, empujar, manejar, poner, QUIETO, type Carro, type Mando, type Suceso } from './carro';
+import type { Muestra, Pista } from './pista';
+import { LLENO, Objetos, pasarEfectos } from './objetos';
+import { PILOTOS } from './pilotos';
+
+export const CUPO = 6;
+export const VUELTAS = 3;
+export const CUENTA = 3.6;
+/** Lo que se espera a los demás cuando ya llegó la primera persona. */
+export const ESPERA = 30;
+/** Altura del mar con marea alta y con marea baja. */
+export const MAREA = { alta: 0, baja: -1.25 };
+export interface Inscrito { nombre: string; piloto: number; modelo: number; quien: Carro['quien'] }
+
+export class Carrera {
+	readonly carros: Carro[] = [];
+	readonly bots = new Map<number, Bot>();
+	/** Segundos desde el «ya». En la cuenta es negativo. */
+	t = -CUENTA;
+	fin = false;
+	/** El atajo se abre cuando alguien empieza la última vuelta. */
+	abierto = false;
+	marea = MAREA.alta;
+	/** Quién va primero, segundo... por número de carro. */
+	orden: number[] = [];
+	readonly objetos: Objetos;
+	/** En línea decide la sala: aquí solo se pide usar, y lo que pasó llega en `llegaron`. */
+	manda = true;
+	pide: { atras: boolean } | null = null;
+	llegaron: [number, Suceso, number][] = [];
+	private cierra = Infinity;
+	private z: Azar;
+	/** Desde cuándo pide turbo cada quien en la salida, para el arranque perfecto. */
+	private arranque = new Map<number, number>();
+	constructor(readonly pista: Pista, gente: Inscrito[], readonly semilla: number, readonly dificultad: Nivel = 'normal', readonly vueltas = VUELTAS, private conObjetos = true) {
+		this.z = new Azar(semilla); this.objetos = new Objetos(semilla);
+		gente.slice(0, CUPO).forEach((g, i) => {
+			const c = carroNuevo(i, g.nombre, g.piloto, g.modelo, g.quien, pista.mangos.length, pista.pinatas.length);
+			poner(pista, c, -5 - i * 3.1, i % 2 ? 2.5 : -2.5);
+			c.prog = -5 - i * 3.1;
+			this.carros.push(c);
+			if (g.quien === 'bot') this.hacerBot(c);
+		});
+		this.orden = this.carros.map((c) => c.id);
+	}
+	/** Un carro sin dueño lo toma un bot: rivales de relleno, quien se desconectó y quien ya llegó. */
+	hacerBot(c: Carro) { this.bots.set(c.id, new Bot(this.semilla ^ (c.id * 7919 + 13), this.dificultad, c.id)); }
+	vuelta(c: Carro) { return topar(Math.floor(c.prog / this.pista.largo) + 1, 1, this.vueltas); }
+	lugar(id: number) { return this.orden.indexOf(id) + 1; }
+
+	avanzar(dt: number, mandos: Map<number, Mando>) {
+		const p = this.pista, antes = this.t, total = this.vueltas * p.largo;
+		for (const c of this.carros) c.sucesos.length = 0;
+		for (const [i, que, n] of this.llegaron) this.objetos.pasa(this.carros[i], que, n);
+		this.llegaron = [];
+		this.t += dt;
+		if (this.t < 0) {
+			for (const c of this.carros) { const m = mandos.get(c.id); if (m?.turbo) { if (!this.arranque.has(c.id)) this.arranque.set(c.id, this.t); } else this.arranque.delete(c.id); }
+			this.ordenar();
+			return;
+		}
+		if (antes < 0) for (const [id, t] of this.arranque) { const c = this.carros[id]; if (t > -0.75) { empujar(c, 1); c.sucesos.push({ que: 'empujon', n: 2 }); } else if (t < -1.6) { c.torpe = 0.9; c.sucesos.push({ que: 'vacio', n: 0 }); } }
+		const guia = Math.max(...this.carros.filter((c) => c.quien !== 'bot').map((c) => c.prog), this.carros.some((c) => c.quien !== 'bot') ? -Infinity : this.carros[0].prog);
+		for (const c of this.carros) {
+			pasarEfectos(c, dt);
+			if (this.conObjetos) { if (this.manda) this.objetos.recoger(this, c, dt); else if (c.quien === 'tu') this.objetos.romper(this, c, dt); }
+			if (c.quien === 'red' && !this.bots.has(c.id)) { if (this.manda) this.recoger(c, dt); this.revisar(c, total); continue; }
+			const b = this.bots.get(c.id);
+			let m = mandos.get(c.id) ?? QUIETO;
+			if (b) { m = this.t < b.demora ? QUIETO : b.decidir(p, c, this.carros, c.quien === 'bot' && !c.llego ? c.prog - guia : 0, this.abierto, dt, this); if (c.llego) { m = { ...m, turbo: false, acelera: Math.min(m.acelera, 0.62) }; } }
+			if (c.torpe > 0) m = { ...m, acelera: Math.min(m.acelera, 0.25) };
+			if (m.usa && !c.usaba) { if (this.manda) this.objetos.usar(this, c, !!m.atras); else if (c.quien === 'tu') this.pide = { atras: !!m.atras }; }
+			c.usaba = !!m.usa;
+			this.rebufar(c, dt);
+			manejar(p, c, m, dt, this.abierto);
+			this.recoger(c, dt);
+			this.revisar(c, total);
+			if (b?.perdido) { const pr = c.prog; poner(p, c, p.aVuelta(c.ruta, c.s), 0); c.prog = pr; b.listo(); }
+		}
+		for (let i = 0; i < this.carros.length; i++) for (let j = i + 1; j < this.carros.length; j++) {
+			const f = chocar(this.carros[i], this.carros[j]);
+			if (f > 2) { this.carros[i].sucesos.push({ que: 'choque', n: f }); this.carros[j].sucesos.push({ que: 'choque', n: f }); }
+		}
+		if (this.manda) this.objetos.avanzar(this, dt);
+		this.marea = hacia(this.marea, this.abierto ? MAREA.baja : MAREA.alta, 0.55, dt);
+		// Después del final los carros siguen rodando, pero la tabla ya no cambia.
+		if (this.fin) return;
+		this.ordenar();
+		// Termina cuando llegaron todas las personas, o un rato después de la primera.
+		const gente = this.carros.filter((c) => c.quien !== 'bot');
+		if (gente.length && gente.every((c) => c.llego)) this.cierra = Math.min(this.cierra, this.t + 0.5);
+		if (this.t >= this.cierra || this.carros.every((c) => c.llego)) this.cerrar();
+	}
+	private rebufar(c: Carro, dt: number) {
+		let hay = false;
+		const fx = Math.sin(c.rumbo), fz = Math.cos(c.rumbo);
+		for (const o of this.carros) if (o !== c && c.vel > 17) { const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz; if (a > 2.5 && a < 13 && Math.abs(dx * fz - dz * fx) < 1.5) hay = true; }
+		c.rebufo = topar(c.rebufo + (hay ? dt * 1.1 : -dt * 1.6), 0, 1);
+	}
+	private recoger(c: Carro, dt: number) {
+		if (c.ruta) return;
+		const p = this.pista, L = p.largo, cerca = (s: number, r: number) => { const a = Math.abs(c.s - s); return Math.min(a, L - a) < r; };
+		p.mangos.forEach((q, i) => { if (c.mangos[i] > 0) c.mangos[i] -= dt; else if (cerca(q.s, 1.3) && Math.abs(c.d - q.d) < 1.7 && c.aire < 0.4) { c.mangos[i] = 7; c.tanque = Math.min(1, c.tanque + 0.09); c.sucesos.push({ que: 'mango', n: i }); if (this.manda && this.conObjetos && c.frutas < LLENO) this.objetos.pasa(c, 'fruta', c.frutas + 1); } });
+		if (!c.aire && c.quien !== 'red') for (const q of p.aceleradores) if (cerca(q.s, 2.2) && Math.abs(c.d - q.d) < 2.1 && c.empuje < 0.75) { c.empuje = 0.95; c.vel = Math.max(c.vel, 24); c.sucesos.push({ que: 'acelerador', n: 0 }); }
+	}
+	/** Vueltas y llegada. */
+	private revisar(c: Carro, total: number) {
+		if (this.fin) return;
+		const n = Math.floor(c.prog / this.pista.largo);
+		if (c.llego || n <= c.vueltas) { if (n > c.vueltas) c.vueltas = n; return; }
+		if (c.vueltas === 0 && n >= 1 || n > c.vueltas) {
+			const tardo = this.t - c.desde;
+			if (n >= 1) c.mejor = c.mejor ? Math.min(c.mejor, tardo) : tardo;
+			c.desde = this.t; c.vueltas = n;
+			if (c.prog >= total) { this.llegar(c, this.t); return; }
+			c.sucesos.push({ que: 'vuelta', n: n + 1 });
+			if (n + 1 >= this.vueltas) this.abierto = true;
+		}
+	}
+	llegar(c: Carro, t: number) {
+		c.llego = t; c.sucesos.push({ que: 'meta', n: 0 });
+		if (c.quien !== 'bot') { this.cierra = Math.min(this.cierra, this.t + ESPERA); if (c.quien === 'tu') this.hacerBot(c); }
+	}
+	private ordenar() { this.orden = [...this.carros].sort((a, b) => (a.llego || Infinity) - (b.llego || Infinity) || b.prog - a.prog || a.id - b.id).map((c) => c.id); }
+	/** A quien todavía viene corriendo se le calcula cuándo habría llegado. */
+	cerrar() {
+		if (this.fin) return;
+		const total = this.vueltas * this.pista.largo;
+		for (const id of this.orden) { const c = this.carros[id]; if (!c.llego) c.llego = this.t + Math.max(0.05, (total - c.prog) / 24); }
+		this.ordenar();
+		this.fin = true;
+	}
+}
+/** Rivales al azar para completar el cupo, sin repetir piloto ni carro mientras se pueda. */
+export function completar(gente: Inscrito[], semilla: number, cupo = CUPO): Inscrito[] {
+	const z = new Azar(semilla), libres = (de: 'piloto' | 'modelo') => z.mezcla([0, 1, 2, 3, 4, 5].filter((i) => !gente.some((g) => g[de] === i))), P = libres('piloto'), C = libres('modelo'), r = [...gente];
+	while (r.length < cupo) { const piloto = P.pop() ?? z.entero(6); r.push({ nombre: PILOTOS[piloto].nombre, piloto, modelo: C.pop() ?? z.entero(6), quien: 'bot' }); }
+	return r;
+}
+export type { Muestra };

@@ -1,0 +1,16 @@
+@font-face { font-family: 'Jersey 15'; src: url('@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+:root { --tinta: #2c2240; --crema: #fff4dc; --sol: #ffc21a; --naranja: #ff7a1f; --rojo: #f0384a; --mar: #18b5ae; --letra: 'Jersey 15', 'Arial Narrow', Impact, system-ui, sans-serif;
+	--i: max(16px, env(safe-area-inset-left)); --d: max(16px, env(safe-area-inset-right)); --a: max(12px, env(safe-area-inset-top)); --b: max(16px, env(safe-area-inset-bottom)); }
+* { box-sizing: border-box; margin: 0; }
+body { font: 22px/1.15 var(--letra); color: var(--crema); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible, input:focus-visible { outline: 4px solid var(--crema); outline-offset: 3px; }
+/* Los botones son piezas de pixel art: borde macizo, esquina cortada y canto de abajo. */
+.pieza { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 18px 8px; background: var(--crema); color: var(--tinta); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 -5px 0 #2c224033; }
+.pieza:active { transform: translateY(3px); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 3px 0 #2c224033; }
+.pieza.sol { background: var(--sol); } .pieza.mar { background: var(--mar); color: #fff; } .pieza.sol:hover { background: #ffd24f; } .pieza:hover { filter: brightness(1.04); }
+.borde { text-shadow: -3px 0 var(--tinta), 3px 0 var(--tinta), 0 -3px var(--tinta), 0 3px var(--tinta), -3px -3px var(--tinta), 3px -3px var(--tinta), -3px 3px var(--tinta), 3px 3px var(--tinta), 0 6px var(--tinta); }
+.velo { position: fixed; inset: 0; display: grid; place-items: center; background: #2c2240a8; padding: var(--a) var(--d) var(--b) var(--i); overflow: auto; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }

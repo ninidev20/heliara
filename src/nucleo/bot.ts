@@ -1,0 +1,92 @@
+// Un rival mira un poco adelante en la trazada y pide lo mismo que pediría una persona.
+import { Azar, corto, topar } from './azar';
+import type { Carrera } from './carrera';
+import { MANEJO, type Carro, type Mando } from './carro';
+import { BOLSA, O } from './objetos';
+import type { Muestra, Pista } from './pista';
+
+export const NIVELES = { tranquilo: 0.87, normal: 0.945, picante: 1 } as const;
+export type Nivel = keyof typeof NIVELES;
+const M: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 };
+
+export class Bot {
+	private z: Azar;
+	/** Se corre un poco de la trazada, para que no vayan todos en fila. */
+	private gusto: number; private meta = 0; private cambia = 0; private suelta = 0; private atorado = 0;
+	private va = false; private nivel = 2;
+	/** Segundos que piensa antes de usar lo que lleva. */
+	private piensa = 1.5; private ve = new Map<number, boolean>();
+	readonly ritmo: number;
+	readonly demora: number;
+	constructor(semilla: number, dificultad: Nivel, puesto: number) {
+		this.z = new Azar(semilla);
+		this.gusto = this.z.entre(-1.6, 1.6);
+		this.ritmo = NIVELES[dificultad] - puesto * 0.0085 + this.z.entre(-0.006, 0.006);
+		this.demora = this.z.entre(0.02, 0.4);
+		this.va = this.z.n() < 0.6;
+	}
+	/** `brecha`: metros que le lleva a la persona (positivo si va adelante). */
+	decidir(p: Pista, c: Carro, otros: Carro[], brecha: number, abierto: boolean, dt: number, w?: Carrera): Mando {
+		// Ayuda mutua: quien se escapa afloja un poco y quien se queda aprieta.
+		c.ritmo = this.ritmo * (1 - topar(brecha / 900, -0.06, 0.055));
+		const L = p.largo, r = p.rutaDe(c.ruta), ve = Math.max(6, 4.5 + c.vel * 0.42);
+		if ((this.cambia -= dt) < 0) { this.cambia = this.z.entre(1.2, 3); this.meta = this.z.entre(-1.5, 1.5); }
+		this.gusto += (this.meta - this.gusto) * dt * 0.8;
+		let ruta = c.ruta, s = c.s + ve;
+		if (abierto && this.va && !c.ruta && s > p.sale - 2 && s < p.sale + 26) { ruta = 1; s = Math.max(4, s - p.sale + 2); }
+		else if (c.ruta && s > p.atajo.largo - 3) { s = p.vuelve + (s - p.atajo.largo) + 5; ruta = 0; }
+		const q = p.rutaDe(ruta), e = q.en(ruta ? s : s % L, M);
+		let d = topar(q.linea(s) + this.gusto, -e.w + 1.5, e.w - 1.5);
+		// No se le monta a quien tiene justo adelante.
+		for (const o of otros) if (o !== c && o.ruta === c.ruta) { const l = o.prog - c.prog, h = o.d - c.d; if (l > 0.5 && l < 8 && Math.abs(h) < 2.1 && c.vel > o.vel - 1) d = topar(d + (h > 0 ? -2.4 : 2.4) * (1 - l / 9), -e.w + 1.3, e.w - 1.3); }
+		if (w) d = topar(this.buscar(w, p, c, ruta, d), -e.w + 1.2, e.w - 1.2);
+		const x = e.x - e.tz * d, z = e.z + e.tx * d, falta = -corto(Math.atan2(x - c.x, z - c.z) - c.rumbo);
+		const quiere = falta * 3.1; // Radianes por segundo hacia la derecha.
+		let k = 0, kl = 0;
+		for (let i = 2; i <= 6; i++) k += r.en(c.s + i * 3.2, M).k / 5;
+		for (let i = 0; i < 6; i++) kl = Math.max(kl, Math.abs(r.en(c.s + i * 6, M).k));
+		const m: Mando = { acelera: 1, gira: 0, derrapa: false, turbo: false }, dobla = Math.abs(k) * c.vel;
+		if (c.derrape) {
+			const a = quiere * c.derrape;
+			this.suelta = a < 0.28 || (c.nivel >= this.nivel && a < 0.8) ? this.suelta + dt : 0;
+			m.derrapa = this.suelta < 0.07 && a > -0.2;
+			m.gira = topar((quiere - c.derrape * MANEJO.derrapa) / MANEJO.ajusta, -1, 1);
+			if (!m.derrapa) { this.nivel = 1 + this.z.entero(3); this.suelta = 0; }
+		} else {
+			m.gira = topar(quiere / (MANEJO.gira * (1 - 0.3 * Math.min(1, c.vel / MANEJO.maxima))), -1, 1);
+			if (dobla > 0.62 && Math.abs(quiere) > 0.55 && Math.sign(quiere) === Math.sign(k) && c.vel > 14 && !c.aire) { m.derrapa = true; m.gira = Math.sign(k); }
+		}
+		if (dobla > 1.75) m.acelera = 0.4;
+		m.turbo = kl < 0.02 && (c.quemando || c.tanque > 0.45) && Math.abs(falta) < 0.25;
+		if (w) this.objeto(w, c, m, kl, dt);
+		// Si se quedó trabado, vuelve a la pista.
+		this.atorado = c.vel < 3 ? this.atorado + dt : 0;
+		return m;
+	}
+	/** Se arrima a la piñata que le quede mejor y le saca el cuerpo al concolón, si lo ve. */
+	private buscar(w: Carrera, p: Pista, c: Carro, ruta: number, d: number) {
+		const L = p.largo;
+		if (!ruta && c.bolsa.length < BOLSA && c.rueda <= 0) { let m = 99; p.pinatas.forEach((q, i) => { const l = ((q.s - c.s) % L + L) % L; if (l < 34 && c.pinatas[i] <= 0 && Math.abs(q.d - c.d) < m) { m = Math.abs(q.d - c.d); d = q.d; } }); }
+		for (const q of w.objetos.cosas) if (q.que === 'concolon' && q.ruta === ruta) {
+			const l = ((q.s - c.s) % L + L) % L; if (l > 24) continue;
+			let ve = this.ve.get(q.id); if (ve === undefined) this.ve.set(q.id, (ve = this.z.n() < 0.35 + this.ritmo * 0.4)); if (this.ve.size > 60) this.ve.clear();
+			if (ve && Math.abs(q.d - d) < 2) d = q.d + (d >= q.d ? 2.3 : -2.3);
+		}
+		return d;
+	}
+	/** Usa lo que lleva cuando sirve de algo, y no se ensaña: a quien golpearon hace poco lo deja respirar. */
+	private objeto(w: Carrera, c: Carro, m: Mando, kl: number, dt: number) {
+		if (!c.bolsa.length || c.bus > 0 || w.t < 6) { this.piensa = Math.max(this.piensa, 0.5); return; }
+		if ((this.piensa -= dt) > 0) return;
+		const o = c.bolsa[0], a = (min: number, max: number) => w.carros.find((k) => { const l = k.prog - c.prog; return k !== c && !k.llego && l > min && l < max && k.ruta === c.ruta && k.tregua <= 0; }), viejo = this.piensa < -7;
+		let si = false, atras = false;
+		if (o === O.raspadura) si = kl < 0.024;
+		else if (o === O.bola) { const k = a(5, 34), q = a(-14, -3); if (k && Math.abs(k.d - c.d) < 2.6) si = true; else if (q && Math.abs(q.d - c.d) < 2) si = atras = true; }
+		else if (o === O.concolon) si = !!a(-22, -3);
+		else if (o === O.pintao) si = !c.sombrero;
+		else si = true;
+		if (si || viejo) { m.usa = true; m.atras = atras; this.piensa = this.z.entre(1.2, 4); }
+	}
+	get perdido() { return this.atorado > 2.2; }
+	listo() { this.atorado = 0; }
+}
