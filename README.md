@@ -2,7 +2,7 @@
 
 Carreras arcade en 3D y pixel art que cargan al instante en el navegador. Un juego de NiniDev20.
 
-**Estado:** 0.3, en construcción y sin publicar. Una pista, seis carros con manejo propio, siete objetos y una luna que, llena, cambia la pista. Las carreras en línea están construidas y apagadas.
+**Estado:** 0.4, en construcción y sin publicar. Dos pistas (Costa Mangle y Selva de niebla), seis carros con manejo propio, siete objetos más uno propio de cada pista y una luna que, llena, cambia la pista. Las carreras en línea están construidas y apagadas.
 
 ## Correrla
 

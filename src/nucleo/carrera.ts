@@ -11,8 +11,6 @@ export const VUELTAS = 3;
 export const CUENTA = 3.6;
 /** Lo que se espera a los demás cuando ya llegó la primera persona. */
 export const ESPERA = 30;
-/** Altura del mar con marea alta y con marea baja. */
-export const MAREA = { alta: 0, baja: -1.25 };
 /** Segundos que queda abierto el atajo cuando alguien baja la marea antes de tiempo. */
 export const MAREADA = 13;
 export interface Inscrito { nombre: string; piloto: number; modelo: number; pintura?: number; quien: Carro['quien'] }
@@ -27,7 +25,8 @@ export class Carrera {
 	abierto = false; ultima = false;
 	/** Hasta cuándo dura abierto y quién lo abrió. */
 	cerrara = -1; abrio = -1;
-	marea = MAREA.alta;
+	/** De 0 a 1: cuánto ha cambiado ya la pista. */
+	cambio = 0;
 	/** Quién va primero, segundo... por número de carro. */
 	orden: number[] = [];
 	readonly objetos: Objetos;
@@ -94,7 +93,7 @@ export class Carrera {
 		if (this.manda) this.objetos.avanzar(this, dt);
 		// No se cierra encima de quien va por dentro.
 		this.abierto = this.ultima || this.t < this.cerrara || (this.abierto && this.carros.some((c) => c.ruta === 1));
-		this.marea = hacia(this.marea, this.abierto ? MAREA.baja : MAREA.alta, 0.55, dt);
+		this.cambio = hacia(this.cambio, this.abierto ? 1 : 0, 0.55, dt);
 		// Después del final los carros siguen rodando, pero la tabla ya no cambia.
 		if (this.fin) return;
 		this.ordenar();

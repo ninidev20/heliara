@@ -3,8 +3,7 @@
 import { Azar } from '../src/nucleo/azar';
 import { DT, MANEJO, ubicar, limites } from '../src/nucleo/carro';
 import { Carrera, completar, CUPO, VUELTAS, type Inscrito } from '../src/nucleo/carrera';
-import { COSTA } from '../src/nucleo/mapas/costa';
-import { Pista } from '../src/nucleo/pista';
+import { MAPAS, pistaDe } from '../src/nucleo/mapas';
 import { apodo, ENVIOS, escribirFoto, LARGO_ESTADO, leer, sano, VERSION, type DelServidor, type Puesto } from '../src/red/cable';
 
 export type Mandar = (d: string | ArrayBuffer) => void;
@@ -13,16 +12,17 @@ export interface Persona { id: number; nombre: string; piloto: number; modelo: n
 export const ESPERA_SOLO = 20, ESPERA_JUNTOS = 10, REVANCHA = 15;
 const CALLADO = 25;
 
-let pista: Pista | null = null;
 export class Sala {
 	readonly gente = new Map<number, Persona>();
 	carrera: Carrera | null = null;
 	/** Segundos para arrancar en una sala abierta. */
 	en: number | null = null;
+	/** Con amigos la escoge quien abre la sala; con desconocidos va rotando. */
+	mapa: string;
 	private n = 0; private debe = 0; private reparte = 0; private avisado = -1; private puestos: Puesto[] = []; private z: Azar;
 	/** Se llama cuando cambia si cabe más gente, para que el vestíbulo lo sepa. */
 	cambia: () => void = () => {};
-	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS) { this.z = new Azar(semilla); pista ??= new Pista(COSTA); }
+	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS) { this.z = new Azar(semilla); this.mapa = MAPAS[privada ? 0 : this.z.entero(MAPAS.length)].id; }
 	get cabe() { return !this.carrera && this.gente.size < CUPO; }
 	get jefe() { return Math.min(...this.gente.keys(), Infinity); }
 
@@ -34,7 +34,7 @@ export class Sala {
 		p.callado = 0;
 		if (typeof d !== 'string') { this.mueve(p, d); return; }
 		if (d.length > 400) return;
-		let m: { que?: unknown; v?: unknown; nombre?: unknown; piloto?: unknown; modelo?: unknown; pintura?: unknown; t?: unknown; atras?: unknown };
+		let m: { que?: unknown; v?: unknown; nombre?: unknown; piloto?: unknown; modelo?: unknown; pintura?: unknown; mapa?: unknown; t?: unknown; atras?: unknown };
 		try { m = JSON.parse(d); } catch { return; }
 		if (!m || typeof m !== 'object') return;
 		if (m.que === 'hola' && !this.gente.has(p.id)) {
@@ -43,6 +43,7 @@ export class Sala {
 			const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 6 ? (v as number) : 0);
 			let nombre = apodo(m.nombre) || `Piloto ${p.id}`; while ([...this.gente.values()].some((q) => q.nombre === nombre)) nombre = `${nombre.slice(0, 11)} ${p.id}`;
 			Object.assign(p, { nombre, piloto: n(m.piloto), modelo: n(m.modelo), pintura: n(m.pintura) });
+			if (this.privada && !this.gente.size && MAPAS.some((q) => q.id === m.mapa)) this.mapa = m.mapa as string;
 			this.gente.set(p.id, p);
 			if (!this.privada) this.en = this.gente.size === 1 ? ESPERA_SOLO : this.gente.size >= CUPO ? Math.min(this.en ?? 4, 4) : Math.min(this.en ?? ESPERA_JUNTOS, ESPERA_JUNTOS);
 			this.contar(); this.cambia();
@@ -60,15 +61,15 @@ export class Sala {
 		this.contar(); this.cambia();
 	}
 	private decir(p: Persona, m: DelServidor) { p.mandar(JSON.stringify(m)); }
-	private contar() { const g = [...this.gente.values()].map(({ id, nombre, piloto, modelo, pintura }) => ({ id, nombre, piloto, modelo, pintura })); for (const p of this.gente.values()) this.decir(p, { que: 'sala', codigo: this.codigo, privada: this.privada, tu: p.id, jefe: this.jefe, gente: g, en: this.en === null ? null : Math.ceil(this.en), corriendo: !!this.carrera }); }
+	private contar() { const g = [...this.gente.values()].map(({ id, nombre, piloto, modelo, pintura }) => ({ id, nombre, piloto, modelo, pintura })); for (const p of this.gente.values()) this.decir(p, { que: 'sala', codigo: this.codigo, privada: this.privada, mapa: this.mapa, tu: p.id, jefe: this.jefe, gente: g, en: this.en === null ? null : Math.ceil(this.en), corriendo: !!this.carrera }); }
 	private largar() {
 		const semilla = this.z.entero(2 ** 31), l = [...this.gente.values()], en: Inscrito[] = l.map((p) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: 'red' }));
 		const todos = completar(en, semilla), orden = this.z.mezcla(todos.map((_q, i) => i));
-		this.carrera = new Carrera(pista!, orden.map((i) => todos[i]), semilla, 'normal', this.vueltas); this.carrera.objetos.anota = true;
+		this.carrera = new Carrera(pistaDe(this.mapa), orden.map((i) => todos[i]), semilla, 'normal', this.vueltas); this.carrera.objetos.anota = true;
 		this.puestos = orden.map((i) => ({ nombre: todos[i].nombre, piloto: todos[i].piloto, modelo: todos[i].modelo, pintura: todos[i].pintura ?? 0, de: l[i]?.id ?? -1 }));
 		for (const p of l) { p.puesto = this.puestos.findIndex((q) => q.de === p.id); p.ultimo = -99; p.trampas = 0; p.marea = -99; }
 		this.en = null; this.debe = 0; this.avisado = -1;
-		for (const p of l) this.decir(p, { que: 'larga', semilla, parrilla: this.puestos, vueltas: this.vueltas, t: this.carrera.t });
+		for (const p of l) this.decir(p, { que: 'larga', mapa: this.mapa, semilla, parrilla: this.puestos, vueltas: this.vueltas, t: this.carrera.t });
 		this.cambia();
 	}
 	/** El navegador dice dónde va su carro; la sala solo le cree si pudo haber llegado ahí. */
@@ -99,6 +100,7 @@ export class Sala {
 		if ((this.reparte += dt) >= 1 / ENVIOS || r.fin) { this.reparte = 0; const f = escribirFoto(r.t, r.abierto, r.carros, r.objetos.cosas); for (const p of this.gente.values()) p.mandar(f); }
 		if (r.fin) {
 			for (const p of this.gente.values()) { this.decir(p, { que: 'fin', tabla: r.orden.map((i) => ({ i, t: r.carros[i].llego })), otra: REVANCHA }); p.puesto = -1; }
+			if (!this.privada) this.mapa = MAPAS[(MAPAS.findIndex((q) => q.id === this.mapa) + 1) % MAPAS.length].id;
 			this.carrera = null; this.en = this.privada ? null : REVANCHA; this.avisado = -1; this.contar(); this.cambia();
 		}
 	}

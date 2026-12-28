@@ -2,15 +2,15 @@
 import type { Carro, Suceso } from '../nucleo/carro';
 import { TIPOS, type Cosa } from '../nucleo/objetos';
 
-export const VERSION = 3;
+export const VERSION = 4;
 /** Cuántas veces por segundo se manda el carro propio y cuántas reparte la sala. */
 export const ENVIOS = 15;
 export interface Gente { id: number; nombre: string; piloto: number; modelo: number; pintura: number }
 export interface Puesto { nombre: string; piloto: number; modelo: number; pintura: number; /** Número de la persona que lo maneja, o -1 si es un rival de relleno. */ de: number }
-export type DelNavegador = { que: 'hola'; v: number; nombre: string; piloto: number; modelo: number; pintura: number } | { que: 'empezar' } | { que: 'usa'; atras: boolean } | { que: 'marea' } | { que: 'eco'; t: number };
+export type DelNavegador = { que: 'hola'; v: number; nombre: string; piloto: number; modelo: number; pintura: number; /** La pista que quiere quien abre la sala. */ mapa: string } | { que: 'empezar' } | { que: 'usa'; atras: boolean } | { que: 'marea' } | { que: 'eco'; t: number };
 export type DelServidor =
-	| { que: 'sala'; codigo: string; privada: boolean; tu: number; jefe: number; gente: Gente[]; /** Segundos para arrancar; null si espera al jefe. */ en: number | null; corriendo: boolean }
-	| { que: 'larga'; semilla: number; parrilla: Puesto[]; vueltas: number; t: number }
+	| { que: 'sala'; codigo: string; privada: boolean; mapa: string; tu: number; jefe: number; gente: Gente[]; /** Segundos para arrancar; null si espera al jefe. */ en: number | null; corriendo: boolean }
+	| { que: 'larga'; mapa: string; semilla: number; parrilla: Puesto[]; vueltas: number; t: number }
 	| { que: 'pasa'; /** Carro, qué le pasó y con qué. */ l: [number, Suceso, number][] }
 	| { que: 'fin'; tabla: { i: number; t: number }[]; otra: number }
 	| { que: 'eco'; t: number }

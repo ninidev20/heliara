@@ -164,6 +164,12 @@ export function sombrero() {
 	for (const [r, y, c] of [[0.4, 0.04, TINTA], [0.39, 0.12, B], [0.38, 0.19, TINTA], [0.37, 0.25, B], [0.35, 0.32, TINTA], [0.34, 0.37, B]] as const) f.torno([[r, y], [r - 0.015, y + 0.075]], c, 12, false);
 	f.torno([[0.33, 0.44], [0.2, 0.47], [0.001, 0.4]], B, 12, false); f.torno([[0.62, 0.012], [0.68, 0.022]], TINTA, 14, false); return f;
 }
+/** Un cangrejo colorado, con las muelas arriba. */
+export function cangrejo() {
+	const f = new Forma(), C = 0xf0502c; f.den = 24; f.de('liso').caja(0, 0.2, 0, 0.7, 0.3, 0.46, C, { afina: [0.86, 0.8] }).caja(0, 0.12, 0.02, 0.6, 0.12, 0.44, 0xffc890);
+	for (const s of [1, -1]) { f.caja(s * 0.13, 0.46, 0.14, 0.05, 0.24, 0.05, C).caja(s * 0.13, 0.6, 0.15, 0.15, 0.15, 0.15, BLANCO).caja(s * 0.13, 0.6, 0.23, 0.07, 0.09, 0.03, TINTA); f.en(s * 0.42, 0.32, 0.16, 0, 0, s * -0.5, () => f.caja(0, 0.12, 0, 0.12, 0.34, 0.12, C).caja(0, 0.4, 0, 0.3, 0.3, 0.2, C, { afina: [1.1, 1] }).caja(0.02, 0.6, 0, 0.09, 0.2, 0.18, C).caja(-0.12, 0.58, 0, 0.08, 0.16, 0.18, C)); for (let i = 0; i < 3; i++) f.en(s * 0.36, 0.14, 0.12 - i * 0.16, 0, 0, s * -0.9, () => f.caja(s * 0.16, 0, 0, 0.36, 0.07, 0.07, 0xc83c20)); }
+	return f;
+}
 export function nube() { const f = new Forma(); f.den = 12; for (const [x, y, z, r] of [[0, 0, 0, 0.72], [0.72, -0.1, 0.1, 0.5], [-0.74, -0.08, -0.06, 0.54], [0.25, 0.22, -0.34, 0.5], [-0.3, 0.12, 0.4, 0.48]]) f.de('piedrita').bola(x, y, z, r, 0x8f98be, 0.74, 1, 8); return f; }
 /** El diablo rojo: bus de barrio, pintado hasta el techo. Usa los mismos huesos que un carro. */
 export function diabloRojo() {

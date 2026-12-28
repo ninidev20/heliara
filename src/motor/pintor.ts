@@ -2,11 +2,12 @@
 import { CAMPOS, type Forma } from './forma';
 import { inversa, lente, mirando, plana, por, uno, type M4 } from './mates';
 import { pintarLamina } from './laminas';
+import type { Ambiente } from './paisajes';
 
 export interface Malla { v: WebGLBuffer; i: WebGLBuffer; n: number; x: number; y: number; z: number; r: number }
 export interface Camara { x: number; y: number; z: number; ax: number; ay: number; az: number; ladeo: number; fov: number }
 export interface Figura { malla: Malla; huesos: Float32Array; /** Resplandor dorado, de 0 a 1. */ sol: number }
-export interface Escena { camara: Camara; t: number; figuras: Figura[]; /** Piezas sueltas: mangos, piñatas y objetos. */ mangos: { malla: Malla; m: M4 }[]; marea: number; /** 0 de día, 1 cayendo el sol. */ tarde: number; suelo: Quads; chispas: Quads }
+export interface Escena { camara: Camara; t: number; figuras: Figura[]; /** Piezas sueltas: mangos, piñatas y objetos. */ mangos: { malla: Malla; m: M4 }[]; agua: number; /** De 0 a 1: cuánto se ha abierto el atajo. */ cambio: number; aire: Ambiente; /** 0 de día, 1 cayendo el sol. */ tarde: number; suelo: Quads; chispas: Quads }
 /** Bolsa de cuadritos que se llena en cada cuadro sin crear basura: x y z, u v, tipo, r g b a. */
 export class Quads {
 	d: Float32Array; n = 0;
@@ -23,14 +24,14 @@ export const SOL = (() => { const v = [-0.5, 0.66, 0.5], l = Math.hypot(...v); r
 const PASO = 32, SOMBRA = 2048, RADIO = 205;
 
 const COMUN = `precision highp float;
-uniform vec3 uOjo,uSol;uniform float uT,uTarde;
-vec3 alto(){return mix(vec3(.02,.20,.66),vec3(.12,.10,.36),uTarde);}
-vec3 bajo(){return mix(vec3(.40,.73,.92),vec3(1.,.42,.20),uTarde);}
-vec3 luzSol(){return mix(vec3(1.42,1.20,.86),vec3(1.38,.66,.30),uTarde);}
+uniform vec3 uOjo,uSol,uC[6],uNie;uniform float uT,uTarde;
+vec3 alto(){return mix(uC[0],uC[1],uTarde);}
+vec3 bajo(){return mix(uC[2],uC[3],uTarde);}
+vec3 luzSol(){return mix(uC[4],uC[5],uTarde);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 vec3 cielo(vec3 d){float y=max(d.y,0.);vec3 c=mix(bajo(),alto(),1.-exp(-y*3.2));float k=max(0.,dot(d,uSol));return c+luzSol()*(pow(k,6.)*.16+pow(k,40.)*.22);}
-vec3 sale(vec3 c,vec3 p){vec3 d=p-uOjo;float l=length(d);vec3 n=cielo(normalize(vec3(d.x,max(d.y,.03*l),d.z)));c=mix(c,n,(1.-exp(-l*.0017))*.66);
+vec3 sale(vec3 c,vec3 p){vec3 d=p-uOjo;float l=length(d);vec3 n=cielo(normalize(vec3(d.x,max(d.y,.03*l),d.z)));c=mix(c,n,(1.-exp(-l*uNie.x))*uNie.y);
  c*=.92;c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);c=pow(c,vec3(.4545));float g=dot(c,vec3(.3,.59,.11));return mix(vec3(g),c,1.12);}
 `;
 const TEX = `uniform sampler2D uAt,uMed;
@@ -107,6 +108,7 @@ void main(){vec3 d=normalize(vD),c=cielo(d);float k=max(0.,dot(d,uSol)),y=d.y;
   float s=step(.9975,h2(floor(vec2(a*160.,y*200.))))*uTarde*smoothstep(.25,.6,y);c+=s*.8;}
  float m1=.045+.075*ru(vec2(q*3.,1.))+.03*ru(vec2(q*11.,4.)),m2=.02+.06*ru(vec2(q*5.+9.,2.))+.02*ru(vec2(q*17.,7.)),yy=floor(y*220.)/220.,no=smoothstep(.2,-.6,d.z);
  m1*=no;m2*=no;if(yy<m1)c=mix(c,mix(vec3(.16,.34,.50),vec3(.34,.16,.36),uTarde),.62);if(yy<m2)c=mix(c,mix(vec3(.07,.27,.24),vec3(.20,.10,.26),uTarde),.72);
+ c=mix(c,bajo(),uNie.z*smoothstep(.55,.02,y));
  c*=.92;c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);c=pow(c,vec3(.4545));float g=dot(c,vec3(.3,.59,.11));gl_FragColor=vec4(mix(vec3(g),c,1.12),1.);}`;
 const VCHISPA = `attribute vec3 aP;attribute vec3 aT;attribute vec4 aC;uniform mat4 uVP;varying vec3 vT;varying vec4 vC;void main(){vT=aT;vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
 const FCHISPA = `precision mediump float;varying vec3 vT;varying vec4 vC;void main(){float a=vC.a;if(vT.z>.5&&vT.z<1.5){vec2 q=floor(vT.xy*5.+.5)/5.;a*=smoothstep(1.05,.45,length(q));}gl_FragColor=vec4(vC.rgb*a,vT.z>1.5?0.:a);}`;
@@ -156,6 +158,8 @@ export class Pintor {
 		return { v: this.bufer(gl.ARRAY_BUFFER, U), i: this.bufer(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(f.i)), n: f.i.length, x: m[0], y: m[1], z: m[2], r: Math.hypot(z[0] - m[0], z[1] - m[1], z[2] - m[2]) + 1 };
 	}
 	ponerAgua(v: Float32Array, i: Uint32Array) { this.agua = { v: this.bufer(this.gl.ARRAY_BUFFER, v), i: this.bufer(this.gl.ELEMENT_ARRAY_BUFFER, i), n: i.length }; }
+	/** Suelta la pista que había, para poner otra. */
+	vaciar() { const gl = this.gl; for (const m of [...this.mundo, this.cierre]) if (m) { gl.deleteBuffer(m.v); gl.deleteBuffer(m.i); } if (this.agua) { gl.deleteBuffer(this.agua.v); gl.deleteBuffer(this.agua.i); } this.mundo = []; this.cierre = this.agua = null; }
 	private activos = new Set<number>();
 	private usar(p: Prog) { const gl = this.gl; gl.useProgram(p.p); const s = new Set(Object.values(p.a)); for (const q of this.activos) if (!s.has(q)) gl.disableVertexAttribArray(q); for (const q of s) gl.enableVertexAttribArray(q); this.activos = s; }
 	private atar(p: Prog, m: Malla) {
@@ -167,7 +171,7 @@ export class Pintor {
 	/** La sombra de todo el mapa se calcula una sola vez, al cargar: en carrera no cuesta nada. */
 	hornearSombra() {
 		const gl = this.gl, l = Math.min(SOMBRA, gl.getParameter(gl.MAX_TEXTURE_SIZE)), p = this.programa(VSOMBRA, FSOMBRA), fb = gl.createFramebuffer()!, rb = gl.createRenderbuffer()!;
-		this.som = this.textura(l, null);
+		gl.deleteTexture(this.som); this.som = this.textura(l, null);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.som, 0);
 		gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, l, l); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
 		this.vSol = por(plana(RADIO, 10, 520), mirando(SOL[0] * 260, SOL[1] * 260, SOL[2] * 260, 0, 0, 0));
@@ -179,6 +183,7 @@ export class Pintor {
 	private comunes(p: Prog, vp: M4, e: Escena) {
 		const gl = this.gl, c = e.camara, u = p.u;
 		gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uOjo, c.x, c.y, c.z); gl.uniform3f(u.uSol, SOL[0], SOL[1], SOL[2]); gl.uniform1f(u.uT, e.t % 1000); gl.uniform1f(u.uTarde, e.tarde);
+		if (u.uC) gl.uniform3fv(u.uC, [...e.aire.alto, ...e.aire.bajo, ...e.aire.luz].flat()); if (u.uNie) { const [a, b] = e.aire.niebla, k = (i: number) => a[i] + (b[i] - a[i]) * e.tarde; gl.uniform3f(u.uNie, k(0), k(1), k(2)); }
 		if (u.uAt) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.at); gl.uniform1i(u.uAt, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.med); gl.uniform1i(u.uMed, 1); }
 		if (u.uSom) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.som); gl.uniform1i(u.uSom, 2); gl.uniformMatrix4fv(u.uVS, false, this.vSol); }
 	}
@@ -188,10 +193,10 @@ export class Pintor {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.ancho, this.alto); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
 		// Lo que queda fuera de la vista no se dibuja.
 		const cabe = (x: number, y: number, z: number, r: number) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, f = i >> 1, a = vp[3] + s * vp[f], b = vp[7] + s * vp[4 + f], q = vp[11] + s * vp[8 + f], l = Math.hypot(a, b, q); if ((a * x + b * y + q * z + vp[15] + s * vp[12 + f]) / l < -r) return false; } return vp[3] * x + vp[7] * y + vp[11] * z + vp[15] > -r; };
-		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, 1, e.marea, 0);
+		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, 1, e.agua, 0);
 		for (const m of this.mundo) if (cabe(m.x, m.y, m.z, m.r)) this.atar(this.pMundo, m);
 		this.usar(this.pCarro); this.comunes(this.pCarro, vp, e);
-		if (this.cierre && e.marea > -1.2) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = Math.min(0, e.marea * 1.9); } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
+		if (this.cierre && e.cambio < 0.96) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = -2.5 * e.cambio; } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
 		for (const f of e.figuras) { const h = f.huesos; if (!cabe(h[12], h[13], h[14], 3)) continue; gl.uniformMatrix4fv(this.pCarro.u.uB, false, h); gl.uniform4f(this.pCarro.u.uExtra, f.sol, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, h[12], h[13] + 1, h[14]); this.atar(this.pCarro, f.malla); }
 		if (e.mangos.length) { gl.uniform4f(this.pCarro.u.uExtra, 0.35, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); for (const q of e.mangos) if (cabe(q.m[12], q.m[13], q.m[14], q.malla.r)) { gl.uniformMatrix4fv(this.pCarro.u.uB, false, q.m); this.atar(this.pCarro, q.malla); } }
 		// Cielo al final de lo macizo: solo se pinta donde no hay nada.
@@ -199,7 +204,7 @@ export class Pintor {
 		const iv = inversa(v), t = Math.tan(c.fov / 2), as = this.ancho / this.alto; for (let i = 0; i < 3; i++) { iv[i] *= t * as; iv[4 + i] *= t; } iv[12] = iv[13] = iv[14] = 0;
 		gl.uniformMatrix4fv(this.pCielo.u.uI, false, iv); gl.bindBuffer(gl.ARRAY_BUFFER, this.pantalla); gl.vertexAttribPointer(this.pCielo.a.aP, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
 		gl.enable(gl.BLEND);
-		if (this.agua) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.usar(this.pAgua); this.comunes(this.pAgua, vp, e); gl.uniform1f(this.pAgua.u.uMarea, e.marea); gl.bindBuffer(gl.ARRAY_BUFFER, this.agua.v); gl.vertexAttribPointer(this.pAgua.a.aP, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.agua.i); gl.drawElements(gl.TRIANGLES, this.agua.n, gl.UNSIGNED_INT, 0); }
+		if (this.agua) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.usar(this.pAgua); this.comunes(this.pAgua, vp, e); gl.uniform1f(this.pAgua.u.uMarea, e.agua); gl.bindBuffer(gl.ARRAY_BUFFER, this.agua.v); gl.vertexAttribPointer(this.pAgua.a.aP, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.agua.i); gl.drawElements(gl.TRIANGLES, this.agua.n, gl.UNSIGNED_INT, 0); }
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); this.usar(this.pChispa); gl.uniformMatrix4fv(this.pChispa.u.uVP, false, vp); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iC);
 		for (const q of [e.suelo, e.chispas]) if (q.n) {
 			gl.bindBuffer(gl.ARRAY_BUFFER, this.bC); gl.bufferData(gl.ARRAY_BUFFER, q.d.subarray(0, q.n * 40), gl.DYNAMIC_DRAW);

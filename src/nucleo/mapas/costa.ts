@@ -2,7 +2,9 @@ import type { DatosMapa, Punto } from '../pista';
 const E = 1.14, p = (x: number, z: number, y: number, m: Partial<Punto> = {}): Punto => ({ x: x * E, z: z * E, y, w: 6.2, ...m });
 // Un pueblo de playa: malecón, loma con selva y una laguna que se seca al final.
 export const COSTA: DatosMapa = {
-	id: 'costa', nombre: 'Costa Mangle', lugar: 'Playa, pueblo y selva', cambio: 'Baja la marea y se abre un atajo por la laguna',
+	id: 'costa', nombre: 'Costa Mangle', lugar: 'Playa, pueblo y selva', cambio: 'Baja la marea y se abre un atajo por la laguna', agua: [0, -1.25],
+	voz: { ultima: 'Bajó la marea: hay atajo por la laguna', tu: '¡Bajaste la marea!', tuQue: 'El atajo está abierto: métete por la laguna', otro: 'bajó la marea!', cierra: 'Subió la marea', atajo: '¡Por la laguna!', llena: 'Pasa por el arco de la luna y baja la marea.' },
+	propio: { id: 'cangrejo', nombre: 'Cangrejo', que: 'Se le sube al volante al de adelante', cargado: 'Salen dos, a los dos de adelante' },
 	puntos: [
 		p(-22, 84, 1.6, { suelo: 'asfalto', borde: 'muro', w: 7 }),
 		p(38, 84, 1.6, { w: 7 }),

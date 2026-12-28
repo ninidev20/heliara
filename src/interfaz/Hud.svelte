@@ -9,6 +9,8 @@
 	const h = $derived(j.hud), tactil = $derived(j.aparato === 'tactil');
 	const linea = (r: Ruta) => { let s = ''; for (let i = 0; i < r.X.length; i += 6) s += `${s ? 'L' : 'M'}${r.X[i].toFixed(0)} ${r.Z[i].toFixed(0)}`; return s; };
 	const vuelta = $derived(linea(j.pista.ruta) + 'Z'), atajo = $derived(linea(j.pista.atajo)), meta = $derived(j.pista.ruta.en(0)), arco = $derived(j.pista.ruta.en(j.pista.luna));
+	/** El mapita se ajusta a lo que mida cada pista. */
+	const caja = $derived.by(() => { const r = j.pista.ruta, x = Math.min(...r.X) - 16, z = Math.min(...r.Z) - 16; return `${x} ${z} ${Math.max(...r.X) + 16 - x} ${Math.max(...r.Z) + 16 - z}`; });
 	const CELDAS = 10;
 	const consejos = $derived(tactil
 		? ['', 'Justo antes del ¡ya!, deja puesto Turbo', 'En la curva, deja puesto Derrapar mientras doblas', '¡Eso! Suéltalo y sales disparado', 'Turbo quema el sol del tanque', '']
@@ -18,7 +20,7 @@
 <div class={['hud', { tactil }]}>
 	<div class="lugar borde" data-l={h.lugar}><b>{h.lugar}</b><i>.º</i><small>de {h.total}</small></div>
 	<div class="vuelta borde">{#if h.vuelta === h.vueltas}<b class="ultima">Última vuelta</b>{:else}<b>Vuelta {h.vuelta}/{h.vueltas}</b>{/if}<span>{reloj(h.t)}</span></div>
-	<svg class="mapa" viewBox="-176 -150 324 270" aria-hidden="true"><path d={vuelta} class="o" /><path d={vuelta} class="c" />{#if h.abierto}<path d={atajo} class="t" />{/if}<rect x={arco.x - 9} y={arco.z - 9} width="18" height="18" fill={h.luna >= 1 ? '#fff4dc' : '#8f83d8'} stroke="#2c2240" stroke-width="5" /><rect x={meta.x - 3} y={meta.z - 12} width="6" height="24" fill="#2c2240" />
+	<svg class="mapa" viewBox={caja} aria-hidden="true"><path d={vuelta} class="o" /><path d={vuelta} class="c" />{#if h.abierto}<path d={atajo} class="t" />{/if}<rect x={arco.x - 9} y={arco.z - 9} width="18" height="18" fill={h.luna >= 1 ? '#fff4dc' : '#8f83d8'} stroke="#2c2240" stroke-width="5" /><rect x={meta.x - 3} y={meta.z - 12} width="6" height="24" fill="#2c2240" />
 		{#each j.puntos.filter((p) => !p.yo) as p, i (i)}<rect x={p.x - 7} y={p.z - 7} width="14" height="14" fill={p.c} stroke="#2c2240" stroke-width="4" />{/each}
 		{#each j.puntos.filter((p) => p.yo) as p (0)}<rect x={p.x - 11} y={p.z - 11} width="22" height="22" fill="#f0384a" stroke="#fff4dc" stroke-width="6" />{/each}</svg>
 	{#if !tactil}

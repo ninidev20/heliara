@@ -4,6 +4,7 @@ import { Carrera, completar, type Inscrito } from '../src/nucleo/carrera';
 import { COSTA } from '../src/nucleo/mapas/costa';
 import { Pista } from '../src/nucleo/pista';
 import { Bot } from '../src/nucleo/bot';
+import { MAPAS, pistaDe } from '../src/nucleo/mapas';
 const pista = new Pista(COSTA), va: Mando = { ...QUIETO, acelera: 1 };
 const carro = (s = 0, d = 0) => { const c = carroNuevo(0, 'x', 0, 0, 'tu', pista.mangos.length); poner(pista, c, s, d); return c; };
 const corre = (c: ReturnType<typeof carro>, seg: number, m: (t: number) => Mando, abierto = false) => { for (let t = 0; t < seg; t += DT) manejar(pista, c, m(t), DT, abierto); };
@@ -37,3 +38,11 @@ test('quien recién aprende le gana al nivel tranquilo sin derrapar, y no al pic
 	const f = novato('tranquilo'), d = novato('picante'); console.log('puesto promedio del novato: tranquilo', f, 'picante', d); expect(f).toBeLessThan(4.2); expect(d).toBeGreaterThan(f);
 }, 60_000);
 test('el arranque perfecto da empujón y adelantarse lo castiga', () => { const g: Inscrito[] = completar([{ nombre: 'yo', piloto: 0, modelo: 0, quien: 'tu' }], 3), larga = (desde: number) => { const c = new Carrera(pista, g, 3); while (c.t < 0.7) c.avanzar(DT, new Map([[0, { ...va, turbo: c.t > desde && c.t < 0.05 }]])); return c.carros[0].vel; }; expect(larga(-0.5)).toBeGreaterThan(larga(9)); expect(larga(-3)).toBeLessThan(larga(9)); });
+for (const d of MAPAS) test(`${d.nombre}: bien medida, y los rivales la corren completa`, () => {
+	const p = pistaDe(d.id), r = p.ruta; let curva = 0, sube = 0, junto = 99;
+	for (let i = 0; i < r.X.length; i++) { curva = Math.max(curva, Math.abs(r.K[i])); sube = Math.max(sube, Math.abs(r.Y[r.i(i + 1)] - r.Y[i]) / r.paso); if (i % 4 === 0) for (let j = i + 60; j < r.X.length - Math.max(0, 60 - i); j += 4) junto = Math.min(junto, Math.hypot(r.X[i] - r.X[j], r.Z[i] - r.Z[j])); }
+	expect(p.largo).toBeGreaterThan(800); expect(p.largo).toBeLessThan(1250); expect(curva).toBeLessThan(0.09); expect(sube).toBeLessThan(0.13); expect(junto).toBeGreaterThan(26);
+	const ahorra = p.vuelve - p.sale - p.atajo.largo; expect(ahorra).toBeGreaterThan(20); expect(ahorra).toBeLessThan(90); for (const s of p.rampas) for (let q = s - 20; q < s + 25; q += 5) expect(Math.abs(r.en(q).k)).toBeLessThan(0.035);
+	let cambios = 0, atajos = 0; for (let s = 1; s <= 12; s++) { const c = new Carrera(p, completar([], s), s, (['tranquilo', 'normal', 'picante'] as const)[s % 3]); while (!c.fin && c.t < 300) { c.avanzar(DT, new Map()); for (const k of c.carros) for (const e of k.sucesos) { if (e.que === 'marea' && e.n) cambios++; if (e.que === 'atajo') atajos++; } } expect(c.carros.every((q) => q.vueltas === 3 && q.llego < 160)).toBe(true); }
+	console.log(d.id, 'metros', p.largo.toFixed(0), 'ahorra', ahorra.toFixed(0), 'cambios por carrera', (cambios / 12).toFixed(2), 'pasadas por el atajo', (atajos / 12).toFixed(1)); expect(cambios / 12).toBeGreaterThan(0.3); expect(atajos / 12).toBeGreaterThan(1.5);
+}, 60_000);

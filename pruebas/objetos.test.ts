@@ -3,6 +3,7 @@ import { DT, manejar, poner, QUIETO, type Mando } from '../src/nucleo/carro';
 import { Carrera, completar } from '../src/nucleo/carrera';
 import { COSTA } from '../src/nucleo/mapas/costa';
 import { CARGADO, LLENO, O } from '../src/nucleo/objetos';
+import { pistaDe } from '../src/nucleo/mapas';
 import { Pista } from '../src/nucleo/pista';
 const pista = new Pista(COSTA), va: Mando = { ...QUIETO, acelera: 1 };
 /** Una carrera andando, con todos lejos unos de otros y sin rivales que manejen. */
@@ -26,3 +27,11 @@ test('con objetos el último tiene más chance, y el primero no es a quien más 
 	const mide = (con: boolean) => { let ultimo = 0, sube = 0; const g = [0, 0, 0, 0, 0, 0], N = 40; for (let s = 1; s <= N; s++) { const c = new Carrera(pista, completar([], s), s, 'normal', 3, con); let u = -1; while (!c.fin && c.t < 300) { c.avanzar(DT, new Map()); if (u < 0 && c.carros[c.orden[0]].prog > pista.largo) u = c.orden[5]; for (const k of c.carros) for (const e of k.sucesos) if (e.que === 'trompo' || e.que === 'pegado') g[c.lugar(k.id) - 1]++; } expect(c.carros.every((k) => k.llego > 60 && k.llego < 130)).toBe(true); ultimo += c.lugar(u); if (c.lugar(u) <= 3) sube++; } return { ultimo: ultimo / N, sube: sube / N, g: g.map((q) => q / N) }; };
 	const sin = mide(false), con = mide(true); console.log('último de la primera vuelta, puesto final: sin objetos', sin.ultimo, 'con objetos', con.ultimo, '· termina entre los tres primeros', sin.sube, con.sube, '· golpes por puesto', con.g); expect(con.ultimo).toBeLessThan(sin.ultimo); expect(con.g[0]).toBeLessThan(Math.max(...con.g)); expect(con.g.reduce((a, b) => a + b, 0) / 6).toBeLessThan(5);
 }, 60_000);
+test('el cangrejo le tuerce el volante al de adelante, y el sombrero lo espanta', () => {
+	const c = mesa([100, 130, 160]); usa(c, 0, O.propio); const k = c.carros[1], d = k.d; expect(k.cangrejo).toBeGreaterThan(3); expect(c.carros[2].cangrejo).toBe(0); let corre = 0; for (let t = 0; t < 1.5; t += DT) { c.avanzar(DT, new Map([[1, va]])); corre = Math.max(corre, Math.abs(k.d - d)); } expect(corre).toBeGreaterThan(0.8);
+	const e = mesa([100, 130]); e.carros[1].sombrero = 1; e.carros[1].sombra = 9; usa(e, 0, O.propio); expect(e.carros[1].cangrejo).toBe(0);
+});
+test('las hormigas traen mangos de los de adelante, y a quien va atrás no le quitan', () => {
+	const s = pistaDe('selva'), c = new Carrera(s, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => { poner(s, k, 400 - i * 30, 0); k.prog = k.s; k.frutas = 5; }); c.orden = [0, 1, 2, 3, 4, 5]; c.carros[2].frutas = 0; c.carros[2].bolsa = [O.propio]; c.objetos.usar(c, c.carros[2], false);
+	expect(c.carros.map((k) => k.frutas)).toEqual([3, 3, 6, 5, 5, 5]);
+});
