@@ -1,8 +1,9 @@
 // Las pistas del juego, en el orden del menú.
 import { Pista, type DatosMapa } from '../pista';
 import { COSTA } from './costa';
+import { CIUDAD } from './ciudad';
 import { SELVA } from './selva';
-export const MAPAS: readonly DatosMapa[] = [COSTA, SELVA];
+export const MAPAS: readonly DatosMapa[] = [COSTA, SELVA, CIUDAD];
 const hechas = new Map<string, Pista>();
 /** La pista ya medida. Se mide una vez y se guarda. */
 export function pistaDe(id: string): Pista { const d = MAPAS.find((m) => m.id === id) ?? COSTA; let p = hechas.get(d.id); if (!p) hechas.set(d.id, (p = new Pista(d))); return p; }

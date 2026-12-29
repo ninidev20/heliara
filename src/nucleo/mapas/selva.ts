@@ -4,7 +4,7 @@ const p = (x: number, z: number, y: number, m: Partial<Punto> = {}): Punto => ({
 export const SELVA: DatosMapa = {
 	id: 'selva', nombre: 'Selva de niebla', lugar: 'Cerro, río y puente colgante', cambio: 'Baja la niebla y las luciérnagas abren un sendero', agua: [1.6, 1.6],
 	voz: { ultima: 'Bajó la niebla: sigue las luciérnagas por el sendero', tu: '¡Llamaste la niebla!', tuQue: 'El sendero está abierto: sigue las luciérnagas', otro: 'llamó la niebla!', cierra: 'Se fue la niebla', atajo: '¡Por el sendero!', llena: 'Pasa por el arco de la luna y llama la niebla.' },
-	propio: { id: 'hormigas', nombre: 'Hormigas arrieras', que: 'Les quitan mangos a los de adelante y te los traen', cargado: 'Cargan el doble' },
+	propio: { id: 'hormigas', nombre: 'Hormigas arrieras', que: 'Les quitan mangos a los de adelante y te los traen', cargado: 'Cargan el doble', dibujo: 8 },
 	puntos: [
 		p(-40, 108, 3, { suelo: 'tierra', borde: 'cerca', w: 7, selva: true }),
 		p(30, 112, 3, { selva: true, w: 7 }),

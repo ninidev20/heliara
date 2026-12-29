@@ -26,10 +26,13 @@ const hojas = (z: Azar, tonos: RGB[], n: number, c: Cuadro) => { for (let i = 0;
 /** Ojos y boca de cada piloto, para la cara de adelante de la cabeza. */
 const cara = (piel: RGB, panza: RGB, f: (c: Cuadro) => void) => () => { const c = new Cuadro(piel); c.caja(0, 21, T, 11, panza); f(c); return c; };
 const ojo = (c: Cuadro, x: number, y: number, iris: RGB = [30, 22, 40]) => { c.caja(x, y, 6, 8, [255, 255, 255]); c.caja(x + 1, y + 1, 4, 6, iris); c.caja(x + 1, y + 1, 2, 2, [255, 255, 255]); };
+const torre = (n: number) => { const z = new Azar(n), c = new Cuadro([86, 80, 124]).grano(z, 60, 0.9, 1.08); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const q: RGB = z.n() < 0.46 ? z.de([[255, 206, 112], [255, 226, 160], [255, 184, 92], [168, 226, 255]] as RGB[]) : [44, 42, 78]; c.caja(1 + x * 8, 1 + y * 8, 6, 5, q); c.luz(1 + x * 8, 1 + y * 8, 6, 1, 0.8); } return c; };
 const LISTA: Record<string, () => Cuadro> = {
 	// Los ocho primeros son de grano: de lejos se repiten en grande para que el suelo no se vea plano.
 	liso: () => new Cuadro([250, 250, 250]).grano(new Azar(1), 60, 0.95, 1.03),
 	asfalto: () => { const z = new Azar(3); return new Cuadro([112, 106, 122]).grano(z, 420, 0.84, 1.15).manchas(z, 5, 4, 0.94).manchas(z, 4, 3, 1.05); },
+	/** Asfalto bajo el agua: más oscuro y con visos. El sombreador le pone los reflejos. */
+	mojado: () => { const z = new Azar(4); return new Cuadro([74, 72, 96]).grano(z, 320, 0.86, 1.14).manchas(z, 6, 4, 0.92).manchas(z, 5, 3, 1.08); },
 	pasto: () => { const z = new Azar(5); return new Cuadro([112, 178, 62]).grano(z, 260, 0.82, 1.16, 1, 2).manchas(z, 6, 4, 0.92).manchas(z, 5, 3, 1.08); },
 	arena: () => { const z = new Azar(7), c = new Cuadro([244, 214, 150]).grano(z, 300, 0.92, 1.05); for (let x = 0; x < T; x++) for (const y of [6, 17, 27]) c.luz(x, y + Math.round(Math.sin((x / T) * Math.PI * 2 + y) * 1.6), 1, 1, 0.92); return c; },
 	tierra: () => { const z = new Azar(9); return new Cuadro([186, 122, 76]).grano(z, 320, 0.84, 1.12).manchas(z, 6, 4, 0.9).grano(z, 14, 1.25, 1.4, 2, 1); },
@@ -40,6 +43,9 @@ const LISTA: Record<string, () => Cuadro> = {
 	tronco: () => { const z = new Azar(17), c = new Cuadro([156, 112, 78]); for (let y = 0; y < T; y += 5) { c.luz(0, y, T, 1, 0.7); c.luz(0, y + 1, T, 1, 1.15); } return c.grano(z, 120, 0.85, 1.12, 1, 2); },
 	zinc: () => { const c = new Cuadro([244, 244, 248]); for (let x = 0; x < T; x++) c.luz(x, 0, 1, T, [1.05, 1, 0.9, 0.74, 0.68, 0.84, 0.98, 1.05][x % 8]); c.luz(0, 0, T, 1, 0.65); return c.grano(new Azar(18), 40, 0.86, 1, 1, 4); },
 	tablilla: () => { const z = new Azar(19), c = new Cuadro([250, 248, 244]); for (let y = 0; y < T; y += 6) { c.luz(0, y, T, 1, 0.66); c.luz(0, y + 1, T, 1, 1.05); } return c.grano(z, 50, 0.92, 1.02, 3, 1); },
+	/** Torres de noche: cuatro por cuatro ventanas, unas prendidas y otras no. */
+	torreA: () => torre(61), torreB: () => torre(67), torreC: () => torre(73),
+	ventanaluz: () => { const c = new Cuadro([255, 250, 236]); c.caja(4, 5, 24, 20, [255, 206, 104]); c.caja(4, 5, 24, 6, [255, 232, 160]); c.caja(15, 5, 2, 20, [255, 250, 236]).caja(4, 14, 24, 2, [255, 250, 236]); c.caja(6, 16, 5, 9, [214, 140, 70]); return c.caja(2, 25, 28, 3, [214, 196, 170]); },
 	puerta: () => { const c = new Cuadro([255, 250, 236]); c.caja(5, 4, 22, 28, [36, 96, 104]); for (const y of [7, 19]) { c.caja(8, y, 7, 9, [58, 132, 136]); c.caja(17, y, 7, 9, [58, 132, 136]); c.luz(8, y, 7, 1, 0.7); c.luz(17, y, 7, 1, 0.7); } return c.caja(23, 17, 2, 2, [255, 206, 70]); },
 	ventana: () => { const c = new Cuadro([255, 250, 236]); c.caja(4, 5, 24, 20, [44, 70, 116]); c.caja(4, 5, 24, 8, [96, 150, 196]); for (const [x, y] of [[7, 7], [8, 8], [20, 7], [21, 8]]) c.caja(x, y, 3, 1, [210, 240, 255]); c.caja(15, 5, 2, 20, [255, 250, 236]).caja(4, 14, 24, 2, [255, 250, 236]); c.caja(2, 25, 28, 3, [214, 196, 170]); for (let x = 3; x < 29; x += 3) c.caja(x, 23, 2, 3, x % 2 ? [255, 92, 110] : [90, 180, 70]); return c; },
 	toldo: () => { const c = new Cuadro([255, 250, 238]); for (let x = 0; x < T; x += 16) c.caja(x, 0, 8, T, [240, 56, 74]); c.luz(0, 0, T, 2, 1.1); c.luz(0, 30, T, 2, 0.8); return c; },
