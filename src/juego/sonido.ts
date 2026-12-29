@@ -9,7 +9,8 @@ const TEMAS: Record<string, Tema> = {
 	selva: { bpm: 96, monte: true, acordes: [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55]], bajo: [0, 3, 8, 11], melodia: [74, 0, 0, 72, 69, 0, 72, 0, 74, 0, 77, 0, 76, 72, 0, 0, 70, 0, 0, 74, 77, 0, 74, 0, 72, 0, 76, 0, 79, 0, 76, 74] },
 	ciudad: { bpm: 100, acordes: [[53, 56, 60], [49, 53, 56], [51, 55, 58], [48, 52, 55]], bajo: [0, 3, 6, 10], melodia: [72, 0, 0, 75, 0, 72, 70, 0, 68, 0, 72, 0, 77, 0, 75, 0, 70, 0, 73, 0, 75, 79, 0, 75, 76, 0, 72, 0, 70, 0, 67, 0] },
 	cafetal: { bpm: 116, acordes: [[55, 59, 62], [48, 52, 55], [50, 54, 57], [52, 55, 59]], bajo: [0, 4, 8, 12, 14], melodia: [79, 0, 78, 79, 0, 74, 71, 0, 72, 0, 76, 0, 79, 76, 0, 72, 74, 0, 78, 0, 81, 0, 78, 74, 76, 0, 79, 83, 0, 79, 0, 76] },
-	esclusas: { bpm: 108, acordes: [[52, 55, 59], [48, 52, 55], [45, 48, 52], [47, 50, 54]], bajo: [0, 3, 6, 8, 11, 14], melodia: [76, 0, 0, 79, 0, 78, 76, 0, 72, 0, 76, 0, 74, 0, 72, 0, 69, 0, 72, 76, 0, 74, 72, 0, 71, 0, 74, 0, 78, 0, 76, 74] }
+	esclusas: { bpm: 108, acordes: [[52, 55, 59], [48, 52, 55], [45, 48, 52], [47, 50, 54]], bajo: [0, 3, 6, 8, 11, 14], melodia: [76, 0, 0, 79, 0, 78, 76, 0, 72, 0, 76, 0, 74, 0, 72, 0, 69, 0, 72, 76, 0, 74, 72, 0, 71, 0, 74, 0, 78, 0, 76, 74] },
+	carnaval: { bpm: 122, acordes: [[57, 60, 64], [52, 56, 59], [53, 57, 60], [52, 56, 59]], bajo: [0, 3, 6, 8, 11, 14], melodia: [81, 0, 80, 81, 0, 76, 0, 72, 76, 0, 74, 72, 0, 71, 0, 68, 69, 0, 72, 0, 77, 0, 76, 74, 76, 0, 80, 0, 83, 80, 0, 76] }
 };
 export class Sonido {
 	private c: AudioContext | null = null; private todo!: GainNode; private musica!: GainNode; private efectos!: GainNode;
@@ -64,6 +65,7 @@ export class Sonido {
 		else if (que === 'cangrejo') { for (let i = 0; i < 6; i++) this.golpe(3000 + (i % 2) * 900, 0.03, 0.4, this.c.currentTime + i * 0.07); this.pito(700, 0.2, 0.14, 'square', 420); }
 		else if (que === 'vuela') { this.golpe(900, 0.5, 0.4); this.pito(330, 0.5, 0.18, 'triangle', 990); }
 		else if (que === 'jala' || que === 'jalado') { [196, 147].forEach((h, i) => this.pito(h, 0.5, 0.2, 'sawtooth', h, this.c!.currentTime + i * 0.22)); this.golpe(700, 0.5, 0.3); }
+		else if (que === 'culeco' || que === 'chorro') { this.golpe(1800, 0.7, 0.6); this.golpe(500, 0.4, 0.5, 0, this.efectos, 'lowpass'); }
 		else if (que === 'cajon') { this.golpe(240, 0.3, 0.9, 0, this.efectos, 'lowpass'); this.pito(330, 0.5, 0.2, 'square', 90); }
 		else if (que === 'patina') { for (let i = 0; i < 9; i++) this.golpe(1500 + (i % 3) * 700, 0.03, 0.35, this.c.currentTime + i * 0.045); this.pito(620, 0.45, 0.16, 'triangle', 240); }
 		else if (que === 'mojado') { this.golpe(120, 1.1, 0.8, 0, this.efectos, 'lowpass'); this.golpe(3200, 1.4, 0.18); }

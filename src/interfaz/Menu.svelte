@@ -6,11 +6,13 @@
 	import { CARROS, PILOTOS } from '../nucleo/pilotos';
 	import Copas from './Copas.svelte';
 	import Garaje from './Garaje.svelte';
+	import Modos from './Modos.svelte';
 	import Objetos from './Objetos.svelte';
 	import Opciones from './Opciones.svelte';
 	import Reloj from './Reloj.svelte';
+	import Retos from './Retos.svelte';
 	let { j }: { j: Juego } = $props();
-	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), contra = $state(false), copas = $state(false), codigo = $state('');
+	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), modo = $state<'' | 'modos' | 'copas' | 'reloj' | 'retos'>(''), codigo = $state('');
 	const niveles: [Nivel, string][] = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']];
 	const marca = $derived(j.ajustes.marcas[claveMarca(j.ajustes.dificultad, j.pista.datos.id)]);
 	const por: Record<string, string> = { apagado: 'Las carreras en línea ya están hechas, pero el servidor sigue apagado. Por ahora corres contra rivales del juego.', red: 'No se pudo entrar. Revisa tu conexión y prueba otra vez.', 'no-hay': 'Esa sala ya no existe. Pídele a tu amigo otro enlace.', llena: 'Esa sala está llena o ya está corriendo.', version: 'Hay una versión nueva. Recarga la página.', quieto: 'Saliste de la sala por estar quieto.' };
@@ -31,8 +33,7 @@
 		</div>
 		<div class="nivel" role="radiogroup" aria-label="Rivales">{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{t}</button>{/each}</div>
 		<div class="fila">
-			<button class="pieza rojo" onclick={() => (copas = true)}>Copas</button>
-			<button class="pieza rojo" onclick={() => (contra = true)}>Contrarreloj</button>
+			<button class="pieza rojo" onclick={() => (modo = 'modos')}>Modos</button>
 			<button class="pieza rojo" onclick={() => (garaje = true)}>Garaje</button>
 			<button class="pieza mar" onclick={() => j.conectar('azar')}>Con gente</button>
 			<button class="pieza mar" onclick={() => j.conectar('nueva')}>Con amigos</button>
@@ -46,8 +47,7 @@
 </main>
 {/if}
 {#if objetos}<div class="velo"><Objetos {j} cerrar={() => (objetos = false)} /></div>{/if}
-{#if copas}<div class="velo"><Copas {j} cerrar={() => (copas = false)} /></div>{/if}
-{#if contra}<div class="velo"><Reloj {j} cerrar={() => (contra = false)} /></div>{/if}
+{#if modo}<div class="velo">{#if modo === 'modos'}<Modos {j} cerrar={() => (modo = '')} abre={(q) => (modo = q)} />{:else if modo === 'copas'}<Copas {j} cerrar={() => (modo = 'modos')} />{:else if modo === 'reloj'}<Reloj {j} cerrar={() => (modo = 'modos')} />{:else}<Retos {j} cerrar={() => (modo = 'modos')} />{/if}</div>{/if}
 {#if ajustes}<div class="velo"><Opciones {j} cerrar={() => (ajustes = false)} /></div>{/if}
 
 <style>

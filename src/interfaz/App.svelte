@@ -5,6 +5,7 @@
 	import Fin from './Fin.svelte';
 	import FinCopa from './FinCopa.svelte';
 	import FinReloj from './FinReloj.svelte';
+	import FinReto from './FinReto.svelte';
 	import Hud from './Hud.svelte';
 	import Menu from './Menu.svelte';
 	import Pausa from './Pausa.svelte';
@@ -25,7 +26,7 @@
 {#if j}
 	{#if j.pantalla === 'menu'}<Menu {j} />
 	{:else if j.pantalla === 'sala'}<Sala {j} />
-	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else if j.modo === 'copa'}<FinCopa {j} />{:else}<Fin {j} />{/if}
+	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else if j.modo === 'copa'}<FinCopa {j} />{:else if j.modo === 'reto'}<FinReto {j} />{:else}<Fin {j} />{/if}
 	{:else if j.pantalla === 'podio'}<Podio {j} />
 	{:else if j.pantalla === 'espera'}<div class="velo"><p class="arma">Armando {j.pista.datos.nombre}…</p></div>
 	{:else}

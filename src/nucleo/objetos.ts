@@ -52,6 +52,7 @@ export function aplicar(c: Carro, que: Suceso, n: number) {
 	else if (que === 'cangrejo') { c.cangrejo = DURA.cangrejo * k; c.derrape = c.nivel = c.carga = 0; }
 	else if (que === 'vuela') { c.vuela = DURA.vuela + n; c.derrape = c.nivel = c.carga = 0; c.pegado = c.mojado = c.cangrejo = c.patina = 0; }
 	else if (que === 'jala') { c.jala = DURA.jala + n; c.vel = Math.max(c.vel, 24); c.pegado = c.mojado = c.patina = 0; }
+	else if (que === 'chorro') { c.lado = n * 8; c.vel *= 0.8; c.derrape = c.nivel = c.carga = 0; c.calma = 1; }
 	else if (que === 'jalado') { c.vel *= 0.68; c.empuje = c.jala = 0; c.quemando = false; c.derrape = c.nivel = c.carga = 0; }
 	else if (que === 'patina') { c.patina = DURA.patina * k; c.vel *= 0.82; c.derrape = c.nivel = c.carga = 0; c.quemando = false; c.calma = DURA.patina + 1; }
 	else if (que === 'tapa') { c.sombrero = Math.max(0, c.sombrero - 1); c.calma = Math.max(c.calma, 1); }
@@ -86,11 +87,11 @@ export class Objetos {
 		return O.raspadura;
 	}
 	/** `true` si el golpe entró. Quien acaba de sufrir uno, o ya llegó, tiene un rato de calma. */
-	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo' | 'patina' | 'jalado', n = 0, de?: Carro): boolean {
+	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo' | 'patina' | 'jalado' | 'chorro', n = 0, de?: Carro): boolean {
 		if (c.llego || c.bus > 0 || (que === 'mojado' ? c.vuela > 0 : c.calma > 0)) return false;
 		if (c.sombrero > 0) { this.pasa(c, 'tapa'); return false; }
 		this.pasa(c, que, n); if (de && de !== c) this.pasa(de, 'diste', c.id);
-		if (que !== 'mojado' && que !== 'cangrejo' && que !== 'patina' && que !== 'jalado' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
+		if (que !== 'mojado' && que !== 'cangrejo' && que !== 'patina' && que !== 'jalado' && que !== 'chorro' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
 		return true;
 	}
 	private pon(w: Donde, c: Carro, que: Tipo, o: Partial<Cosa>) {
@@ -126,6 +127,10 @@ export class Objetos {
 		// El saco se abre por detrás y deja un reguero. Los granos se quedan ahí: patina todo el que pase.
 		if (w.pista.datos.propio.id === 'cafe') { for (let i = 0; i < (mas ? 6 : 3); i++) this.pon(w, c, 'granos', { s: c.s - 3.4 - (mas ? Math.floor(i / 3) * 7 : i * 4), d: mas ? (i % 3 - 1) * 3.6 : c.d + [0, 1.5, -1.5][i], dura: 16 }); return; }
 		const l = w.orden.slice(0, w.orden.indexOf(c.id)).reverse().map((k) => w.carros[k]).filter((k) => !k.llego);
+		if (w.pista.datos.propio.id === 'culeco') {
+			this.pasa(c, 'culeco', mas ? 1 : 0); for (const k of w.carros) { if (k === c || k.llego) continue; const x = k.x - c.x, z = k.z - c.z, r = Math.hypot(x, z); if (r > (mas ? 26 : 15) || Math.abs(k.y - c.y) > 5) continue; if (this.golpear(k, 'mojado', 0, c)) this.golpear(k, 'chorro', x * -Math.cos(k.rumbo) + z * Math.sin(k.rumbo) > 0 ? 1 : -1); }
+			return;
+		}
 		if (w.pista.datos.propio.id === 'remolcador') { this.pasa(c, 'jala', mas ? 1.4 : 0); if (l[0]) this.golpear(l[0], 'jalado', 0, c); }
 		else if (w.pista.datos.propio.id === 'cangrejo') for (const k of l.slice(0, mas ? 2 : 1)) this.golpear(k, 'cangrejo', 0, c);
 		else {

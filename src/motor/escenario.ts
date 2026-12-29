@@ -15,8 +15,8 @@ export abstract class Escenario {
 	readonly trozos = new Map<string, Forma>();
 	readonly cierre = new Forma();
 	/** Lo que se mueve solo: barcos, grúas, locomotoras. `en` dice dónde va, según el reloj, cuánto cambió la pista y el tiempo de la carrera. */
-	readonly moviles: { forma: Forma; en: (t: number, cambio: number, carrera: number) => [number, number, number, number] }[] = [];
-	/** De dónde sale humo: x, y, z, y si es el volcán (1) o algo caliente (0). */
+	readonly moviles: { forma: Forma; en: (t: number, cambio: number, carrera: number) => [number, number, number, number, number?] }[] = [];
+	/** De dónde sale humo: x, y, z, y si es algo caliente (0), el volcán (1) o una manguera (10 más hacia dónde apunta). */
 	readonly humos: [number, number, number, number][] = [];
 	readonly alturas = new Float32Array(N * N);
 	protected z = new Azar(20261228);

@@ -7,7 +7,7 @@
 	import Medalla from './Medalla.svelte';
 	import { Ruta } from '../nucleo/pista';
 	let { j }: { j: Juego } = $props();
-	const h = $derived(j.hud), solo = $derived(j.modo === 'reloj'), tactil = $derived(j.aparato === 'tactil');
+	const h = $derived(j.hud), solo = $derived(j.modo === 'reloj'), tactil = $derived(j.aparato === 'tactil'), pr = $derived(j.modo === 'reto' ? j.prueba : null), meta0 = $derived(pr ? [0, 1, 2].find((i) => h.t < pr.tiempos[i]) ?? 3 : 3);
 	const linea = (r: Ruta) => { let s = ''; for (let i = 0; i < r.X.length; i += 6) s += `${s ? 'L' : 'M'}${r.X[i].toFixed(0)} ${r.Z[i].toFixed(0)}`; return s; };
 	const vuelta = $derived(linea(j.pista.ruta) + 'Z'), atajo = $derived(linea(j.pista.atajo)), meta = $derived(j.pista.ruta.en(0)), arco = $derived(j.pista.ruta.en(j.pista.luna));
 	/** El mapita se ajusta a lo que mida cada pista. */
@@ -19,9 +19,10 @@
 </script>
 
 <div class={['hud', { tactil }]}>
-	{#if solo}<div class="reto borde">{#if j.reto}<Medalla n={j.reto.n} lado={56} /><div><small>{j.reto.nombre}</small><b>{reloj(j.reto.t)}</b></div>{:else}<Medalla n={0} lado={56} /><div><small>Tu tiempo</small><b>{reloj(j.tiempos?.t ?? 0)}</b></div>{/if}</div>
+	{#if pr}<div class="reto borde"><Medalla n={meta0} lado={56} /><div><small>{pr.nombre}</small><b>{Math.floor(h.hace)}/{pr.n}</b></div></div>
+	{:else if solo}<div class="reto borde">{#if j.reto}<Medalla n={j.reto.n} lado={56} /><div><small>{j.reto.nombre}</small><b>{reloj(j.reto.t)}</b></div>{:else}<Medalla n={0} lado={56} /><div><small>Tu tiempo</small><b>{reloj(j.tiempos?.t ?? 0)}</b></div>{/if}</div>
 	{:else}<div class="lugar borde" data-l={h.lugar}><b>{h.lugar}</b><i>.º</i><small>de {h.total}</small></div>{/if}
-	<div class="vuelta borde">{#if h.vuelta === h.vueltas}<b class="ultima">Última vuelta</b>{:else}<b>Vuelta {h.vuelta}/{h.vueltas}</b>{/if}<span>{reloj(h.t)}</span></div>
+	<div class="vuelta borde">{#if pr}<b>{meta0 < 3 ? `Hasta ${reloj(pr.tiempos[meta0])}` : 'Tiempo'}</b>{:else if j.modo === 'elimina'}<b class={{ ultima: h.lugar > 1 && j.puntos.length === h.lugar }}>{h.sale ? `Sale el último en ${h.sale}` : 'Eliminación'}</b>{:else if h.vuelta === h.vueltas}<b class="ultima">Última vuelta</b>{:else}<b>Vuelta {h.vuelta}/{h.vueltas}</b>{/if}<span>{reloj(h.t)}</span></div>
 	<svg class="mapa" viewBox={caja} aria-hidden="true"><path d={vuelta} class="o" /><path d={vuelta} class="c" />{#if h.abierto}<path d={atajo} class="t" />{/if}<rect x={arco.x - 9} y={arco.z - 9} width="18" height="18" fill={h.luna >= 1 ? '#fff4dc' : '#8f83d8'} stroke="#2c2240" stroke-width="5" /><rect x={meta.x - 3} y={meta.z - 12} width="6" height="24" fill="#2c2240" />
 		{#each j.puntos.filter((p) => !p.yo) as p, i (i)}<rect x={p.x - 7} y={p.z - 7} width="14" height="14" fill={p.c} stroke="#2c2240" stroke-width="4" />{/each}
 		{#each j.puntos.filter((p) => p.yo) as p (0)}<rect x={p.x - 11} y={p.z - 11} width="22" height="22" fill="#f0384a" stroke="#fff4dc" stroke-width="6" />{/each}</svg>

@@ -13,7 +13,7 @@ export interface DatosMapa {
 	/** Altura del agua antes y después del cambio. */
 	agua: [number, number];
 	/** El objeto que solo sale en esta pista. */
-	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas' | 'cafe' | 'remolcador'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
+	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas' | 'cafe' | 'remolcador' | 'culeco'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
 	/** Cuando cambia la pista cae ceniza: toda la vuelta resbala como mojada. */
 	ceniza?: boolean;
 	/** Qué cambia en la última vuelta. */
@@ -29,6 +29,8 @@ export interface DatosMapa {
 	rampas: number[];
 	/** Contenedores colgados que cruzan la pista de lado a lado: en qué parte de la vuelta, y con cuánto desfase. */
 	gruas?: [number, number][];
+	/** Carrozas que avanzan despacio: dónde empiezan y de qué lado. Van por la orilla y, con el cambio, por la calle. */
+	carrozas?: [number, number][];
 	/** Contrarreloj: segundos para el oro, la plata y el bronce. */
 	medallas: [number, number, number];
 	/** El arco de la luna: pasar por él con la luna llena cambia la pista. */
@@ -134,6 +136,9 @@ const CERCA: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 };
 const FILA = [-4.5, -1.5, 1.5, 4.5];
 /** De lado, por dónde va el contenedor de una grúa en el segundo `t`. Es igual para todos. */
 export const vaivenDe = (fase: number, t: number) => Math.sin(t * 0.85 + fase) * 8.4;
+/** Por dónde va una carroza: metros de la vuelta y de lado. */
+export const DESFILE = 4.2;
+export const carrozaEn = (q: { s: number; lado: number }, L: number, w: number, t: number, cambio: number): [number, number] => { const c = cambio * cambio * (3 - 2 * cambio); return [(((q.s + DESFILE * Math.max(0, t)) % L) + L) % L, q.lado * (w + 4.6) * (1 - c) + (q.lado * 2.4 + Math.sin(t * 0.35 + q.s) * 1.6) * c]; };
 export class Pista {
 	readonly ruta: Ruta;
 	readonly atajo: Ruta;
@@ -141,7 +146,7 @@ export class Pista {
 	readonly sale: number; readonly vuelve: number;
 	readonly aceleradores: { s: number; d: number }[];
 	readonly mangos: { s: number; d: number }[];
-	readonly rampas: number[]; readonly gruas: { s: number; fase: number }[];
+	readonly rampas: number[]; readonly gruas: { s: number; fase: number }[]; readonly carrozas: { s: number; lado: number }[];
 	/** Metro de la vuelta donde está el arco de la luna. */
 	readonly luna: number;
 	readonly pinatas: { s: number; d: number }[];
@@ -156,7 +161,7 @@ export class Pista {
 		this.mangos = datos.mangos.map(pon);
 		this.pinatas = datos.pinatas.flatMap((f) => FILA.map((d) => ({ s: f * this.ruta.largo, d })));
 		this.luna = datos.luna * this.ruta.largo;
-		this.rampas = datos.rampas.map((f) => f * this.ruta.largo); this.gruas = (datos.gruas ?? []).map(([f, fase]) => ({ s: f * this.ruta.largo, fase }));
+		this.rampas = datos.rampas.map((f) => f * this.ruta.largo); this.gruas = (datos.gruas ?? []).map(([f, fase]) => ({ s: f * this.ruta.largo, fase })); this.carrozas = (datos.carrozas ?? []).map(([f, lado]) => ({ s: f * this.ruta.largo, lado }));
 	}
 	get largo() { return this.ruta.largo; }
 	rutaDe(n: number) { return n ? this.atajo : this.ruta; }

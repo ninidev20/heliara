@@ -2,7 +2,7 @@
 import { Azar, hacia, topar } from './azar';
 import { Bot, type Nivel } from './bot';
 import { carroNuevo, chocar, empujar, manejar, maneraDe, poner, QUIETO, type Carro, type Mando, type Suceso } from './carro';
-import { vaivenDe, type Muestra, type Pista } from './pista';
+import { carrozaEn, DESFILE, vaivenDe, type Muestra, type Pista } from './pista';
 import { LLENO, Objetos, pasarEfectos } from './objetos';
 import { PILOTOS } from './pilotos';
 
@@ -34,11 +34,14 @@ export class Carrera {
 	manda = true;
 	pide: { atras: boolean } | null = null; pideMarea = false;
 	llegaron: [number, Suceso, number][] = [];
+	/** Cuándo sale el próximo, en eliminación. */
+	corte = 0;
 	private cierra = Infinity;
 	private z: Azar;
 	/** Desde cuándo pide turbo cada quien en la salida, para el arranque perfecto. */
 	private arranque = new Map<number, number>();
-	constructor(readonly pista: Pista, gente: Inscrito[], readonly semilla: number, readonly dificultad: Nivel = 'normal', readonly vueltas = VUELTAS, private conObjetos = true) {
+	constructor(readonly pista: Pista, gente: Inscrito[], readonly semilla: number, readonly dificultad: Nivel = 'normal', readonly vueltas = VUELTAS, private conObjetos = true, /** Cada cuántos segundos sale el último. Cero: no sale nadie. */ readonly elimina = 0) {
+		this.corte = elimina;
 		this.z = new Azar(semilla); this.objetos = new Objetos(semilla);
 		gente.slice(0, CUPO).forEach((g, i) => {
 			const c: Carro = carroNuevo(i, g.nombre, g.piloto, g.modelo, g.quien, pista.mangos.length, pista.pinatas.length);
@@ -68,6 +71,7 @@ export class Carrera {
 		if (antes < 0) for (const [id, t] of this.arranque) { const c = this.carros[id]; if (t > -0.75) { empujar(c, 1); c.sucesos.push({ que: 'empujon', n: 2 }); } else if (t < -1.6) { c.torpe = 0.9; c.sucesos.push({ que: 'vacio', n: 0 }); } }
 		const guia = Math.max(...this.carros.filter((c) => c.quien !== 'bot').map((c) => c.prog), this.carros.some((c) => c.quien !== 'bot') ? -Infinity : this.carros[0].prog);
 		for (const c of this.carros) {
+			if (c.fuera) continue;
 			pasarEfectos(c, dt);
 			if (this.conObjetos) { if (this.manda) this.objetos.recoger(this, c, dt); else if (c.quien === 'tu') this.objetos.romper(this, c, dt); }
 			if (c.quien === 'red' && !this.bots.has(c.id)) { if (this.manda) this.recoger(c, dt); this.revisar(c, total); continue; }
@@ -80,7 +84,7 @@ export class Carrera {
 			this.rebufar(c, dt);
 			const sc = c.s;
 			manejar(p, c, m, dt, this.abierto);
-			if (p.gruas.length && !c.ruta) this.esquivar(c);
+			if (!c.ruta && (p.gruas.length || p.carrozas.length)) this.esquivar(c);
 			// Con la luna llena, pasar por su arco cambia la pista.
 			if (c.luna >= 1 && !c.ruta && !c.llego && sc < p.luna && c.s >= p.luna && c.s - sc < 20) { if (this.manda) this.bajar(c); else if (c.quien === 'tu') this.pideMarea = true; }
 			this.recoger(c, dt);
@@ -88,6 +92,7 @@ export class Carrera {
 			if (b?.perdido) { const pr = c.prog; poner(p, c, p.aVuelta(c.ruta, c.s), 0); c.prog = pr; b.listo(); }
 		}
 		for (let i = 0; i < this.carros.length; i++) for (let j = i + 1; j < this.carros.length; j++) {
+			if (this.carros[i].fuera || this.carros[j].fuera) continue;
 			const f = chocar(this.carros[i], this.carros[j]);
 			if (f > 2) { this.carros[i].sucesos.push({ que: 'choque', n: f }); this.carros[j].sucesos.push({ que: 'choque', n: f }); }
 		}
@@ -98,6 +103,7 @@ export class Carrera {
 		// Después del final los carros siguen rodando, pero la tabla ya no cambia.
 		if (this.fin) return;
 		this.ordenar();
+		if (this.elimina) { if (this.t >= this.corte) this.sacar(); return; }
 		// Termina cuando llegaron todas las personas, o un rato después de la primera.
 		const gente = this.carros.filter((c) => c.quien !== 'bot');
 		if (gente.length && gente.every((c) => c.llego)) this.cierra = Math.min(this.cierra, this.t + 0.5);
@@ -113,6 +119,11 @@ export class Carrera {
 		for (const g of this.pista.gruas) {
 			if (Math.abs(c.s - g.s) > 2.3) continue; const l = c.d - vaivenDe(g.fase, this.t); if (Math.abs(l) > 2.3) continue;
 			const va = vaivenDe(g.fase, this.t + 0.1) > vaivenDe(g.fase, this.t) ? 1 : -1; c.vel *= 0.55; c.lado = va * 6; c.derrape = c.nivel = c.carga = c.empuje = c.jala = 0; c.quemando = false; c.calma = 1.6; c.sucesos.push({ que: 'cajon', n: 0 }); return;
+		}
+		const p = this.pista, L = p.largo; for (const q of p.carrozas) {
+			const [s, d] = carrozaEn(q, L, p.ruta.en(c.s).w, this.t, this.cambio), l = ((c.s - s + L * 1.5) % L) - L / 2; if (Math.abs(l) > 4.2 || Math.abs(c.d - d) > 2.5) continue;
+			// Por detrás frena; de lado, rebota.
+			c.vel = Math.min(c.vel, Math.max(DESFILE + 2, c.vel * 0.5)); c.lado = (c.d > d ? 1 : -1) * 7; c.derrape = c.nivel = c.carga = c.empuje = c.jala = 0; c.quemando = false; c.calma = 1.2; c.sucesos.push({ que: 'cajon', n: 1 }); return;
 		}
 	}
 	private rebufar(c: Carro, dt: number) {
@@ -145,7 +156,15 @@ export class Carrera {
 		c.llego = t; c.sucesos.push({ que: 'meta', n: 0 });
 		if (c.quien !== 'bot') { this.cierra = Math.min(this.cierra, this.t + ESPERA); if (c.quien === 'tu') this.hacerBot(c); }
 	}
-	private ordenar() { this.orden = [...this.carros].sort((a, b) => (a.llego || Infinity) - (b.llego || Infinity) || b.prog - a.prog || a.id - b.id).map((c) => c.id); }
+	/** Sale el que va de último. Cuando quedan dos, la pista cambia; cuando queda uno, ganó. */
+	private sacar() {
+		this.corte += this.elimina; const vivos = this.orden.map((i) => this.carros[i]).filter((c) => !c.fuera), c = vivos[vivos.length - 1]; if (vivos.length < 2) return;
+		c.fuera = vivos.length; c.llego = this.t; c.vel = 0; this.bots.delete(c.id); c.sucesos.push({ que: 'fuera', n: vivos.length });
+		if (vivos.length === 3) this.ultima = this.abierto = true;
+		if (vivos.length === 2) { vivos[0].llego = this.t; vivos[0].sucesos.push({ que: 'meta', n: 0 }); this.ordenar(); this.fin = true; return; }
+		if (this.carros.some((k) => k.quien !== 'bot') && this.carros.every((k) => k.quien === 'bot' || k.fuera)) { this.ordenar(); this.fin = true; }
+	}
+	private ordenar() { this.orden = [...this.carros].sort((a, b) => this.elimina ? a.fuera - b.fuera || b.prog - a.prog : (a.llego || Infinity) - (b.llego || Infinity) || b.prog - a.prog || a.id - b.id).map((c) => c.id); }
 	/** A quien todavía viene corriendo se le calcula cuándo habría llegado. */
 	cerrar() {
 		if (this.fin) return;
