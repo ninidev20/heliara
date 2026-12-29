@@ -170,6 +170,12 @@ export function cangrejo() {
 	for (const s of [1, -1]) { f.caja(s * 0.13, 0.46, 0.14, 0.05, 0.24, 0.05, C).caja(s * 0.13, 0.6, 0.15, 0.15, 0.15, 0.15, BLANCO).caja(s * 0.13, 0.6, 0.23, 0.07, 0.09, 0.03, TINTA); f.en(s * 0.42, 0.32, 0.16, 0, 0, s * -0.5, () => f.caja(0, 0.12, 0, 0.12, 0.34, 0.12, C).caja(0, 0.4, 0, 0.3, 0.3, 0.2, C, { afina: [1.1, 1] }).caja(0.02, 0.6, 0, 0.09, 0.2, 0.18, C).caja(-0.12, 0.58, 0, 0.08, 0.16, 0.18, C)); for (let i = 0; i < 3; i++) f.en(s * 0.36, 0.14, 0.12 - i * 0.16, 0, 0, s * -0.9, () => f.caja(s * 0.16, 0, 0, 0.36, 0.07, 0.07, 0xc83c20)); }
 	return f;
 }
+/** Cajón del podio, con su número. */
+export function cajon(n: number, alto: number) {
+	const f = new Forma(), c = [0xffc21a, 0xc9d3ea, 0xd8854a][n], D = [['.##.', '###.', '.##.', '.##.', '####'], ['###.', '...#', '.##.', '#...', '####'], ['###.', '...#', '.##.', '...#', '###.']][n], t = alto / 7.5;
+	f.den = 14; f.de('tablas').caja(0, alto / 2, 0, 3.4, alto, 3.6, 0xffffff); f.de('liso').caja(0, alto - 0.08, 0, 3.6, 0.2, 3.8, c);
+	f.con({ brillo: 30 }, () => D.forEach((l, j) => [...l].forEach((q, i) => { if (q === '#') f.caja((i - 1.5) * t, alto * 0.48 + (2 - j) * t, 1.83, t, t, 0.08, c); }))); return f;
+}
 /** Paraguas de playa, de gajos, con su mango. */
 export function paraguas() {
 	const f = new Forma(), n = 10; f.den = 20; f.de('liso').caja(0, 0.5, 0, 0.08, 1.9, 0.08, 0x7a4a34);

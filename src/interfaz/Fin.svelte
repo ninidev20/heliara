@@ -11,7 +11,7 @@
 	<div class="tabla">
 		<h2 class="borde">{titulo}</h2>
 		{#if j.hud.marca}<p class="marca">{j.hud.marca}</p>{/if}
-		{#if j.hud.gano}<p class="marca gano">Ganaste la pintura {j.hud.gano}: está en el Garaje</p>{/if}
+		{#if j.hud.gano}<p class="marca gano">Pintura nueva en el Garaje: {j.hud.gano}</p>{/if}
 		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}</span><time>{q.t ? reloj(q.t) : 'corriendo'}</time></li>{/each}</ol>
 		<p class="mejor">Tu mejor vuelta: {reloj(j.yo.mejor)}</p>
 		<div class="botones">

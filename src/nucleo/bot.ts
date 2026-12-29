@@ -5,7 +5,10 @@ import { MANEJO, maneraDe, type Carro, type Mando } from './carro';
 import { BOLSA, O } from './objetos';
 import type { Muestra, Pista } from './pista';
 
-export const NIVELES = { tranquilo: 0.87, normal: 0.945, picante: 1 } as const;
+/** El genio de cada piloto, por su número: cuánto cambia su ritmo y qué tan pronto suelta sus objetos. */
+const GENIO = [{ pega: 1 }, { pega: 0.45, ritmo: -0.004 }, { pega: 1, ritmo: 0.004, firme: true }, { pega: 1, duerme: true }, { pega: 1, atajo: true, nivel: 3 }, { pega: 1, confia: true }] as const satisfies readonly { pega: number; ritmo?: number; firme?: boolean; duerme?: boolean; atajo?: boolean; nivel?: number; confia?: boolean }[];
+
+export const NIVELES = { tranquilo: 0.855, normal: 0.945, picante: 1 } as const;
 export type Nivel = keyof typeof NIVELES;
 const M: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 };
 
@@ -18,20 +21,22 @@ export class Bot {
 	private piensa = 1.5; private ve = new Map<number, boolean>();
 	readonly ritmo: number;
 	readonly demora: number;
+	private g: { pega: number; ritmo?: number; firme?: boolean; duerme?: boolean; atajo?: boolean; nivel?: number; confia?: boolean };
 	/** `fijo`: a qué parte del tope corre, sin tomar en cuenta la dificultad. */
-	constructor(semilla: number, dificultad: Nivel, puesto: number, fijo?: number) {
-		this.z = new Azar(semilla);
+	constructor(semilla: number, dificultad: Nivel, puesto: number, fijo?: number, piloto = 0) {
+		this.z = new Azar(semilla); this.g = GENIO[piloto] ?? GENIO[0];
 		this.gusto = this.z.entre(-1.6, 1.6);
 		this.ritmo = NIVELES[dificultad] - puesto * 0.0085 + this.z.entre(-0.006, 0.006); if (fijo) this.ritmo = fijo;
 		this.demora = this.z.entre(0.02, 0.4);
-		this.va = this.z.n() < 0.6 || !!fijo;
+		this.va = this.z.n() < 0.6 || !!fijo || !!this.g.atajo; if (this.g.firme) this.demora = 0.04;
 	}
 	/** `brecha`: metros que le lleva a la persona (positivo si va adelante). */
 	decidir(p: Pista, c: Carro, otros: Carro[], brecha: number, abierto: boolean, dt: number, w?: Carrera): Mando {
 		// Ayuda mutua: quien se escapa afloja un poco y quien se queda aprieta.
-		c.ritmo = this.ritmo * (1 - topar(brecha / 900, -0.06, 0.055));
+		const G = this.g; let k0 = G.ritmo ?? 0; if (w && G.duerme) k0 += w.ultima ? 0.014 : c.prog < p.largo ? -0.02 : 0; if (w && G.confia) k0 += w.orden[0] === c.id ? -0.022 : 0.006;
+		c.ritmo = (this.ritmo + k0) * (1 - topar(brecha / 900, -0.06, 0.055));
 		const L = p.largo, r = p.rutaDe(c.ruta), ve = Math.max(6, 4.5 + c.vel * 0.42);
-		if ((this.cambia -= dt) < 0) { this.cambia = this.z.entre(1.2, 3); this.meta = this.z.entre(-1.5, 1.5); }
+		if ((this.cambia -= dt) < 0) { this.cambia = this.z.entre(1.2, 3); this.meta = this.z.entre(-1.5, 1.5) * (G.firme ? 0.3 : 1); }
 		this.gusto += (this.meta - this.gusto) * dt * 0.8;
 		let ruta = c.ruta, s = c.s + ve;
 		if (abierto && (this.va || w?.abrio === c.id) && !c.ruta && s > p.sale - 2 && s < p.sale + 26) { ruta = 1; s = Math.max(4, s - p.sale + 2); }
@@ -52,7 +57,7 @@ export class Bot {
 			this.suelta = a < 0.28 || (c.nivel >= this.nivel && a < 0.8) ? this.suelta + dt : 0;
 			m.derrapa = this.suelta < 0.07 && a > -0.2;
 			m.gira = topar((quiere - c.derrape * MANEJO.derrapa) / (MANEJO.ajusta * kg), -1, 1);
-			if (!m.derrapa) { this.nivel = 1 + this.z.entero(3); this.suelta = 0; }
+			if (!m.derrapa) { this.nivel = G.nivel ?? 1 + this.z.entero(3); this.suelta = 0; }
 		} else {
 			m.gira = topar(quiere / (MANEJO.gira * kg * (1 - 0.3 * Math.min(1, c.vel / MANEJO.maxima))), -1, 1);
 			if (dobla > 0.62 && Math.abs(quiere) > 0.55 && Math.sign(quiere) === Math.sign(k) && c.vel > 14 && !c.aire) { m.derrapa = true; m.gira = Math.sign(k); }
@@ -87,7 +92,7 @@ export class Bot {
 		else if (o === O.pintao) si = !c.sombrero;
 		else if (o === O.propio) si = w.pista.datos.propio.id === 'paraguas' ? kl < 0.03 : w.orden[0] !== c.id;
 		else si = true;
-		if (si || viejo) { m.usa = true; m.atras = atras; this.piensa = this.z.entre(1.2, 4); }
+		if (si || viejo) { m.usa = true; m.atras = atras; this.piensa = this.z.entre(1.2, 4) * this.g.pega; }
 	}
 	get perdido() { return this.atorado > 2.2; }
 	listo() { this.atorado = 0; }

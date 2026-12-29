@@ -3,10 +3,12 @@
 	import { NOMBRE } from '../config';
 	import { Juego } from '../juego/juego.svelte';
 	import Fin from './Fin.svelte';
+	import FinCopa from './FinCopa.svelte';
 	import FinReloj from './FinReloj.svelte';
 	import Hud from './Hud.svelte';
 	import Menu from './Menu.svelte';
 	import Pausa from './Pausa.svelte';
+	import Podio from './Podio.svelte';
 	import Sala from './Sala.svelte';
 	import Tactil from './Tactil.svelte';
 	let lienzo: HTMLCanvasElement, j = $state.raw<Juego | null>(null);
@@ -23,10 +25,14 @@
 {#if j}
 	{#if j.pantalla === 'menu'}<Menu {j} />
 	{:else if j.pantalla === 'sala'}<Sala {j} />
-	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else}<Fin {j} />{/if}
+	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else if j.modo === 'copa'}<FinCopa {j} />{:else}<Fin {j} />{/if}
+	{:else if j.pantalla === 'podio'}<Podio {j} />
+	{:else if j.pantalla === 'espera'}<div class="velo"><p class="arma">Armando {j.pista.datos.nombre}…</p></div>
 	{:else}
 		<Hud {j} />
 		{#if j.aparato === 'tactil' && j.pantalla === 'carrera'}<Tactil {j} />{/if}
 		{#if j.pantalla === 'pausa'}<Pausa {j} />{/if}
 	{/if}
 {/if}
+
+<style>.arma { font-size: 34px; }</style>
