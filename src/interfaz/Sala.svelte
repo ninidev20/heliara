@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { T } from '../juego/idioma.svelte';
 	import { CUPO } from '../nucleo/carrera';
+	import { hayAmigos, invitarAmigos } from '../juego/amigos';
 	import type { Juego } from '../juego/juego.svelte';
 	import { acceso } from '../juego/acceso.svelte';
 	import Gestos from './Gestos.svelte';
@@ -17,7 +18,7 @@
 		{:else}
 			<div class="izq">
 				<h2>{s.privada ? T('Tu sala') : T('Carrera con gente')}</h2>
-				{#if s.privada}<div class="clave"><p>{T('Código')} <b class="codigo">{s.codigo}</b></p><button class="pieza mar" onclick={mandar}>{copiado ? T('Enlace copiado') : T('Mandar enlace')}</button></div>{/if}
+				{#if s.privada}<div class="clave"><p>{T('Código')} <b class="codigo">{s.codigo}</b></p><button class="pieza mar" onclick={mandar}>{copiado ? T('Enlace copiado') : T('Mandar enlace')}</button>{#if hayAmigos()}<button class="pieza mar" onclick={() => invitarAmigos(mandar)}>{T('Invitar amigos')}</button>{/if}</div>{/if}
 				<ul>{#each Array.from({ length: CUPO }, (_, i) => s.gente[i]) as g, i (i)}<li class={{ vacio: !g, yo: g?.yo, cayo: g?.cayo }}><span>{g?.nombre ?? T('Rival del juego, si nadie llega')}</span>{#if g?.cayo}<small>{T('sin señal')}</small>{:else if g && j.gesto(dijo(g.id))}<small class="dice">{T(j.gesto(dijo(g.id)))}</small>{/if}</li>{/each}</ul>
 			</div>
 			<div class="der">
