@@ -9,7 +9,9 @@ En la cuenta de Cloudflare de NiniDev20, **Workers & Pages → Create → Import
 | Nombre del Worker | `heliara` |
 | Rama de producción | `main` |
 | Build command | `bun run build:cf` |
-| Deploy command | `bunx cf deploy` |
+| Deploy command | `bunx cf deploy --prebuilt` |
+
+`--prebuilt` sube justo lo que armó `build:cf`. Sin eso, `cf deploy` compila otra vez en modo normal; hoy igual sale la demo, porque reusa lo de `build:cf`, pero no hay que depender de eso.
 
 No lleva secretos ni variables: las rutas, las salas y lo que trae la demo están en `cloudflare.config.ts`. Desde ahí, **cada fusión a `main` se publica sola**. Al publicar se cortan las salas abiertas; quien iba corriendo sigue contra rivales del juego.
 

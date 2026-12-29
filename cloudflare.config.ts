@@ -1,5 +1,5 @@
 // Heliara vive en ninidev20.dev/heliara, con el mismo esquema que los otros juegos: un Worker por juego, con Workers Builds.
-// Workers Builds: build `bun run build:cf`, deploy `bunx cf deploy` (docs/PUBLICAR.md). Sale la demo con las salas encendidas.
+// Workers Builds: build `bun run build:cf`, deploy `bunx cf deploy --prebuilt` (docs/PUBLICAR.md). Sale la demo con las salas encendidas.
 //
 //   bun run nube            la demo, con las salas apagadas
 //   bun run nube:linea      la demo, con las salas encendidas
