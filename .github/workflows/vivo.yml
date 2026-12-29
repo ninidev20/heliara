@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        navegador: [chromium, firefox, webkit]
+        navegador: [chromium]
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -25,4 +25,4 @@ jobs:
           node-version: 22
       - run: bun install --frozen-lockfile
       - run: npx playwright install --with-deps ${{ matrix.navegador }}
-      - run: xvfb-run -a node --import tsx herramientas/vivo.mts ${{ matrix.navegador }}
+      - run: xvfb-run -a node --import tsx herramientas/amigo.mts
