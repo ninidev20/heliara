@@ -3,6 +3,8 @@
 	import { reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { PILOTOS } from '../nucleo/pilotos';
+	import Gestos from './Gestos.svelte';
+	import Voto from './Voto.svelte';
 	let { j }: { j: Juego } = $props();
 	const elimina = $derived(j.modo === 'elimina');
 	const yo = $derived(j.tabla.findIndex((q) => q.yo) + 1);
@@ -14,8 +16,9 @@
 		<h2 class="borde">{titulo}</h2>
 		{#if j.hud.marca}<p class="marca">{T(j.hud.marca)}</p>{/if}
 		{#if j.hud.gano}<p class="marca gano">{T('Pintura nueva en el Garaje: {0}', j.hud.gano)}</p>{/if}
-		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}</span><time>{elimina ? (i ? (q.t ? T('salió en {0}', reloj(q.t).slice(0, 4)) : T('corriendo')) : T('aguantó')) : q.t ? reloj(q.t) : T('corriendo')}</time></li>{/each}</ol>
+		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}{#if j.linea && j.dichoDe(q.nombre)}<em>{T(j.dichoDe(q.nombre))}</em>{/if}</span><time>{elimina ? (i ? (q.t ? T('salió en {0}', reloj(q.t).slice(0, 4)) : T('corriendo')) : T('aguantó')) : q.t ? reloj(q.t) : T('corriendo')}</time></li>{/each}</ol>
 		{#if !elimina}<p class="mejor">{T('Tu mejor vuelta: {0}', reloj(j.yo.mejor))}</p>{/if}
+		{#if j.linea}<div class="junto"><Voto {j} /><Gestos {j} /></div>{/if}
 		<div class="botones">
 			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Revancha')}</button>{/if}
 			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{/if}
@@ -25,6 +28,7 @@
 </div>
 
 <style>
+	.junto { background: var(--crema); color: var(--tinta); padding: 10px 12px 12px; margin-top: 12px; display: grid; gap: 9px; } em { font-style: normal; background: var(--mar); color: #fff; padding: 0 7px 2px; margin-left: 8px; }
 	.fin { position: fixed; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding: var(--a) var(--d) var(--b) calc(var(--i) + 3vw); overflow: auto; }
 	.tabla { width: min(450px, 100%); margin-block: auto; } h2 { font-weight: 400; font-size: clamp(58px, 11vmin, 96px); line-height: .85; color: var(--sol); margin-bottom: 18px; }
 	.marca { display: inline-block; background: var(--rojo); padding: 4px 12px 6px; margin-bottom: 10px; font-size: 24px; } .gano { background: var(--mar); }

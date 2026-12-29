@@ -13,6 +13,7 @@ import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAP
 import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
+import { GESTOS } from '../red/cable';
 import { Linea, porCable } from '../red/linea';
 import { claveMarca, cuanto, ganada, guardarAjustes, guardarFantasma, leerAjustes, leerFantasma, tiemposDe, type Ajustes } from './ajustes';
 import { Chispas, NIVEL, NIVEL_CLARO, TONOS } from './chispas';
@@ -75,7 +76,7 @@ export class Juego {
 	private tarde = 0; private avisoHasta = 0; private escala = 1; private lentos = 0; private rapidos = 0; private pedido = false; private espera = 0;
 	private k = 1; private diceHasta = 0; private explicados = new Set<number>(); private contados = 0; private desdeCuenta = 0;
 	constructor(private lienzo: HTMLCanvasElement) {
-		this.controles = new Controles({ pausa: () => this.pausar(), volver: () => this.volver(), aparato: (a) => (this.aparato = a), timon: (p) => (this.timon = p) });
+		this.controles = new Controles({ pausa: () => this.pausar(), habla: (n) => { if (!this.linea) return; if (n < 0) this.hablando = !this.hablando; else this.linea.gesto(n); }, volver: () => this.volver(), aparato: (a) => (this.aparato = a), timon: (p) => (this.timon = p) });
 		this.aplicar(); this.aparato = this.controles.aparato; this.pista = pistaDe(this.ajustes.mapa);
 		Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos });
 		document.addEventListener('visibilitychange', () => { this.sonido.callar(document.hidden); if (document.hidden && this.pantalla === 'carrera' && !this.linea) this.pausar(); });
@@ -190,25 +191,37 @@ export class Juego {
 	 this.pantalla = 'carrera'; this.controles.activo = true; this.controles.soltar(); this.sonido.suena = true; this.sonido.prisa = 1; this.hud.vuelta = 1; this.ponerCamara(true); }
 	/** Dirección del servidor de carreras. Vacía mientras esté apagado. */
 	readonly servidor = document.querySelector<HTMLMetaElement>('meta[name="heliara:linea"]')?.content ?? '';
-	sala = $state.raw<{ mapa: string; codigo: string; privada: boolean; jefe: boolean; en: number | null; corriendo: boolean; gente: { nombre: string; yo: boolean }[] } | null>(null);
+	sala = $state.raw<{ mapa: string; codigo: string; privada: boolean; jefe: boolean; en: number | null; corriendo: boolean; opciones: string[]; gente: { id: number; nombre: string; yo: boolean; voto: number; cayo: boolean }[] } | null>(null);
 	porque = $state('');
+	/** Con quién quiere correr, según el menú. */
+	quien = $state<'solo' | 'amigos' | 'gente'>('solo');
+	/** Lo último que dijo cada quien, un ratito. */
+	dichos = $state.raw<{ k: number; de: number; nombre: string; n: number }[]>([]); private nDicho = 0; hablando = $state(false); sinSenal = $state(false);
+	gesto(n: number): string { return GESTOS[n] ?? ''; }
+	dichoDe(nombre: string) { const d = this.dichos.find((q) => q.nombre === nombre); return d ? this.gesto(d.n) : ''; }
 	/** Entra a una carrera con otra gente: 'azar', 'nueva' o 'sala/CÓDIGO'. */
 	conectar(a: string) {
 		if (!this.servidor) { this.porque = 'apagado'; return; }
-		this.modo = 'carrera'; this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.pantalla = 'sala';
-		const l: Linea = new Linea(porCable(new URL(this.servidor + a, location.href).href.replace(/^http/, 'ws')), { nombre: this.ajustes.nombre, piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.puesta, mapa: this.pista.datos.id }, {
-			sala: () => { this.sala = { mapa: pistaDe(l.mapa).datos.nombre, codigo: l.codigo, privada: l.privada, jefe: l.jefe === l.tu, en: l.en, corriendo: l.corriendo, gente: l.gente.map((g) => ({ nombre: g.nombre, yo: g.id === l.tu })) }; },
+		this.modo = 'carrera'; this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.dichos = []; this.hablando = this.sinSenal = false; this.pantalla = 'sala'; const cable = (q: string) => porCable(new URL(this.servidor + q, location.href).href.replace(/^http/, 'ws'));
+		const l: Linea = new Linea(cable(a), { nombre: this.ajustes.nombre, piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.puesta, mapa: this.pista.datos.id }, {
+			sala: () => { this.sala = { mapa: pistaDe(l.mapa).datos.nombre, codigo: l.codigo, privada: l.privada, jefe: l.jefe === l.tu, en: l.en, corriendo: l.corriendo, opciones: l.opciones, gente: l.gente.map((g) => ({ id: g.id, nombre: g.nombre, yo: g.id === l.tu, voto: g.voto, cayo: g.cayo })) }; },
 			larga: (p, semilla, tu, t, vueltas, mapa) => { void (async () => { if (tu < 0) return; if (mapa !== this.pista.datos.id) { this.pista = pistaDe(mapa); this.nueva(p, semilla, tu, vueltas); await this.poner(); if (this.linea !== l) return; } this.nueva(p, semilla, tu, vueltas); this.carrera.t = t; this.empezar(); })(); },
 			fin: () => { const c = this.carrera; for (const q of l.tabla) c.carros[q.i].llego = q.t; c.orden = l.tabla.map((q) => q.i); c.fin = true; if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.terminar(); else this.hacerTabla(); },
-			cierra: (por) => { this.linea = null; this.sala = null; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
-		});
+			// Mientras vuelve la señal, los demás los sigue moviendo este aparato.
+			corte: () => { this.sinSenal = true; if (l.estado === 'corriendo' && !this.carrera.fin) for (const c of this.carrera.carros) if (c !== this.yo && !c.llego) { c.quien = 'bot'; this.carrera.hacerBot(c); } },
+			vuelve: () => { this.sinSenal = false; for (const c of this.carrera.carros) if (c !== this.yo && c.quien === 'bot') { c.quien = 'red'; this.carrera.bots.delete(c.id); } if (this.pantalla === 'carrera') this.avisar(T('¡Volviste!'), '', 1.2); },
+			gesto: (de, n) => { const g = l.gente.find((q) => q.id === de); if (!g || !this.ajustes.gestos) return; const k = ++this.nDicho; this.dichos = [...this.dichos.filter((d) => d.de !== de), { k, de, nombre: g.nombre, n }].slice(-4); setTimeout(() => (this.dichos = this.dichos.filter((d) => d.k !== k)), 2600); },
+			cierra: (por) => { if (por === 'red' && this.pantalla === 'sala') void this.preguntar(); this.linea = null; this.sala = null; this.sinSenal = this.hablando = false; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
+		}, undefined, (codigo) => cable(`sala/${codigo}`));
 		this.linea = l;
 	}
+	/** No se pudo entrar: puede ser la conexión, o que se llenó el cupo gratis del día. */
+	private async preguntar() { try { const r = await fetch(new URL(`${this.servidor}estado`, location.href)); if (!r.ok && (r.status === 429 || /1027/.test(await r.text())) && this.porque === 'red') this.porque = 'cupo'; } catch { /* es la conexión */ } }
 	/** Si se cae la conexión, la carrera sigue: los demás pasan a ser rivales de relleno. */
 	private soloBots() { for (const c of this.carrera.carros) if (c !== this.yo) { c.quien = 'bot'; this.carrera.hacerBot(c); } this.carrera.manda = true; this.avisar(T('Se cayó la conexión'), T('Sigues contra rivales del juego'), 3); }
 	pausar() { if (this.pantalla !== 'carrera' || this.yo.llego) return; this.pantalla = 'pausa'; this.controles.activo = !!this.linea; this.controles.soltar(); this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	seguir() { if (this.pantalla !== 'pausa') return; this.pantalla = 'carrera'; this.controles.activo = true; this.sonido.abrir(); this.sonido.suena = true; }
-	salir() { this.linea?.cerrar(); this.linea = null; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
+	salir() { this.linea?.cerrar(); this.linea = null; this.sinSenal = this.hablando = false; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	private aplicar() { const a = this.ajustes; hablar(a.idioma); this.controles.poner($state.snapshot(a.teclas), a.zurdo, a.solo); }

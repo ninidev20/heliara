@@ -20,7 +20,7 @@
 		j = new Juego(lienzo);
 		if (location.hash === '#prueba') (window as unknown as { heliara: Juego }).heliara = j;
 		// El enlace de un amigo trae el código de su sala.
-		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m && j.servidor) j.conectar(`sala/${m[1]}`);
+		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m) { j.quien = 'amigos'; if (j.servidor) j.conectar(`sala/${m[1]}`); }
 	});
 </script>
 

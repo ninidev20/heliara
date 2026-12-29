@@ -4,7 +4,7 @@ import type { Mando } from '../nucleo/carro';
 import { mapaDe, type Teclas } from './teclas';
 
 export type Aparato = 'teclado' | 'tactil' | 'control';
-export type Boton = 'derrapa' | 'turbo' | 'frena' | 'pausa' | 'objeto';
+export type Boton = 'derrapa' | 'turbo' | 'frena' | 'pausa' | 'objeto' | 'habla';
 /** Cuánto hay que correr el dedo para doblar a fondo. */
 export const RECORRIDO = 58;
 
@@ -18,12 +18,12 @@ export class Controles {
 	private quita: (() => void)[] = [];
 	private dedos = new Map<number, { que: 'timon' | Boton; x: number; y: number; y1: number }>();
 	private timon = 0; private antes: boolean[] = [];
-	constructor(private avisa: { pausa(): void; volver(): void; aparato(a: Aparato): void; timon(p: { x: number; y: number; dx: number } | null): void }) {
+	constructor(private avisa: { pausa(): void; /** Un gesto, o -1 para abrir la lista. */ habla(n: number): void; volver(): void; aparato(a: Aparato): void; timon(p: { x: number; y: number; dx: number } | null): void }) {
 		const en = (t: string, f: (e: never) => void, q: EventTarget = window, o?: AddEventListenerOptions) => { q.addEventListener(t, f as EventListener, o); this.quita.push(() => q.removeEventListener(t, f as EventListener, o)); };
 		en('keydown', (e: KeyboardEvent) => {
 			if (!this.activo || (e.target as HTMLElement)?.tagName === 'INPUT') return;
 			if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.avisa.pausa(); return; }
-			const k = this.mapa[e.code]; if (!k || e.ctrlKey || e.metaKey) return;
+			const g = /^(?:Digit|Numpad)([1-6])$/.exec(e.code), k = this.mapa[e.code]; if (g && !k) { if (!e.repeat) this.avisa.habla(+g[1] - 1); return; } if (!k || e.ctrlKey || e.metaKey) return;
 			e.preventDefault(); if (k === 'volver') { if (!e.repeat) this.avisa.volver(); return; } this.usa('teclado'); this.abajo.add(k); if (!e.repeat) this.toque.add(k);
 		});
 		en('keyup', (e: KeyboardEvent) => { const k = this.mapa[e.code]; if (k) this.abajo.delete(k); });
@@ -45,7 +45,7 @@ export class Controles {
 		if (!this.activo) return;
 		this.usa('tactil');
 		const b = (document.elementFromPoint(x, y) as Element | null)?.closest<HTMLElement>('[data-b]')?.dataset.b as Boton | undefined;
-		if (b) { if (b === 'pausa') { this.avisa.pausa(); return; } this.dedos.set(id, { que: b, x, y, y1: y }); if (b !== 'objeto') this.toque.add(b); return; }
+		if (b) { if (b === 'pausa') { this.avisa.pausa(); return; } if (b === 'habla') { this.avisa.habla(-1); return; } this.dedos.set(id, { que: b, x, y, y1: y }); if (b !== 'objeto') this.toque.add(b); return; }
 		if ((this.zurdo ? innerWidth - x : x) > innerWidth * 0.55 || [...this.dedos.values()].some((d) => d.que === 'timon')) return;
 		this.dedos.set(id, { que: 'timon', x, y, y1: y }); this.origen = { x, y }; this.timon = 0; this.avisa.timon({ x, y, dx: 0 });
 	}
