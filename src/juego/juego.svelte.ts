@@ -1,4 +1,5 @@
 // El director: une la carrera, el dibujo, los controles y el sonido. La interfaz solo lee `hud` y llama funciones.
+import { empezoPartida } from './latido';
 import { corto, hacia, mezclar, topar } from '../nucleo/azar';
 import { carroNuevo, DT, MANEJO, poner, QUIETO, type Carro, type Mando } from '../nucleo/carro';
 import { Carrera, completar, type Inscrito } from '../nucleo/carrera';
@@ -195,6 +196,7 @@ export class Juego {
 		this.previos = this.todos.map(foto); this.vestir();
 	}
 	private empezar() {
+		empezoPartida();
 		if (!this.linea && this.pinturas[this.yo.id] !== this.puesta) { this.pinturas[this.yo.id] = this.puesta; this.vestir(); }
 	 this.pantalla = 'carrera'; this.controles.activo = true; this.controles.soltar(); this.sonido.suena = true; this.sonido.prisa = 1; this.hud.vuelta = 1; this.ponerCamara(true); }
 	/** Dirección del servidor de carreras. Vacía mientras esté apagado. */

@@ -2,6 +2,7 @@
 // Los nombres propios se quedan: Raspao, Talingo, Culeco y los demás son de aquí.
 export const EN: Record<string, string> = {
 	// Menú
+	'Contamos cuánta gente juega, sin saber quién eres': 'We count how many people play, without knowing who you are',
 	'En la última vuelta cae el sol y cambia la pista': 'On the last lap the sun sets and the track changes',
 	Tranquilo: 'Chill', Normal: 'Normal', Picante: 'Spicy', Rivales: 'Rivals', 'Con rivales más suaves': 'With easier rivals', Correr: 'Race', 'Armando la pista…': 'Building the track…', 'Armando {0}…': 'Building {0}…',
 	'Pista anterior': 'Previous track', 'Pista siguiente': 'Next track', 'Pista de carreras': 'Race track',
@@ -63,7 +64,7 @@ export const EN: Record<string, string> = {
 	Espacio: 'Space', 'Flecha arriba': 'Up arrow', 'Flecha abajo': 'Down arrow', 'Flecha izquierda': 'Left arrow', 'Flecha derecha': 'Right arrow', Enter: 'Enter', Shift: 'Shift', 'Shift derecho': 'Right Shift',
 	// Demo
 	'¡{0} es tuyo!': '{0} is yours!', 'Ya están abiertas las seis pistas, los pilotos, los carros, las copas y los retos.': 'All six tracks, plus the drivers, cars, cups and challenges, are now open.', 'Un solo pago de {0}, sin suscripción. Queda en tu cuenta y lo abres en cualquier aparato.': 'One payment of {0}, no subscription. It stays on your account and opens on any device.', 'Comprar': 'Buy', '¿Ya lo compraste?': 'Already bought it?', 'Entra a tu cuenta': 'Sign in', 'Ahora no': 'Not now',
-	'Ahora no se pudo guardar en tu cuenta. Tu avance sigue en este aparato.': 'Could not save to your account just now. Your progress is still on this device.', 'Tu avance se guarda en tu cuenta NiniDev20.': 'Your progress is saved to your NiniDev20 account.', 'Con tu cuenta NiniDev20 guardas tu avance y lo sigues en otro aparato.': 'With your NiniDev20 account you save your progress and pick it up on another device.', 'Ver mi cuenta': 'My account',
+	'Ahora no se pudo guardar en tu cuenta. Tu avance sigue en este aparato.': 'Could not save to your account just now. Your progress is still on this device.', 'Tu avance se guarda en tu cuenta NiniDev20.': 'Your progress is saved to your NiniDev20 account.', 'Con tu cuenta NiniDev20 guardas tu avance y lo sigues en otro aparato.': 'With your NiniDev20 account you save your progress and pick it up on another device.', 'Ver mi cuenta': 'My account', 'Iniciar sesión': 'Sign in', 'Tu cuenta: {0}': 'Your account: {0}',
 	'Aquí se corre en Costa Mangle. Para votar otra pista, todos en la sala necesitan el juego completo.': 'This room races on Mangrove Coast. To vote for another track, everyone here needs the full game.',
 	'El juego completo': 'The full game', 'Eso viene en {0} completo:': 'That comes with the full {0}:', 'Seis pistas, y cada una cambia distinto': 'Six tracks, and each one changes its own way', 'Seis pilotos y seis carros': 'Six drivers and six cars', 'Tres copas y doce retos': 'Three cups and twelve challenges', 'Las seis pistas también con gente y con amigos': 'All six tracks online and with friends too', 'Muy pronto.': 'Coming soon.', 'Mientras, Costa Mangle es tuya: corre solo, con amigos o con gente.': 'Meanwhile, Mangrove Coast is yours: race solo, with friends or online.', 'Con candado: viene en el juego completo. Puedes mirarlo.': 'Locked: it comes with the full game. You can look around.',
 	// Sala
