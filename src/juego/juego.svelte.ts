@@ -243,6 +243,7 @@ export class Juego {
 		const f = this.seña(); if (f !== this.huella) { this.ajustes.tocado = Date.now(); this.huella = f; if (cuenta.nombre && !this.subida) this.subida = window.setTimeout(() => void this.subir(), Math.max(1500, this.subio + 60_000 - Date.now())); }
 		guardarAjustes($state.snapshot(this.ajustes) as Ajustes);
 	}
+	get precio() { return cuenta.precio; } get quienJuega() { return cuenta.nombre; } get completo() { return acceso.completo; }
 	private huella = ''; private subida = 0; private subio = 0; private miro = 0; private mirando = false;
 	private seña() { return JSON.stringify({ ...empacar($state.snapshot(this.ajustes) as Ajustes, {}), tocado: 0 }); }
 	private avance() { return empacar($state.snapshot(this.ajustes) as Ajustes, fantasmasDe(IDS)); }
