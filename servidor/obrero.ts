@@ -1,4 +1,4 @@
-// El mismo servidor en Cloudflare: un Durable Object por sala y uno que hace de vestíbulo. APAGADO: nadie lo ha publicado.
+// El mismo servidor en Cloudflare: un Durable Object por sala y uno que hace de vestíbulo.
 //   /heliara/linea/azar        entra a una carrera con desconocidos
 //   /heliara/linea/nueva       crea una sala para amigos
 //   /heliara/linea/sala/ABCDE  entra a la sala de un amigo

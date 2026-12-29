@@ -1,12 +1,11 @@
 // Heliara vive en ninidev20.dev/heliara, con el mismo esquema que los otros juegos: un Worker por juego, con Workers Builds.
-// NADA DE ESTO ESTÁ PUBLICADO. Publicar y encender las salas esperan el visto bueno de NiniDev20.
+// Workers Builds: build `bun run build:cf`, deploy `bunx cf deploy` (docs/PUBLICAR.md). Sale la demo con las salas encendidas.
 //
 //   bun run nube            la demo, con las salas apagadas
 //   bun run nube:linea      la demo, con las salas encendidas
 //   bun run nube:completa   todo el juego, con salas
 //
-// Los tres arman la versión y ensayan el despliegue sin subir nada. Para publicar se quita `--dry-run`;
-// en Workers Builds va ese mismo comando: `bun cf deploy --mode nube-linea`.
+// Los tres arman la versión y ensayan el despliegue sin subir nada.
 import { bindings, defineConfig, exports } from 'cf/config';
 import * as entrypoint from './servidor/obrero.ts' with { type: 'cf-worker' };
 
