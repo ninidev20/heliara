@@ -20,7 +20,7 @@ export const MANEJO = {
 export interface Mando { acelera: number; gira: number; derrapa: boolean; turbo: boolean; /** Usar el objeto, y si va para el otro lado. */ usa?: boolean; atras?: boolean }
 export const QUIETO: Mando = { acelera: 0, gira: 0, derrapa: false, turbo: false };
 export type Suceso = 'brinco' | 'nivel' | 'empujon' | 'turbo' | 'muro' | 'choque' | 'cae' | 'pirueta' | 'mango' | 'acelerador' | 'vuelta' | 'meta' | 'vacio' | 'atajo'
-	| 'rompe' | 'pinata' | 'objeto' | 'fruta' | 'usa' | 'trompo' | 'pegado' | 'mojado' | 'tapa' | 'robado' | 'diste' | 'robo' | 'llena' | 'marea' | 'cangrejo' | 'vuela' | 'patina' | 'jala' | 'jalado' | 'cajon';
+	| 'rompe' | 'pinata' | 'objeto' | 'fruta' | 'usa' | 'trompo' | 'pegado' | 'mojado' | 'tapa' | 'robado' | 'diste' | 'robo' | 'llena' | 'marea' | 'cangrejo' | 'vuela' | 'patina' | 'jala' | 'jalado' | 'cajon' | 'culeco' | 'chorro' | 'fuera';
 
 export interface Carro {
 	id: number; nombre: string; piloto: number; modelo: number;
@@ -45,13 +45,13 @@ export interface Carro {
 	/** Objetos: segundos para que cada piñata vuelva a salirle, lo que lleva, los mangos juntados y lo que falta para saber qué le tocó. */
 	pinatas: Float32Array; bolsa: number[]; frutas: number; rueda: number;
 	/** Segundos que le quedan de cada efecto. `sombrero` cuenta golpes; `sombra`, cuánto le dura. */
-	trompo: number; pegado: number; mojado: number; bus: number; /** Con un cangrejo en el volante. */ cangrejo: number; /** Colgado del paraguas. */ vuela: number; /** Sobre los granos de café. */ patina: number; /** Lo va jalando un remolcador. */ jala: number; sombrero: number; sombra: number; calma: number; /** Mientras dure, los rivales del juego no le apuntan. */ tregua: number;
+	trompo: number; pegado: number; mojado: number; bus: number; /** Con un cangrejo en el volante. */ cangrejo: number; /** Colgado del paraguas. */ vuela: number; /** Sobre los granos de café. */ patina: number; /** Lo va jalando un remolcador. */ jala: number; /** En eliminación: en qué lugar quedó al salir. Cero si sigue. */ fuera: number; sombrero: number; sombra: number; calma: number; /** Mientras dure, los rivales del juego no le apuntan. */ tregua: number;
 	/** Si ya tenía pedido usar en el tic anterior. */
 	usaba: boolean;
 	sucesos: { que: Suceso; n: number }[];
 }
 export function carroNuevo(id: number, nombre: string, piloto: number, modelo: number, quien: Carro['quien'], mangos: number, pinatas = 0): Carro {
-	return { id, nombre, piloto, modelo, quien, x: 0, y: 0, z: 0, rumbo: 0, vel: 0, lado: 0, vy: 0, aire: 0, timon: 0, cruce: 0, derrape: 0, carga: 0, nivel: 0, pedido: false, tanque: maneraDe(modelo).tanque, luna: 0, empuje: 0, quemando: false, pirueta: 0, rebufo: 0, torpe: 0, ritmo: 1, ruta: 0, s: 0, d: 0, prog: 0, llego: 0, mejor: 0, desde: 0, vueltas: 0, mangos: new Float32Array(mangos), pinatas: new Float32Array(pinatas), bolsa: [], frutas: 0, rueda: 0, trompo: 0, pegado: 0, mojado: 0, bus: 0, cangrejo: 0, vuela: 0, patina: 0, jala: 0, sombrero: 0, sombra: 0, calma: 0, tregua: 0, usaba: false, sucesos: [] };
+	return { id, nombre, piloto, modelo, quien, x: 0, y: 0, z: 0, rumbo: 0, vel: 0, lado: 0, vy: 0, aire: 0, timon: 0, cruce: 0, derrape: 0, carga: 0, nivel: 0, pedido: false, tanque: maneraDe(modelo).tanque, luna: 0, empuje: 0, quemando: false, pirueta: 0, rebufo: 0, torpe: 0, ritmo: 1, ruta: 0, s: 0, d: 0, prog: 0, llego: 0, mejor: 0, desde: 0, vueltas: 0, mangos: new Float32Array(mangos), pinatas: new Float32Array(pinatas), bolsa: [], frutas: 0, rueda: 0, trompo: 0, pegado: 0, mojado: 0, bus: 0, cangrejo: 0, vuela: 0, patina: 0, jala: 0, fuera: 0, sombrero: 0, sombra: 0, calma: 0, tregua: 0, usaba: false, sucesos: [] };
 }
 /** Las cualidades del carro que lleva. */
 export const maneraDe = (modelo: number) => (CARROS[modelo] ?? CARROS[0]).m;

@@ -24,7 +24,7 @@ export const SOL = (() => { const v = [-0.5, 0.66, 0.5], l = Math.hypot(...v); r
 const PASO = 32, SOMBRA = 2048, RADIO = 205;
 
 const COMUN = `precision highp float;
-uniform vec3 uOjo,uSol,uC[6],uNie;uniform float uT,uTarde,uNoche;
+uniform vec3 uOjo,uSol,uC[6],uNie;uniform float uT,uTarde,uNoche,uApaga;
 vec3 alto(){return mix(uC[0],uC[1],uTarde);}
 vec3 bajo(){return mix(uC[2],uC[3],uTarde);}
 vec3 luzSol(){return mix(uC[4],uC[5],uTarde);}
@@ -118,7 +118,7 @@ void main(){vec3 d=normalize(vD),c=cielo(d);float k=max(0.,dot(d,uSol)),y=d.y;
  float m1=.045+.075*ru(vec2(q*3.,1.))+.03*ru(vec2(q*11.,4.)),m2=.02+.06*ru(vec2(q*5.+9.,2.))+.02*ru(vec2(q*17.,7.)),yy=floor(y*220.)/220.,no=smoothstep(.2,-.6,d.z);
  m1*=no*(1.-uNoche);m2*=no*(1.-uNoche);if(yy<m1)c=mix(c,mix(vec3(.16,.34,.50),vec3(.34,.16,.36),uTarde),.62);if(yy<m2)c=mix(c,mix(vec3(.07,.27,.24),vec3(.20,.10,.26),uTarde),.72);
  // De noche, al fondo hay edificios con ventanas prendidas.
- if(uNoche>.5){float b=floor(a*30.),h=(.03+.13*h2(vec2(b,3.))*(.5+.5*ru(vec2(a*3.,7.))))*smoothstep(.75,.1,d.z);if(y<h&&y>-.03){vec2 w=vec2(a*30.*5.,y*150.);c=mix(alto()*.8,bajo()*.5,.4);c+=mix(vec3(1.,.66,.3),vec3(.5,.8,1.),step(.8,h2(floor(w)+3.)))*step(.6,h2(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*.55*(1.-uTarde*.96);}}
+ if(uNoche>.5){float b=floor(a*30.),h=(.03+.13*h2(vec2(b,3.))*(.5+.5*ru(vec2(a*3.,7.))))*smoothstep(.75,.1,d.z);if(y<h&&y>-.03){vec2 w=vec2(a*30.*5.,y*150.);c=mix(alto()*.8,bajo()*.5,.4);c+=mix(vec3(1.,.66,.3),vec3(.5,.8,1.),step(.8,h2(floor(w)+3.)))*step(.6,h2(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*.55*(1.-uApaga*uTarde*.96);}}
  c=mix(c,bajo(),uNie.z*smoothstep(.55,.02,y));
  c*=.92;c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);c=pow(c,vec3(.4545));float g=dot(c,vec3(.3,.59,.11));gl_FragColor=vec4(mix(vec3(g),c,1.12),1.);}`;
 const VCHISPA = `attribute vec3 aP;attribute vec3 aT;attribute vec4 aC;uniform mat4 uVP;varying vec3 vT;varying vec4 vC;void main(){vT=aT;vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
@@ -129,7 +129,7 @@ export class Pintor {
 	private pMundo!: Prog; private pCarro!: Prog; private pAgua!: Prog; private pCielo!: Prog; private pChispa: Prog;
 	private at: WebGLTexture; private med: WebGLTexture; private som: WebGLTexture; private vSol: M4 = uno();
 	private pantalla: WebGLBuffer; private bC: WebGLBuffer; private iC: WebGLBuffer;
-	mundo: Malla[] = []; /** Barcos, grúas y otras cosas que se mueven solas. */ moviles: { malla: Malla; en: (t: number, cambio: number, carrera: number) => [number, number, number, number] }[] = []; /** Lo que cierra el atajo: baja con la marea. */ cierre: Malla | null = null; private agua: { v: WebGLBuffer; i: WebGLBuffer; n: number } | null = null;
+	mundo: Malla[] = []; /** Barcos, grúas y otras cosas que se mueven solas. */ moviles: { malla: Malla; en: (t: number, cambio: number, carrera: number) => [number, number, number, number, number?] }[] = []; /** Lo que cierra el atajo: baja con la marea. */ cierre: Malla | null = null; private agua: { v: WebGLBuffer; i: WebGLBuffer; n: number } | null = null;
 	ancho = 1; alto = 1; fino = true;
 	readonly cuenta = { llamadas: 0, triangulos: 0 };
 	constructor(readonly gl: WebGLRenderingContext) {
@@ -193,7 +193,7 @@ export class Pintor {
 	}
 	private comunes(p: Prog, vp: M4, e: Escena) {
 		const gl = this.gl, c = e.camara, u = p.u;
-		gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uOjo, c.x, c.y, c.z); gl.uniform3f(u.uSol, SOL[0], SOL[1], SOL[2]); gl.uniform1f(u.uT, e.t % 1000); gl.uniform1f(u.uTarde, e.tarde); if (u.uNoche) gl.uniform1f(u.uNoche, e.aire.noche ? 1 : 0);
+		gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uOjo, c.x, c.y, c.z); gl.uniform3f(u.uSol, SOL[0], SOL[1], SOL[2]); gl.uniform1f(u.uT, e.t % 1000); gl.uniform1f(u.uTarde, e.tarde); if (u.uNoche) gl.uniform1f(u.uNoche, e.aire.noche ? 1 : 0); if (u.uApaga) gl.uniform1f(u.uApaga, e.aire.apaga ? 1 : 0);
 		if (u.uC) gl.uniform3fv(u.uC, [...e.aire.alto, ...e.aire.bajo, ...e.aire.luz].flat()); if (u.uNie) { const [a, b] = e.aire.niebla, k = (i: number) => a[i] + (b[i] - a[i]) * e.tarde; gl.uniform3f(u.uNie, k(0), k(1), k(2)); }
 		if (u.uAt) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.at); gl.uniform1i(u.uAt, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.med); gl.uniform1i(u.uMed, 1); }
 		if (u.uSom) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.som); gl.uniform1i(u.uSom, 2); gl.uniformMatrix4fv(u.uVS, false, this.vSol); }
@@ -204,11 +204,11 @@ export class Pintor {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.ancho, this.alto); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
 		// Lo que queda fuera de la vista no se dibuja.
 		const cabe = (x: number, y: number, z: number, r: number) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, f = i >> 1, a = vp[3] + s * vp[f], b = vp[7] + s * vp[4 + f], q = vp[11] + s * vp[8 + f], l = Math.hypot(a, b, q); if ((a * x + b * y + q * z + vp[15] + s * vp[12 + f]) / l < -r) return false; } return vp[3] * x + vp[7] * y + vp[11] * z + vp[15] > -r; };
-		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, e.aire.noche ? 1 - e.tarde * 0.96 : 1, e.agua, 0); gl.uniform1f(this.pMundo.u.uMoja, cuadro('mojado')); gl.uniform1f(this.pMundo.u.uLava, cuadro('lava')); gl.uniform1f(this.pMundo.u.uCeni, e.aire.ceniza ? e.tarde : 0); { const f = e.faro, k = e.aire.faro; gl.uniform4f(this.pMundo.u.uFaro, f?.x ?? 0, f?.y ?? 0, f?.z ?? 0, f && k ? k[0] + (k[1] - k[0]) * e.tarde : 0); gl.uniform2f(this.pMundo.u.uFaroD, f?.dx ?? 0, f?.dz ?? 1); }
+		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, e.aire.apaga ? 1 - e.tarde * 0.96 : 1, e.agua, 0); gl.uniform1f(this.pMundo.u.uMoja, cuadro('mojado')); gl.uniform1f(this.pMundo.u.uLava, cuadro('lava')); gl.uniform1f(this.pMundo.u.uCeni, e.aire.ceniza ? e.tarde : 0); { const f = e.faro, k = e.aire.faro; gl.uniform4f(this.pMundo.u.uFaro, f?.x ?? 0, f?.y ?? 0, f?.z ?? 0, f && k ? k[0] + (k[1] - k[0]) * e.tarde : 0); gl.uniform2f(this.pMundo.u.uFaroD, f?.dx ?? 0, f?.dz ?? 1); }
 		for (const m of this.mundo) if (cabe(m.x, m.y, m.z, m.r)) this.atar(this.pMundo, m);
 		this.usar(this.pCarro); this.comunes(this.pCarro, vp, e);
 		if (this.cierre && e.cambio < 0.96) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = -2.5 * e.cambio; } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
-		if (this.moviles.length) { gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); for (const q of this.moviles) { const [x, y, z, g] = q.en(e.t, e.cambio, e.carrera), b = giroXYZ(x, y, z, 0, g, 0); if (!cabe(x, y, z, q.malla.r + Math.hypot(q.malla.x, q.malla.y, q.malla.z))) continue; gl.uniform3f(this.pCarro.u.uCen, x, y + 9, z); gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); this.atar(this.pCarro, q.malla); } }
+		if (this.moviles.length) { gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); for (const q of this.moviles) { const [x, y, z, g, r] = q.en(e.t, e.cambio, e.carrera), b = giroXYZ(x, y, z, 0, g, r ?? 0); if (!cabe(x, y, z, q.malla.r + Math.hypot(q.malla.x, q.malla.y, q.malla.z))) continue; gl.uniform3f(this.pCarro.u.uCen, x, y + 9, z); gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); this.atar(this.pCarro, q.malla); } }
 		for (const f of e.figuras) { const h = f.huesos; if (!cabe(h[12], h[13], h[14], 3)) continue; gl.uniformMatrix4fv(this.pCarro.u.uB, false, h); gl.uniform4f(this.pCarro.u.uExtra, f.sol, 0, 0, f.alma ?? 0); gl.uniform3f(this.pCarro.u.uCen, h[12], h[13] + 1, h[14]); this.atar(this.pCarro, f.malla); }
 		if (e.mangos.length) { gl.uniform4f(this.pCarro.u.uExtra, 0.35, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); for (const q of e.mangos) if (cabe(q.m[12], q.m[13], q.m[14], q.malla.r)) { gl.uniformMatrix4fv(this.pCarro.u.uB, false, q.m); this.atar(this.pCarro, q.malla); } }
 		// Cielo al final de lo macizo: solo se pinta donde no hay nada.

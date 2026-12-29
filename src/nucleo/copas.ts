@@ -4,7 +4,7 @@ import type { Nivel } from './bot';
 import { MAPAS } from './mapas';
 
 export interface Copa { id: string; nombre: string; mapas: readonly string[] }
-export const COPAS: readonly Copa[] = [{ id: 'raspao', nombre: 'Copa Raspao', mapas: ['costa', 'selva', 'ciudad'] }];
+export const COPAS: readonly Copa[] = [{ id: 'raspao', nombre: 'Copa Raspao', mapas: ['costa', 'selva', 'ciudad'] }, { id: 'tambor', nombre: 'Copa Tambor', mapas: ['cafetal', 'esclusas', 'carnaval'] }, { id: 'heliara', nombre: 'Gran Copa Heliara', mapas: ['costa', 'cafetal', 'ciudad', 'esclusas', 'selva', 'carnaval'] }];
 export const PUNTOS = [10, 7, 5, 3, 2, 1] as const;
 export interface Corrida {
 	copa: string; dificultad: Nivel; semilla: number;

@@ -109,7 +109,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Está lista cuando:** se distingue la pista de noche en un teléfono con poco brillo.
 
 ### ✅ 0.7 · Copas
-**Entra:** la primera copa, de tres pistas, con puntos, podio y celebración; rivales con carácter (Toño juega sucio, Chela no perdona, Bolo se confía, Lalo despierta al final, Yuya vive derrapando y Rita va pareja); seis pinturas más. La segunda copa y la de seis pistas entran con las pistas que faltan.
+**Entra:** la primera copa, de tres pistas, con puntos, podio y celebración; rivales con carácter (Toño juega sucio, Chela no perdona, Bolo se confía, Lalo despierta al final, Yuya vive derrapando y Rita va pareja); seis pinturas más. Las otras dos copas entraron en la 0.10.
 **Está lista cuando:** una copa se puede dejar a medias y seguir otro día.
 
 ### ✅ 0.8 · Cafetales del volcán
@@ -118,9 +118,9 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 ### ✅ 0.9 · Las esclusas
 **Entra:** la quinta pista: muelle, patio de contenedores y un puente alto sobre el canal. Dos grúas cargan contenedores que van y vienen a la altura del carro: hay que pasar por el otro lado. Cuando la esclusa se llena, el barco sube con el agua y su cubierta es el atajo. Su objeto es el remolcador, que te engancha al de adelante: tú aceleras y él frena.
 
-### 0.10 · Noche de carnaval y los otros modos
-**Entra:** la sexta pista, con carrozas que cambian el camino; los culecos; eliminación (cada 25 segundos sale el último) y doce retos cortos.
-**Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro.
+### ✅ 0.10 · Noche de carnaval y los otros modos
+**Entra:** la sexta pista, con la calle pasando por la boca de un diablico, cinco carrozas que se meten a la pista cuando sale el desfile y la plaza como atajo; el culeco, que moja y empuja a quien tengas cerca; eliminación (cada 25 segundos sale el último); doce retos cortos, dos por pista, con medallas; y dos copas más, una de ellas con las seis pistas.
+**Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro. El oro de contrarreloj sale con los seis carros en las seis pistas.
 
 ### 0.11 · Con gente de verdad
 **Entra:** encender las salas, con visto bueno; amigos por enlace, lobby de desconocidos, escoger pista por votación, gestos rápidos sin chat escrito, reconexión si se cae la señal.
@@ -153,11 +153,13 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
 - **Honestidad:** lo que no se ha probado en un aparato real se dice.
 
-## Medidas de hoy (0.9)
+## Medidas de hoy (0.10)
 
-- Primera carga: 130 KB con gzip, con las tres pistas adentro.
+- Primera carga: 139 KB con gzip, con las seis pistas adentro.
 - Contrarreloj: un fantasma guardado pesa 14 KB en el aparato y se aparta de tu recorrido 5 cm como mucho. El oro pide 1:28 en Costa Mangle y 1:54 en Selva de niebla; a todo dar, un piloto del juego lo logra con los seis carros por entre medio segundo y tres segundos. Falta ver cuánto le cuesta a una persona.
-- En 14 copas entre rivales, todos los pilotos quedan en promedio entre el lugar 2,9 y el 3,8. Quien recién aprende y no derrapa termina de segundo o tercero en Tranquilo.
+- En 20 copas entre rivales, los pilotos quedan en promedio entre el lugar 2,6 y el 4,4. Quien recién aprende y no derrapa termina de segundo o tercero en Tranquilo.
+- Noche de carnaval: 1007 metros, y la plaza ahorra 87. Carrera de unos 1:42.
+- Los tiempos de los retos salen de pilotos del juego; falta ver cuánto le cuestan a una persona.
 - Las esclusas: 1010 metros y un barco que ahorra 86. Carrera de unos 1:45.
 - Cafetales del volcán: 1090 metros, tres saltos y una zanja que ahorra 81 metros. Carrera de unos 1:50.
 - Ciudad de noche: 1113 metros, y su atajo ahorra 69. Con la ciudad apagada, la calle se marca con ojos de gato, velas y los faros del carro. Falta verla en un teléfono con poco brillo.
