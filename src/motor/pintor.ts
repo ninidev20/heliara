@@ -1,13 +1,13 @@
 // Dibuja con WebGL 1 puro. Una sola lámina de pixel art, sol con sombra horneada al cargar, agua, cielo y chispas.
 import { CAMPOS, type Forma } from './forma';
-import { inversa, lente, mirando, plana, por, uno, type M4 } from './mates';
+import { giroXYZ, inversa, lente, mirando, plana, por, uno, type M4 } from './mates';
 import { cuadro, pintarLamina } from './laminas';
 import type { Ambiente } from './paisajes';
 
 export interface Malla { v: WebGLBuffer; i: WebGLBuffer; n: number; x: number; y: number; z: number; r: number }
 export interface Camara { x: number; y: number; z: number; ax: number; ay: number; az: number; ladeo: number; fov: number }
 export interface Figura { malla: Malla; huesos: Float32Array; /** Resplandor dorado, de 0 a 1. */ sol: number; /** Un fantasma se ve a medias: de 0 (sólido) a 1 (casi no está). */ alma?: number }
-export interface Escena { camara: Camara; t: number; figuras: Figura[]; /** Piezas sueltas: mangos, piñatas y objetos. */ mangos: { malla: Malla; m: M4 }[]; agua: number; /** De 0 a 1: cuánto se ha abierto el atajo. */ cambio: number; aire: Ambiente; /** 0 de día, 1 cayendo el sol. */ tarde: number; /** Desde dónde y hacia dónde alumbra tu carro. */ faro?: { x: number; y: number; z: number; dx: number; dz: number }; suelo: Quads; chispas: Quads }
+export interface Escena { camara: Camara; t: number; figuras: Figura[]; /** Piezas sueltas: mangos, piñatas y objetos. */ mangos: { malla: Malla; m: M4 }[]; agua: number; /** Segundos de carrera. */ carrera: number; /** De 0 a 1: cuánto se ha abierto el atajo. */ cambio: number; aire: Ambiente; /** 0 de día, 1 cayendo el sol. */ tarde: number; /** Desde dónde y hacia dónde alumbra tu carro. */ faro?: { x: number; y: number; z: number; dx: number; dz: number }; suelo: Quads; chispas: Quads }
 /** Bolsa de cuadritos que se llena en cada cuadro sin crear basura: x y z, u v, tipo, r g b a. */
 export class Quads {
 	d: Float32Array; n = 0;
@@ -129,7 +129,7 @@ export class Pintor {
 	private pMundo!: Prog; private pCarro!: Prog; private pAgua!: Prog; private pCielo!: Prog; private pChispa: Prog;
 	private at: WebGLTexture; private med: WebGLTexture; private som: WebGLTexture; private vSol: M4 = uno();
 	private pantalla: WebGLBuffer; private bC: WebGLBuffer; private iC: WebGLBuffer;
-	mundo: Malla[] = []; /** Lo que cierra el atajo: baja con la marea. */ cierre: Malla | null = null; private agua: { v: WebGLBuffer; i: WebGLBuffer; n: number } | null = null;
+	mundo: Malla[] = []; /** Barcos, grúas y otras cosas que se mueven solas. */ moviles: { malla: Malla; en: (t: number, cambio: number, carrera: number) => [number, number, number, number] }[] = []; /** Lo que cierra el atajo: baja con la marea. */ cierre: Malla | null = null; private agua: { v: WebGLBuffer; i: WebGLBuffer; n: number } | null = null;
 	ancho = 1; alto = 1; fino = true;
 	readonly cuenta = { llamadas: 0, triangulos: 0 };
 	constructor(readonly gl: WebGLRenderingContext) {
@@ -170,7 +170,7 @@ export class Pintor {
 	}
 	ponerAgua(v: Float32Array, i: Uint32Array) { this.agua = { v: this.bufer(this.gl.ARRAY_BUFFER, v), i: this.bufer(this.gl.ELEMENT_ARRAY_BUFFER, i), n: i.length }; }
 	/** Suelta la pista que había, para poner otra. */
-	vaciar() { const gl = this.gl; for (const m of [...this.mundo, this.cierre]) if (m) { gl.deleteBuffer(m.v); gl.deleteBuffer(m.i); } if (this.agua) { gl.deleteBuffer(this.agua.v); gl.deleteBuffer(this.agua.i); } this.mundo = []; this.cierre = this.agua = null; }
+	vaciar() { const gl = this.gl; for (const m of [...this.mundo, this.cierre, ...this.moviles.map((q) => q.malla)]) if (m) { gl.deleteBuffer(m.v); gl.deleteBuffer(m.i); } if (this.agua) { gl.deleteBuffer(this.agua.v); gl.deleteBuffer(this.agua.i); } this.mundo = []; this.moviles = []; this.cierre = this.agua = null; }
 	private activos = new Set<number>();
 	private usar(p: Prog) { const gl = this.gl; gl.useProgram(p.p); const s = new Set(Object.values(p.a)); for (const q of this.activos) if (!s.has(q)) gl.disableVertexAttribArray(q); for (const q of s) gl.enableVertexAttribArray(q); this.activos = s; }
 	private atar(p: Prog, m: Malla) {
@@ -208,6 +208,7 @@ export class Pintor {
 		for (const m of this.mundo) if (cabe(m.x, m.y, m.z, m.r)) this.atar(this.pMundo, m);
 		this.usar(this.pCarro); this.comunes(this.pCarro, vp, e);
 		if (this.cierre && e.cambio < 0.96) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = -2.5 * e.cambio; } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
+		if (this.moviles.length) { gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); for (const q of this.moviles) { const [x, y, z, g] = q.en(e.t, e.cambio, e.carrera), b = giroXYZ(x, y, z, 0, g, 0); if (!cabe(x, y, z, q.malla.r + Math.hypot(q.malla.x, q.malla.y, q.malla.z))) continue; gl.uniform3f(this.pCarro.u.uCen, x, y + 9, z); gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); this.atar(this.pCarro, q.malla); } }
 		for (const f of e.figuras) { const h = f.huesos; if (!cabe(h[12], h[13], h[14], 3)) continue; gl.uniformMatrix4fv(this.pCarro.u.uB, false, h); gl.uniform4f(this.pCarro.u.uExtra, f.sol, 0, 0, f.alma ?? 0); gl.uniform3f(this.pCarro.u.uCen, h[12], h[13] + 1, h[14]); this.atar(this.pCarro, f.malla); }
 		if (e.mangos.length) { gl.uniform4f(this.pCarro.u.uExtra, 0.35, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); for (const q of e.mangos) if (cabe(q.m[12], q.m[13], q.m[14], q.malla.r)) { gl.uniformMatrix4fv(this.pCarro.u.uB, false, q.m); this.atar(this.pCarro, q.malla); } }
 		// Cielo al final de lo macizo: solo se pinta donde no hay nada.

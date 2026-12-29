@@ -3,7 +3,7 @@ import { Azar, corto, topar } from './azar';
 import type { Carrera } from './carrera';
 import { MANEJO, maneraDe, type Carro, type Mando } from './carro';
 import { BOLSA, O } from './objetos';
-import type { Muestra, Pista } from './pista';
+import { vaivenDe, type Muestra, type Pista } from './pista';
 
 /** El genio de cada piloto, por su número: cuánto cambia su ritmo y qué tan pronto suelta sus objetos. */
 const GENIO = [{ pega: 1 }, { pega: 0.45, ritmo: -0.004 }, { pega: 1, ritmo: 0.004, firme: true }, { pega: 1, duerme: true }, { pega: 1, atajo: true, nivel: 3 }, { pega: 1, confia: true }] as const satisfies readonly { pega: number; ritmo?: number; firme?: boolean; duerme?: boolean; atajo?: boolean; nivel?: number; confia?: boolean }[];
@@ -73,6 +73,7 @@ export class Bot {
 	private buscar(w: Carrera, p: Pista, c: Carro, ruta: number, d: number) {
 		const L = p.largo;
 		if (!ruta && c.bolsa.length < BOLSA && c.rueda <= 0) { let m = 99; p.pinatas.forEach((q, i) => { const l = ((q.s - c.s) % L + L) % L; if (l < 34 && c.pinatas[i] <= 0 && Math.abs(q.d - c.d) < m) { m = Math.abs(q.d - c.d); d = q.d; } }); }
+		if (!ruta) for (const g of p.gruas) { const l = g.s - c.s; if (l < 0 || l > 34) continue; const x = vaivenDe(g.fase, w.t + l / Math.max(9, c.vel)); if (Math.abs(x - d) < 3.4) d = x + (x > 0 ? -3.8 : 3.8); }
 		for (const q of w.objetos.cosas) if ((q.que === 'concolon' || q.que === 'granos') && q.ruta === ruta) {
 			const l = ((q.s - c.s) % L + L) % L; if (l > 24) continue;
 			let ve = this.ve.get(q.id); if (ve === undefined) this.ve.set(q.id, (ve = this.z.n() < 0.35 + this.ritmo * 0.4)); if (this.ve.size > 60) this.ve.clear();

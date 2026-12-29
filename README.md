@@ -2,7 +2,7 @@
 
 Carreras arcade en 3D y pixel art que cargan al instante en el navegador. Un juego de NiniDev20.
 
-**Estado:** 0.8, en construcción y sin publicar. Cuatro pistas (Costa Mangle, Selva de niebla, Ciudad de noche y Cafetales del volcán), seis carros con manejo propio, siete objetos más uno propio de cada pista y una luna que, llena, cambia la pista. También hay una copa de tres pistas y contrarreloj, con fantasmas y medallas. Las carreras en línea están construidas y apagadas.
+**Estado:** 0.9, en construcción y sin publicar. Cinco pistas (Costa Mangle, Selva de niebla, Ciudad de noche, Cafetales del volcán y Las esclusas), seis carros con manejo propio, siete objetos más uno propio de cada pista y una luna que, llena, cambia la pista. También hay una copa de tres pistas y contrarreloj, con fantasmas y medallas. Las carreras en línea están construidas y apagadas.
 
 ## Correrla
 

@@ -13,7 +13,7 @@ export interface DatosMapa {
 	/** Altura del agua antes y después del cambio. */
 	agua: [number, number];
 	/** El objeto que solo sale en esta pista. */
-	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas' | 'cafe'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
+	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas' | 'cafe' | 'remolcador'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
 	/** Cuando cambia la pista cae ceniza: toda la vuelta resbala como mojada. */
 	ceniza?: boolean;
 	/** Qué cambia en la última vuelta. */
@@ -27,6 +27,8 @@ export interface DatosMapa {
 	pinatas: number[];
 	/** Rampas: en qué parte de la vuelta terminan. */
 	rampas: number[];
+	/** Contenedores colgados que cruzan la pista de lado a lado: en qué parte de la vuelta, y con cuánto desfase. */
+	gruas?: [number, number][];
 	/** Contrarreloj: segundos para el oro, la plata y el bronce. */
 	medallas: [number, number, number];
 	/** El arco de la luna: pasar por él con la luna llena cambia la pista. */
@@ -130,6 +132,8 @@ const CERCA: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 };
 
 /** De lado, dónde cuelga cada piñata de una fila. */
 const FILA = [-4.5, -1.5, 1.5, 4.5];
+/** De lado, por dónde va el contenedor de una grúa en el segundo `t`. Es igual para todos. */
+export const vaivenDe = (fase: number, t: number) => Math.sin(t * 0.85 + fase) * 8.4;
 export class Pista {
 	readonly ruta: Ruta;
 	readonly atajo: Ruta;
@@ -137,7 +141,7 @@ export class Pista {
 	readonly sale: number; readonly vuelve: number;
 	readonly aceleradores: { s: number; d: number }[];
 	readonly mangos: { s: number; d: number }[];
-	readonly rampas: number[];
+	readonly rampas: number[]; readonly gruas: { s: number; fase: number }[];
 	/** Metro de la vuelta donde está el arco de la luna. */
 	readonly luna: number;
 	readonly pinatas: { s: number; d: number }[];
@@ -152,7 +156,7 @@ export class Pista {
 		this.mangos = datos.mangos.map(pon);
 		this.pinatas = datos.pinatas.flatMap((f) => FILA.map((d) => ({ s: f * this.ruta.largo, d })));
 		this.luna = datos.luna * this.ruta.largo;
-		this.rampas = datos.rampas.map((f) => f * this.ruta.largo);
+		this.rampas = datos.rampas.map((f) => f * this.ruta.largo); this.gruas = (datos.gruas ?? []).map(([f, fase]) => ({ s: f * this.ruta.largo, fase }));
 	}
 	get largo() { return this.ruta.largo; }
 	rutaDe(n: number) { return n ? this.atajo : this.ruta; }

@@ -14,6 +14,8 @@ export abstract class Escenario {
 	/** El mapa partido en pedazos, para no dibujar lo que no se ve. */
 	readonly trozos = new Map<string, Forma>();
 	readonly cierre = new Forma();
+	/** Lo que se mueve solo: barcos, grúas, locomotoras. `en` dice dónde va, según el reloj, cuánto cambió la pista y el tiempo de la carrera. */
+	readonly moviles: { forma: Forma; en: (t: number, cambio: number, carrera: number) => [number, number, number, number] }[] = [];
 	/** De dónde sale humo: x, y, z, y si es el volcán (1) o algo caliente (0). */
 	readonly humos: [number, number, number, number][] = [];
 	readonly alturas = new Float32Array(N * N);
@@ -37,6 +39,8 @@ export abstract class Escenario {
 	protected orilla(su: Suelo, selva: boolean): string { return su === 'arena' || su === 'tablas' ? 'arena' : selva ? 'tierra' : 'pasto'; }
 	/** Cuánta luz de farol le cae a un punto de la calle. */
 	protected charco(_x: number, _z: number): number { return 0; }
+	/** El último retoque de la tierra, ya con la calle metida. */
+	protected labra(_x: number, _z: number, h: number, _c: Cerca): number { return h; }
 	/** La tierra debajo de un puente. */
 	protected bajo(h: number): number { return Math.min(h, this.p.datos.agua[0] - 1.7); }
 	protected get ventana(): [string, number] { return ['ventana', 0]; }
@@ -61,7 +65,7 @@ export abstract class Escenario {
 			else h = this.bajo(h);
 			if (la < 12 && c.l > c.w + 1) h = mezclar(ya - 0.12, h, suave(6.2, 11, la));
 			else if (la < 7) h = Math.min(h, ya - 0.3);
-			this.alturas[j * N + i] = h;
+			this.alturas[j * N + i] = this.labra(x, z, h, c);
 		}
 	}
 
@@ -138,12 +142,12 @@ export abstract class Escenario {
 				if (puerta) { this.tapa(f, i, l); return; }
 				if (b === 'muro') { f.de('piedrita').caja(0, 0.3, 0, 0.5, 0.9, l + 0.05, 0xffffff, { sinAbajo: true }); f.de('liso').caja(0, 0.8, 0, 0.66, 0.16, l + 0.05, i % 2 ? 0x18b5ae : 0xfff6e2, { sinAbajo: true }); }
 				else if (b === 'cerca') { f.de('tronco').caja(0, 0.45, -l / 2, 0.24, 1.3, 0.24, 0xffffff, { sinAbajo: true }); for (const h of [0.5, 0.88]) f.de('tablas').caja(0, h, 0, 0.1, 0.18, l, 0xfff0dc); }
-				else if (b === 'llantas') for (const q of [-l / 4, l / 4]) for (let h = 0; h < 3; h++) f.de('goma').en(0, 0.02 + h * 0.3, q, 0, 0, 0, () => f.torno([[0.54, 0], [0.61, 0.15], [0.54, 0.29], [0.28, 0.29]], (i + h) % 2 ? 0xffffff : [0xff5a6a, 0x5fe0d8, 0xffd24a][i % 3], 7, false));
+				else if (b === 'llantas') for (const q of [-l / 4, l / 4]) for (let h = 0; h < 3; h++) f.de('goma').en(0, 0.02 + h * 0.3, q, 0, 0, 0, () => f.torno([[0.54, 0], [0.61, 0.15], [0.54, 0.29], [0.28, 0.29]], (i + h) % 2 ? 0xffffff : [0xff5a6a, 0x5fe0d8, 0xffd24a][i % 3], 6, false));
 				else if (b === 'baranda') { f.de('tronco').caja(0, 0.5, -l / 2, 0.2, 1.05, 0.2, 0xffffff); f.de('liso').caja(0, 0.96, 0, 0.12, 0.12, l, 0xfff6e2).caja(0, 0.55, 0, 0.07, 0.07, l, 0x18b5ae); }
 			});
 		}
 		// Flechas por fuera de las curvas cerradas.
-		for (let s = 0; s < L; s += 9) { const e = r.en(s, m0), k = r.en(s + 8, { ...m0 }).k; if (Math.abs(k) > 0.026) { const o = -Math.sign(k), q = this.lado(s + 8, o * (r.en(s + 8).w + ARCEN + 1.3), 0), f = this.en(q[0], q[2]), g = Math.atan2(e.x - q[0], e.z - q[2]); f.en(q[0], q[1], q[2], 0, g, 0, () => { f.de('tronco').caja(0, 0.6, -0.1, 0.16, 1.6, 0.16, 0xffffff); const d = o < 0; f.de('flecha').cara(d ? [0.95, 0.9, 0] : [-0.95, 0.9, 0], d ? [-0.95, 0.9, 0] : [0.95, 0.9, 0], d ? [-0.95, 2.4, 0] : [0.95, 2.4, 0], d ? [0.95, 2.4, 0] : [-0.95, 2.4, 0], 0xffffff, true, true); }); } }
+		for (let s = 0; s < L; s += 9) { const e = r.en(s, m0), k = r.en(s + 8, { ...m0 }).k; if (Math.abs(k) > 0.026) { const o = -Math.sign(k); if (o < 0 && ((s + 8 > p.sale - 9 && s + 8 < p.sale + 16) || (s + 8 > p.vuelve - 24 && s + 8 < p.vuelve + 8))) continue; const q = this.lado(s + 8, o * (r.en(s + 8).w + ARCEN + 1.3), 0), f = this.en(q[0], q[2]), g = Math.atan2(e.x - q[0], e.z - q[2]); f.en(q[0], q[1], q[2], 0, g, 0, () => { f.de('tronco').caja(0, 0.6, -0.1, 0.16, 1.6, 0.16, 0xffffff); const d = o < 0; f.de('flecha').cara(d ? [0.95, 0.9, 0] : [-0.95, 0.9, 0], d ? [-0.95, 0.9, 0] : [0.95, 0.9, 0], d ? [-0.95, 2.4, 0] : [0.95, 2.4, 0], d ? [0.95, 2.4, 0] : [-0.95, 2.4, 0], 0xffffff, true, true); }); } }
 	}
 	protected salida() {
 		const e = this.p.ruta.en(0), g = Math.atan2(e.tx, e.tz), f = this.en(e.x, e.z), w = e.w + ARCEN + 1;
