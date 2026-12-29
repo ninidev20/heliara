@@ -108,8 +108,8 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Entra:** la tercera pista: de noche, con bahía, viaducto, casco viejo y mercado; se va la luz y se abre el portón del mercado; el piso mojado resbala, pero el derrape carga más rápido; el paraguas, que te deja planear.
 **Está lista cuando:** se distingue la pista de noche en un teléfono con poco brillo.
 
-### 0.7 · Copas
-**Entra:** copa de tres pistas y copa de seis, con puntos, podio y celebración; rivales con carácter (uno que ensucia, uno que no perdona, uno que se confía); seis pinturas más.
+### ✅ 0.7 · Copas
+**Entra:** la primera copa, de tres pistas, con puntos, podio y celebración; rivales con carácter (Toño juega sucio, Chela no perdona, Bolo se confía, Lalo despierta al final, Yuya vive derrapando y Rita va pareja); seis pinturas más. La segunda copa y la de seis pistas entran con las pistas que faltan.
 **Está lista cuando:** una copa se puede dejar a medias y seguir otro día.
 
 ### 0.8 · Cafetales del volcán
@@ -153,10 +153,11 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
 - **Honestidad:** lo que no se ha probado en un aparato real se dice.
 
-## Medidas de hoy (0.6)
+## Medidas de hoy (0.7)
 
-- Primera carga: 116 KB con gzip, con las tres pistas adentro.
+- Primera carga: 120 KB con gzip, con las tres pistas adentro.
 - Contrarreloj: un fantasma guardado pesa 14 KB en el aparato y se aparta de tu recorrido 5 cm como mucho. El oro pide 1:28 en Costa Mangle y 1:54 en Selva de niebla; a todo dar, un piloto del juego lo logra con los seis carros por entre medio segundo y tres segundos. Falta ver cuánto le cuesta a una persona.
+- En 14 copas entre rivales, todos los pilotos quedan en promedio entre el lugar 2,9 y el 3,8. Quien recién aprende y no derrapa termina de segundo o tercero en Tranquilo.
 - Ciudad de noche: 1113 metros, y su atajo ahorra 69. Con la ciudad apagada, la calle se marca con ojos de gato, velas y los faros del carro. Falta verla en un teléfono con poco brillo.
 - Selva de niebla: 1091 metros contra 905 de Costa Mangle; una carrera dura cerca de dos minutos. Su atajo ahorra 68 metros y el de Costa Mangle, 41. En las dos, alguien abre el atajo con la luna casi una vez por carrera.
 - La selva dibuja cerca de 20 por ciento más triángulos que la costa. Falta medir los cuadros en un teléfono real.

@@ -3,11 +3,12 @@ import { corto, hacia, mezclar, topar } from '../nucleo/azar';
 import { carroNuevo, DT, MANEJO, poner, QUIETO, type Carro, type Mando } from '../nucleo/carro';
 import { Carrera, completar, type Inscrito } from '../nucleo/carrera';
 import { fantasmaDe, Grabadora, medallaDe, MEDALLAS, REGLAS, type Fantasma, type Punto } from '../nucleo/fantasma';
+import { acabada, anotar, copaDe, empezarCopa, parrilla, posiciones, vaEn, type Corrida } from '../nucleo/copas';
 import { MAPAS, pistaDe } from '../nucleo/mapas';
 import { PILOTOS, PINTURAS, type Cuenta } from '../nucleo/pilotos';
 import type { Pista, Muestra } from '../nucleo/pista';
 import { escala, giroXYZ, inversa, mirando, por, type M4 } from '../motor/mates';
-import { bola, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, H, HUESOS, mango, nube, paraguas, pinata, sombrero, talingo } from '../motor/modelos';
+import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, H, HUESOS, mango, nube, paraguas, pinata, sombrero, talingo } from '../motor/modelos';
 import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
@@ -17,7 +18,7 @@ import { Chispas, NIVEL, TONOS } from './chispas';
 import { Controles, type Aparato } from './controles';
 import { Sonido } from './sonido';
 
-export type Pantalla = 'menu' | 'sala' | 'carrera' | 'pausa' | 'fin';
+export type Pantalla = 'menu' | 'sala' | 'carrera' | 'pausa' | 'fin' | 'podio' | 'espera';
 /** Lo que se dibuja de un carro entre dos tics, y lo que solo es para verse. */
 interface Visto { x: number; y: number; z: number; rumbo: number; cruce: number; rueda: number; cabeza: number; ladea: number; alza: number; sol: number; figura: Figura; malla: Malla; /** De 0 a 1 mientras es bus. */ bus: number }
 const m1: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 }, A = new Float32Array(16), B = new Float32Array(16);
@@ -31,8 +32,10 @@ export class Juego {
 	hud = $state({ lugar: 1, total: 6, vuelta: 1, vueltas: 3, t: 0, tanque: 0, vel: 0, cuenta: 0, quemando: false, nivel: 0, alReves: false, aviso: '', aviso2: '', avisoN: 0, abierto: false, atajo: false, marca: '', consejo: 0, bolsa: [] as number[], rueda: 0, frutas: 0, bus: 0, mojado: false, sombrero: 0, luna: 0, gano: '', dice: '', diceQue: '', diceN: 0 });
 	puntos = $state.raw<{ x: number; z: number; c: string; yo: boolean }[]>([]);
 	tabla = $state.raw<{ nombre: string; piloto: number; t: number; yo: boolean; bot: boolean }[]>([]);
-	/** Contrarreloj: solo contra fantasmas. */
-	modo = $state<'carrera' | 'reloj'>('carrera');
+	/** Contrarreloj: solo contra fantasmas. Copa: varias pistas seguidas. */
+	modo = $state<'carrera' | 'reloj' | 'copa'>('carrera');
+	/** La copa que se está corriendo, y a quién le toca cada carro de la parrilla. */
+	corrida = $state.raw<Corrida | null>(null); private filas: number[] = [];
 	/** Contra qué corre en contrarreloj: la próxima medalla, si le falta alguna. */
 	reto = $state.raw<{ n: number; nombre: string; t: number } | null>(null);
 	/** Cómo salió la última contrarreloj. */
@@ -51,7 +54,7 @@ export class Juego {
 	readonly sonido = new Sonido();
 	carrera!: Carrera;
 	yo!: Carro;
-	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas', Malla>;
+	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas', Malla> & { cajones: Malla[] };
 	private vistos: Visto[] = [];
 	private chispas = new Chispas();
 	private cola = new Quads(1400); private suelo = new Quads(600);
@@ -77,7 +80,7 @@ export class Juego {
 		this.lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.listo = -2; });
 		this.pintor = new Pintor(gl); this.listo = 0.2; await aire();
 		this.mango = this.pintor.malla(mango()); const h = (f: Parameters<Pintor['malla']>[0]) => this.pintor.malla(f);
-		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()) };
+		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
 		this.ponerCalidad(); await this.poner(); this.medida.jugable = Math.round(performance.now());
 		if (this.pedido) this.jugar();
 		requestAnimationFrame(this.cuadro);
@@ -113,14 +116,15 @@ export class Juego {
 	escoger(que: 'piloto' | 'modelo' | 'pintura', n: number) { const total = que === 'pintura' ? PINTURAS.length : 6; this.ajustes[que] = (n + total) % total; if (this.linea || this.pantalla !== 'menu') return; this.guardar(); this.nueva(); }
 	/** La pintura que lleva puesta, si ya se la ganó. */
 	private get puesta() { return ganada(this.ajustes, this.ajustes.pintura) ? this.ajustes.pintura : 0; }
-	private sumar(que: Cuenta) { if (this.yo.llego && que !== 'carreras' && que !== 'ganadas') return; const antes = PINTURAS.map((_p, i) => ganada(this.ajustes, i)); this.ajustes.cuentas[que]++; PINTURAS.forEach((p, i) => { if (!antes[i] && ganada(this.ajustes, i)) this.hud.gano = p.nombre; }); }
-	private nueva(parrilla?: Inscrito[], semilla?: number, tu = -1, vueltas?: number) {
+	private sumar(que: Cuenta, fin = false) { if (this.yo.llego && !fin) return; const antes = PINTURAS.map((_p, i) => ganada(this.ajustes, i)); this.ajustes.cuentas[que]++; PINTURAS.forEach((p, i) => { if (!antes[i] && ganada(this.ajustes, i)) this.hud.gano += (this.hud.gano ? ', ' : '') + p.nombre; }); }
+	private nueva(gente0?: Inscrito[], semilla?: number, tu = -1, vueltas?: number) {
 		this.semilla = semilla ?? (this.semilla * 48271 + 11) >>> 0;
 		// Sales de último: se gana adelantando.
-		const solo = this.modo === 'reloj' && !parrilla;
-		const gente = parrilla ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || 'Tú', piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return solo ? [l[0]] : [...l.slice(1), l[0]]; })();
+		const solo = this.modo === 'reloj' && !gente0;
+		const copa = this.modo === 'copa' && !gente0 ? this.corrida : null; if (copa) this.filas = parrilla(copa);
+		const gente = gente0 ?? (copa ? this.filas.map((i) => copa.gente[i]) : null) ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || 'Tú', piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return solo ? [l[0]] : [...l.slice(1), l[0]]; })();
 		this.pinturas = gente.map((g) => g.pintura ?? 0);
-		this.carrera = new Carrera(this.pista, gente, this.semilla, this.ajustes.dificultad, vueltas, !solo);
+		this.carrera = new Carrera(this.pista, gente, this.semilla, copa?.dificultad ?? this.ajustes.dificultad, vueltas, !solo);
 		this.yo = tu >= 0 ? this.carrera.carros[tu] : (this.carrera.carros.find((c) => c.quien === 'tu') ?? this.carrera.carros[0]);
 		this.almas = []; this.fantasmas = []; this.reto = null; if (solo) this.llamar();
 		this.previos = this.todos.map(foto); this.chispas.limpiar(); this.tarde = 0; this.contados = -1; this.contada = false; this.debe = 0; this.avisoHasta = 0; this.hud.aviso = ''; this.hud.dice = ''; this.hud.gano = ''; this.espera = 0;
@@ -145,7 +149,20 @@ export class Juego {
 	jugar() {
 		this.sonido.abrir();
 		if (this.listo !== 1) { this.pedido = true; return; }
+		// En copa, primero hay que estar en la pista que toca.
+		if (this.modo === 'copa' && this.corrida) { const id = copaDe(this.corrida.copa).mapas[vaEn(this.corrida)]; if (id !== this.pista.datos.id) { this.pedido = true; this.pantalla = 'espera'; void this.irA(MAPAS.findIndex((m) => m.id === id)); return; } }
 		this.pedido = false; this.nueva(); this.empezar();
+	}
+	nuevaCopa(id: string) { const a = this.ajustes; this.semilla = (this.semilla * 48271 + 11) >>> 0; this.corrida = empezarCopa(id, { nombre: a.nombre || 'Tú', piloto: a.piloto, modelo: a.modelo, pintura: this.puesta, quien: 'tu' }, a.dificultad, this.semilla); this.guardarCopa(); this.modo = 'copa'; this.jugar(); }
+	seguirCopa() { if (!this.ajustes.copa) return; this.corrida = $state.snapshot(this.ajustes.copa) as Corrida; this.modo = 'copa'; this.jugar(); }
+	dejarCopa() { this.corrida = null; this.guardarCopa(); }
+	private guardarCopa() { this.ajustes.copa = this.corrida && !acabada(this.corrida) ? this.corrida : null; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
+	/** Los tres primeros de la copa, en sus cajones, frente a la meta. */
+	podio() {
+		const c = this.corrida; if (!c) return; const l = posiciones(c); this.modo = 'carrera'; this.nueva([...l.slice(0, 3), ...l.slice(3)].map((i) => c.gente[i])); this.pantalla = 'podio'; this.sonido.prisa = 1; this.sonido.efecto('meta');
+		const e = this.pista.ruta.en(16, m1), g = Math.atan2(e.tx, e.tz);
+		this.carrera.carros.forEach((q, i) => { const d = i < 3 ? [0, -3.6, 3.6][i] : (i - 4) * 4.4, s = i < 3 ? 0 : 7; q.x = e.x - e.tz * d + e.tx * s; q.z = e.z + e.tx * d + e.tz * s; q.y = e.y + (i < 3 ? CAJON[i] : 0); q.rumbo = g + Math.PI + (i < 3 ? 0 : (4 - i) * 0.2); q.llego = i < 3 ? 1 : 0; });
+		this.previos = this.todos.map(foto); this.vestir();
 	}
 	private empezar() {
 		if (!this.linea && this.pinturas[this.yo.id] !== this.puesta) { this.pinturas[this.yo.id] = this.puesta; this.vestir(); }
@@ -170,7 +187,7 @@ export class Juego {
 	private soloBots() { for (const c of this.carrera.carros) if (c !== this.yo) { c.quien = 'bot'; this.carrera.hacerBot(c); } this.carrera.manda = true; this.avisar('Se cayó la conexión', 'Sigues contra rivales del juego', 3); }
 	pausar() { if (this.pantalla !== 'carrera' || this.yo.llego) return; this.pantalla = 'pausa'; this.controles.activo = !!this.linea; this.controles.soltar(); this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	seguir() { if (this.pantalla !== 'pausa') return; this.pantalla = 'carrera'; this.controles.activo = true; this.sonido.abrir(); this.sonido.suena = true; }
-	salir() { this.linea?.cerrar(); this.linea = null; this.modo = 'carrera'; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
+	salir() { this.linea?.cerrar(); this.linea = null; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	guardar() { guardarAjustes($state.snapshot(this.ajustes) as Ajustes); Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos }); this.sonido.nivelar(); if (this.listo === 1) this.ponerCalidad(); }
@@ -185,7 +202,7 @@ export class Juego {
 		const dt = Math.min(0.1, Math.max(0, (ms - this.antes) / 1000)); this.antes = ms;
 		if (this.listo !== 1 || document.hidden) return;
 		this.medir(dt);
-		const quieto = this.pantalla === 'menu' || this.pantalla === 'sala' || (this.pantalla === 'pausa' && !this.linea);
+		const quieto = this.pantalla === 'menu' || this.pantalla === 'sala' || this.pantalla === 'podio' || this.pantalla === 'espera' || (this.pantalla === 'pausa' && !this.linea);
 		if (this.pantalla !== 'pausa') this.reloj += dt;
 		if (!quieto) {
 			this.debe += dt;
@@ -237,16 +254,23 @@ export class Juego {
 		if (this.grabado && (!antes || yo.llego < antes.t)) guardarFantasma(id, this.grabado);
 		this.ajustes.relojes[id] = { v: REGLAS, t: Math.min(yo.llego, antes?.t ?? Infinity), vueltas: de }; this.ajustes.visto = true;
 		this.hecho = { t: yo.llego, medalla: m1, nueva: m1 < m0, dif: antes ? yo.llego - antes.t : null, vueltas, mejor: vueltas.indexOf(corta), nuevaVuelta };
+		if (m1 === 0 && m0 > 0) this.sumar('oros', true);
 		guardarAjustes($state.snapshot(this.ajustes) as Ajustes);
 	}
 	private terminar() {
 		this.controles.activo = false; this.sonido.prisa = 1;
+		if (this.modo === 'copa' && this.corrida) {
+			// Los puntos salen de la tabla: a quien viene corriendo todavía se le calcula su llegada.
+			this.carrera.cerrar(); const c = anotar(this.corrida, this.carrera.orden.map((i) => this.filas[i])); this.corrida = c; this.contada = true; this.sumar('carreras', true); if (c.lugares[0].at(-1) === 1) this.sumar('ganadas', true);
+			if (acabada(c)) { const l = posiciones(c).indexOf(0) + 1, k = `${c.copa}-${c.dificultad}`; this.sumar('copas', true); if (l === 1) this.sumar('trofeos', true); if (l <= 3) this.ajustes.copas[k] = Math.min(l, this.ajustes.copas[k] ?? 9); }
+			this.ajustes.visto = true; this.guardarCopa(); this.pantalla = 'fin'; return;
+		}
 		if (this.modo === 'reloj') { this.cerrarReloj(); this.pantalla = 'fin'; return; }
 		this.pantalla = 'fin';
 		const yo = this.yo, k = claveMarca(this.ajustes.dificultad, this.pista.datos.id), m = this.ajustes.marcas[k];
 		this.hud.marca = '';
 		if (!this.linea) { if (!m || yo.llego < m.carrera) this.hud.marca = m ? '¡Tu mejor carrera!' : 'Primera marca guardada'; else if (yo.mejor < m.vuelta) this.hud.marca = '¡Tu mejor vuelta!'; this.ajustes.marcas[k] = { carrera: Math.min(m?.carrera ?? Infinity, yo.llego), vuelta: Math.min(m?.vuelta ?? Infinity, yo.mejor) }; this.ajustes.visto = true; }
-		if (!this.contada) { this.contada = true; this.sumar('carreras'); if (this.carrera.lugar(yo.id) === 1) this.sumar('ganadas'); guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
+		if (!this.contada) { this.contada = true; this.sumar('carreras', true); if (this.carrera.lugar(yo.id) === 1) this.sumar('ganadas', true); guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
 		this.hacerTabla();
 	}
 	hacerTabla() { const c = this.carrera; this.tabla = c.orden.map((id) => { const k = c.carros[id]; return { nombre: k.nombre, piloto: k.piloto, t: k.llego, yo: k === this.yo, bot: k.quien === 'bot' || (!!this.linea && !!this.linea.esBot(id)) }; }); }
@@ -264,7 +288,7 @@ export class Juego {
 
 	private sucesos(c: Carro) {
 		const yo = c === this.yo, ch = this.chispas, cerca = Math.hypot(c.x - this.yo.x, c.z - this.yo.z), z = (a: number) => (Math.random() - 0.5) * a, S = this.sonido;
-		for (const { que, n } of c.sucesos) if (que === 'usa') this.lanza(c, n, yo, cerca); else if (que === 'diste' || que === 'robo') { const v = this.carrera.carros[n]; if (yo && v) { S.efecto('diste'); this.decir(que === 'robo' ? `¡Tu talingo le robó a ${v.nombre}!` : `¡Le diste a ${v.nombre}!`, '', 1.6); } else if (v === this.yo) this.decir(que === 'robo' ? `¡El talingo de ${c.nombre} te robó!` : `¡Te agarró ${c.nombre}!`, '', 1.8); }
+		for (const { que, n } of c.sucesos) if (que === 'usa') this.lanza(c, n, yo, cerca); else if (que === 'diste' || que === 'robo') { const v = this.carrera.carros[n]; if (yo && v) { this.sumar('golpes'); S.efecto('diste'); this.decir(que === 'robo' ? `¡Tu talingo le robó a ${v.nombre}!` : `¡Le diste a ${v.nombre}!`, '', 1.6); } else if (v === this.yo) this.decir(que === 'robo' ? `¡El talingo de ${c.nombre} te robó!` : `¡Te agarró ${c.nombre}!`, '', 1.8); }
 		for (const { que, n } of c.sucesos) {
 			if (que === 'marea') {
 				S.efecto('marea'); const a = this.pista.ruta.en(this.pista.luna, m1);
@@ -354,7 +378,8 @@ export class Juego {
 	}
 	private camara(dt: number): Camara {
 		const k = this.cam, v = this.vistos[this.yo.id], alto = this.lienzo.height > this.lienzo.width, base = alto ? 1.22 : 0.98;
-		if (this.pantalla === 'menu' || this.pantalla === 'sala') {
+		if (this.pantalla === 'podio') { const e = this.pista.ruta.en(16, m1), g = Math.atan2(e.tx, e.tz) + Math.PI + Math.sin(this.reloj * 0.35) * 0.42, d = alto ? 17 : 9.4; return { x: e.x + Math.sin(g) * d, y: e.y + 3.4, z: e.z + Math.cos(g) * d, ax: e.x, ay: e.y + (alto ? 1.5 : 1.2), az: e.z, ladeo: 0, fov: alto ? 1.05 : 0.9 }; }
+		if (this.pantalla === 'menu' || this.pantalla === 'sala' || this.pantalla === 'espera') {
 			// El carro del menú queda libre de los botones: a la derecha si la pantalla es ancha, arriba si es alta.
 			const g = v.rumbo + 2.55 + Math.sin(this.reloj * 0.22) * 0.5, q = this.enGaraje && alto ? (this.lienzo.clientHeight < 700 ? 2.5 : 1) : 0, d = alto ? 6.6 + q * 0.9 : 5.2, x = v.x + Math.sin(g) * -d, z = v.z + Math.cos(g) * -d, rx = -(v.z - z) / d, rz = (v.x - x) / d, c = alto ? 0 : -1.75;
 			return { x, y: v.y + 1.7, z, ax: v.x + rx * c, ay: v.y + (alto ? 0.35 - q : 0.72), az: v.z + rz * c, ladeo: 0, fov: alto ? 1 : 0.82 };
@@ -373,13 +398,14 @@ export class Juego {
 		const c = this.carrera, cam = this.camara(dt), V = inversa(mirando(cam.x, cam.y, cam.z, cam.ax, cam.ay, cam.az, cam.ladeo));
 		this.cola.n = this.suelo.n = 0;
 		// Sombra redonda debajo de cada carro: dice a qué altura vuela.
-		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; const y = this.pista.alto(q.ruta, q.s, q.d) + 0.085, s = 1.25 + (v.y - y) * 0.1, fx = Math.sin(v.rumbo - v.cruce), fz = Math.cos(v.rumbo - v.cruce), a = s, b = s * 1.35; this.suelo.pon([v.x - fz * a - fx * b, y, v.z + fx * a - fz * b, v.x + fz * a - fx * b, y, v.z - fx * a - fz * b, v.x + fz * a + fx * b, y, v.z - fx * a + fz * b, v.x - fz * a + fx * b, y, v.z + fx * a + fz * b], 0.05, 0.03, 0.1, topar(0.62 - (v.y - y) * 0.12, 0.15, 0.62), 1); }
+		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v || (this.pantalla === 'podio' && q.id < 3)) continue; const y = this.pista.alto(q.ruta, q.s, q.d) + 0.085, s = 1.25 + (v.y - y) * 0.1, fx = Math.sin(v.rumbo - v.cruce), fz = Math.cos(v.rumbo - v.cruce), a = s, b = s * 1.35; this.suelo.pon([v.x - fz * a - fx * b, y, v.z + fx * a - fz * b, v.x + fz * a - fx * b, y, v.z - fx * a - fz * b, v.x + fz * a + fx * b, y, v.z - fx * a + fz * b, v.x - fz * a + fx * b, y, v.z + fx * a + fz * b], 0.05, 0.03, 0.1, topar(0.62 - (v.y - y) * 0.12, 0.15, 0.62), 1); }
 		if (this.aire.bichos) this.luciernagas(cam);
 		this.chispas.pintar(this.cola, this.suelo, [V[0], V[1], V[2]], [V[4], V[5], V[6]]);
 		const mangos: { malla: Malla; m: M4 }[] = [];
 		this.pista.mangos.forEach((q, i) => { if (this.yo.mangos[i] > 0) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 130) mangos.push({ malla: this.mango, m: giroXYZ(x, e.y + 1 + Math.sin(this.reloj * 3 + i) * 0.12, z, 0, this.reloj * 2.4 + i * 0.5, 0.2) }); });
 		const T = this.reloj, P = this.piezas, pon = (malla: Malla, x: number, y: number, z: number, rx: number, ry: number, rz: number, e = 1) => { const m = giroXYZ(x, y, z, rx, ry, rz); mangos.push({ malla, m: e === 1 ? m : escala(m, e) }); };
-		if (this.pantalla !== 'menu' && this.modo === 'carrera') this.pista.pinatas.forEach((q, i) => { const f = this.yo.pinatas[i]; if (f > 0.35) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 150) pon(P.pinata, x, e.y + 1.25 + Math.sin(T * 2 + i) * 0.05, z, 0, Math.atan2(e.tx, e.tz) + Math.sin(T * 1.6 + i * 1.7) * 0.5, Math.sin(T * 2.1 + i) * 0.07, f > 0 ? 1 - f / 0.35 : 1); });
+		if (this.pantalla !== 'menu' && this.pantalla !== 'podio' && this.modo !== 'reloj') this.pista.pinatas.forEach((q, i) => { const f = this.yo.pinatas[i]; if (f > 0.35) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 150) pon(P.pinata, x, e.y + 1.25 + Math.sin(T * 2 + i) * 0.05, z, 0, Math.atan2(e.tx, e.tz) + Math.sin(T * 1.6 + i * 1.7) * 0.5, Math.sin(T * 2.1 + i) * 0.07, f > 0 ? 1 - f / 0.35 : 1); });
+		if (this.pantalla === 'podio') { const e = this.pista.ruta.en(16, m1), g = Math.atan2(e.tx, e.tz) + Math.PI; [0, -3.6, 3.6].forEach((d, i) => pon(P.cajones[i], e.x - e.tz * d, e.y, e.z + e.tx * d, 0, g, 0)); if (dt && Math.random() < 0.5) this.chispas.pon(e.x + rnd(9), e.y + 9, e.z + rnd(9), rnd(1.5), -1, rnd(1.5), 3.4, 0.11, Object.values(TONOS)[Math.floor(Math.random() * 5)], { cae: 1.2 }); }
 		for (const q of c.objetos.cosas) {
 			const x = mezclar(q.ax, q.x, this.k), y = mezclar(q.ay, q.y, this.k), z = mezclar(q.az, q.z, this.k), g = Math.atan2(q.x - q.ax, q.z - q.az);
 			if (Math.hypot(x - cam.x, z - cam.z) > 160) continue;
@@ -417,6 +443,8 @@ export class Juego {
 		this.puntos = this.todos.filter((k) => k.quien !== 'bot' || !this.almas.includes(k) || !k.llego).map((k) => ({ x: k.x, z: k.z, c: PILOTOS[k.piloto].color, yo: k === q }));
 	}
 }
+/** Alto de los cajones del podio. */
+const CAJON = [1.7, 1.1, 0.7];
 interface Foto { x: number; y: number; z: number; rumbo: number; cruce: number }
 const PU: Punto = { x: 0, y: 0, z: 0, rumbo: 0, cruce: 0, sol: false };
 const foto = (c: Carro): Foto => ({ x: c.x, y: c.y, z: c.z, rumbo: c.rumbo, cruce: c.cruce }), rnd = (a: number) => (Math.random() - 0.5) * 2 * a;

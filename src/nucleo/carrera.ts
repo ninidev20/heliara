@@ -50,7 +50,7 @@ export class Carrera {
 		this.orden = this.carros.map((c) => c.id);
 	}
 	/** Un carro sin dueño lo toma un bot: rivales de relleno, quien se desconectó y quien ya llegó. */
-	hacerBot(c: Carro) { this.bots.set(c.id, new Bot(this.semilla ^ (c.id * 7919 + 13), this.dificultad, c.id)); }
+	hacerBot(c: Carro) { this.bots.set(c.id, new Bot(this.semilla ^ (c.id * 7919 + 13), this.dificultad, c.id, undefined, c.quien === 'bot' ? c.piloto : 0)); }
 	vuelta(c: Carro) { return topar(Math.floor(c.prog / this.pista.largo) + 1, 1, this.vueltas); }
 	lugar(id: number) { return this.orden.indexOf(id) + 1; }
 
