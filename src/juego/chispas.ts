@@ -20,7 +20,7 @@ export class Chispas {
 		if (a) { if (Math.hypot(a[0] - n[0], a[2] - n[2]) < 0.35) return; const p = new Float32Array([a[0], a[1], a[2], a[3], a[4], a[5], n[3], n[4], n[5], n[0], n[1], n[2]]); this.huellas[this.h++ % 420] = { p, t: 0 }; }
 		this.ultima.set(id, n);
 	}
-	limpiar() { this.l = []; this.huellas = []; this.ultima.clear(); }
+	limpiar() { this.l = []; this.huellas = []; this.h = 0; this.ultima.clear(); }
 	avanzar(dt: number) {
 		for (const p of this.l) { p.t += dt; p.vy -= p.cae * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.cae > 6 && p.vx) { p.vx *= 1 - dt; p.vz *= 1 - dt; } }
 		this.l = this.l.filter((p) => p.t < p.dura);

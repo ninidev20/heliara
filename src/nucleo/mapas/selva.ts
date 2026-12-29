@@ -42,6 +42,7 @@ export const SELVA: DatosMapa = {
 	],
 	pinatas: [0.15, 0.335, 0.555, 0.86],
 	rampas: [0.695],
+	medallas: [114, 121, 129],
 	luna: 0.035,
 	crece: 1.5
 };

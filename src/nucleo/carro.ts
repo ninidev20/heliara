@@ -148,7 +148,7 @@ export function manejar(p: Pista, c: Carro, m: Mando, dt: number, abierto: boole
 	// Bordes: se resbala a lo largo, nunca se queda pegado.
 	const [a, b] = limites(p, c, abierto);
 	if (c.d < a || c.d > b) {
-		const l = c.d < a ? a : b, e = p.rutaDe(c.ruta).en(c.s, M), n = Math.sign(c.d);
+		const borde = c.d < a ? a : b, pasa = Math.abs(c.d - borde), l = pasa > 0.55 ? c.d - Math.sign(c.d) * 0.32 : borde, /* Entre dos caminos se vuelve de a poco, sin saltos. */ e = p.rutaDe(c.ruta).en(c.s, M), n = Math.sign(c.d);
 		c.x = e.x - e.tz * l; c.z = e.z + e.tx * l;
 		const r = corto(Math.atan2(e.tx, e.tz) - c.rumbo), va = Math.sin(r) * n; // Positivo si va contra el borde.
 		c.d = l;

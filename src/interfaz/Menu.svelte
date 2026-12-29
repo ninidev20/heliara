@@ -7,8 +7,9 @@
 	import Garaje from './Garaje.svelte';
 	import Objetos from './Objetos.svelte';
 	import Opciones from './Opciones.svelte';
+	import Reloj from './Reloj.svelte';
 	let { j }: { j: Juego } = $props();
-	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), codigo = $state('');
+	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), contra = $state(false), codigo = $state('');
 	const niveles: [Nivel, string][] = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']];
 	const marca = $derived(j.ajustes.marcas[claveMarca(j.ajustes.dificultad, j.pista.datos.id)]);
 	const por: Record<string, string> = { apagado: 'Las carreras en línea ya están hechas, pero el servidor sigue apagado. Por ahora corres contra rivales del juego.', red: 'No se pudo entrar. Revisa tu conexión y prueba otra vez.', 'no-hay': 'Esa sala ya no existe. Pídele a tu amigo otro enlace.', llena: 'Esa sala está llena o ya está corriendo.', version: 'Hay una versión nueva. Recarga la página.', quieto: 'Saliste de la sala por estar quieto.' };
@@ -24,11 +25,12 @@
 	<section>
 		<div class="arranca">
 		{#if j.listo < 0}<p class="nota">{j.listo === -1 ? 'Este navegador no deja dibujar en 3D (WebGL). Prueba con Firefox o Chrome al día.' : 'Se perdió la tarjeta de video. Recarga la página.'}</p>
-		{:else}<button class="pieza sol correr" onclick={() => j.jugar()}>{j.listo === 1 ? 'Correr' : 'Armando la pista…'}</button>{/if}
+		{:else}<button class="pieza sol correr" onclick={() => j.correr()}>{j.listo === 1 ? 'Correr' : 'Armando la pista…'}</button>{/if}
 		<div class="pista"><button aria-label="Pista anterior" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{j.pista.datos.nombre}</b><span>{j.pista.datos.lugar}</span></p><button aria-label="Pista siguiente" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
 		</div>
 		<div class="nivel" role="radiogroup" aria-label="Rivales">{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{t}</button>{/each}</div>
 		<div class="fila">
+			<button class="pieza rojo" onclick={() => (contra = true)}>Contrarreloj</button>
 			<button class="pieza rojo" onclick={() => (garaje = true)}>Garaje</button>
 			<button class="pieza mar" onclick={() => j.conectar('azar')}>Con gente</button>
 			<button class="pieza mar" onclick={() => j.conectar('nueva')}>Con amigos</button>
@@ -42,6 +44,7 @@
 </main>
 {/if}
 {#if objetos}<div class="velo"><Objetos {j} cerrar={() => (objetos = false)} /></div>{/if}
+{#if contra}<div class="velo"><Reloj {j} cerrar={() => (contra = false)} /></div>{/if}
 {#if ajustes}<div class="velo"><Opciones {j} cerrar={() => (ajustes = false)} /></div>{/if}
 
 <style>
@@ -62,5 +65,5 @@
 	@media (max-height: 460px) { .lema, .pie, .pista span { display: none; } .pista button { height: 40px; } main { gap: 16px; } main > section { max-width: 620px; } .arranca { display: flex; align-items: center; gap: 16px; } .pista { width: 290px; } .fila { gap: 11px; } .fila .pieza { min-height: 42px; padding: 3px 13px 6px; } section { gap: 11px; } .correr { min-height: 58px; font-size: 36px; } h1 { font-size: 80px; } }
 	/* De pie: el nombre arriba, los botones abajo y el carro en medio. */
 	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 44px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .sol { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section, .arranca { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
-	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie, .pista span { display: none; } .pista button { height: 42px; } .correr { min-height: 54px; font-size: 34px; } section, .arranca { gap: 11px; } .fila { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; } .fila .pieza { grid-column: span 2; min-height: 42px; padding: 2px 2px 5px; font-size: 19px; } .fila .pieza:nth-child(n+4) { grid-column: span 3; } }
+	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie, .pista span { display: none; } .pista button { height: 42px; } .correr { min-height: 54px; font-size: 34px; } section, .arranca { gap: 11px; } .fila { gap: 10px; width: 100%; } .fila .pieza { flex: 1 1 auto; min-height: 42px; padding: 2px 6px 5px; font-size: 19px; } }
 </style>

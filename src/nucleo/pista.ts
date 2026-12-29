@@ -25,6 +25,8 @@ export interface DatosMapa {
 	pinatas: number[];
 	/** Rampas: en qué parte de la vuelta terminan. */
 	rampas: number[];
+	/** Contrarreloj: segundos para el oro, la plata y el bronce. */
+	medallas: [number, number, number];
 	/** El arco de la luna: pasar por él con la luna llena cambia la pista. */
 	luna: number;
 	/** Qué tan rápido crece la luna aquí: más donde su arco está al principio de la vuelta. */

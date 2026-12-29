@@ -3,6 +3,7 @@
 	import { NOMBRE } from '../config';
 	import { Juego } from '../juego/juego.svelte';
 	import Fin from './Fin.svelte';
+	import FinReloj from './FinReloj.svelte';
 	import Hud from './Hud.svelte';
 	import Menu from './Menu.svelte';
 	import Pausa from './Pausa.svelte';
@@ -22,7 +23,7 @@
 {#if j}
 	{#if j.pantalla === 'menu'}<Menu {j} />
 	{:else if j.pantalla === 'sala'}<Sala {j} />
-	{:else if j.pantalla === 'fin'}<Fin {j} />
+	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else}<Fin {j} />{/if}
 	{:else}
 		<Hud {j} />
 		{#if j.aparato === 'tactil' && j.pantalla === 'carrera'}<Tactil {j} />{/if}

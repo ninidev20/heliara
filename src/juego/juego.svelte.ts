@@ -1,7 +1,8 @@
 // El director: une la carrera, el dibujo, los controles y el sonido. La interfaz solo lee `hud` y llama funciones.
 import { corto, hacia, mezclar, topar } from '../nucleo/azar';
-import { DT, MANEJO, poner, QUIETO, type Carro, type Mando } from '../nucleo/carro';
+import { carroNuevo, DT, MANEJO, poner, QUIETO, type Carro, type Mando } from '../nucleo/carro';
 import { Carrera, completar, type Inscrito } from '../nucleo/carrera';
+import { fantasmaDe, Grabadora, medallaDe, MEDALLAS, REGLAS, type Fantasma, type Punto } from '../nucleo/fantasma';
 import { MAPAS, pistaDe } from '../nucleo/mapas';
 import { PILOTOS, PINTURAS, type Cuenta } from '../nucleo/pilotos';
 import type { Pista, Muestra } from '../nucleo/pista';
@@ -11,7 +12,7 @@ import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
 import { Linea, porCable } from '../red/linea';
-import { claveMarca, ganada, guardarAjustes, leerAjustes, type Ajustes } from './ajustes';
+import { claveMarca, cuanto, ganada, guardarAjustes, guardarFantasma, leerAjustes, leerFantasma, tiemposDe, type Ajustes } from './ajustes';
 import { Chispas, NIVEL, TONOS } from './chispas';
 import { Controles, type Aparato } from './controles';
 import { Sonido } from './sonido';
@@ -30,6 +31,12 @@ export class Juego {
 	hud = $state({ lugar: 1, total: 6, vuelta: 1, vueltas: 3, t: 0, tanque: 0, vel: 0, cuenta: 0, quemando: false, nivel: 0, alReves: false, aviso: '', aviso2: '', avisoN: 0, abierto: false, atajo: false, marca: '', consejo: 0, bolsa: [] as number[], rueda: 0, frutas: 0, bus: 0, mojado: false, sombrero: 0, luna: 0, gano: '', dice: '', diceQue: '', diceN: 0 });
 	puntos = $state.raw<{ x: number; z: number; c: string; yo: boolean }[]>([]);
 	tabla = $state.raw<{ nombre: string; piloto: number; t: number; yo: boolean; bot: boolean }[]>([]);
+	/** Contrarreloj: solo contra fantasmas. */
+	modo = $state<'carrera' | 'reloj'>('carrera');
+	/** Contra qué corre en contrarreloj: la próxima medalla, si le falta alguna. */
+	reto = $state.raw<{ n: number; nombre: string; t: number } | null>(null);
+	/** Cómo salió la última contrarreloj. */
+	hecho = $state.raw<{ t: number; medalla: number; nueva: boolean; dif: number | null; vueltas: number[]; mejor: number; nuevaVuelta: boolean } | null>(null);
 	timon = $state.raw<{ x: number; y: number; dx: number } | null>(null);
 	/** Para saber cuánto tarda en un aparato que no tenemos a mano. */
 	medida = $state({ menu: 0, jugable: 0, cuadros: 0, calidad: '' });
@@ -97,7 +104,7 @@ export class Juego {
 	/** Una malla por cada pareja de piloto y carro que corre. */
 	private hechos = new Map<string, Malla>();
 	private vestir() {
-		this.vistos = this.carrera.carros.map((c) => { const k = `${c.piloto},${c.modelo},${this.pinturas[c.id] ?? 0}`; let m = this.hechos.get(k); if (!m) this.hechos.set(k, (m = this.pintor.malla(carroCompleto(c.piloto, c.modelo, PINTURAS[this.pinturas[c.id] ?? 0]?.color ?? null)))); return { x: c.x, y: c.y, z: c.z, rumbo: c.rumbo, cruce: 0, rueda: 0, cabeza: 0, ladea: 0, alza: 0, sol: 0, malla: m, bus: 0, figura: { malla: m, huesos: new Float32Array(16 * HUESOS), sol: 0 } }; });
+		this.vistos = this.todos.map((c) => { const k = `${c.piloto},${c.modelo},${this.pinturas[c.id] ?? 0}`; let m = this.hechos.get(k); if (!m) this.hechos.set(k, (m = this.pintor.malla(carroCompleto(c.piloto, c.modelo, PINTURAS[this.pinturas[c.id] ?? 0]?.color ?? null)))); return { x: c.x, y: c.y, z: c.z, rumbo: c.rumbo, cruce: 0, rueda: 0, cabeza: 0, ladea: 0, alza: 0, sol: 0, malla: m, bus: 0, figura: { malla: m, huesos: new Float32Array(16 * HUESOS), sol: 0 } }; });
 	}
 
 	// ── Lo que llaman los botones ────────────────────────────────────────────────────────────────
@@ -110,14 +117,31 @@ export class Juego {
 	private nueva(parrilla?: Inscrito[], semilla?: number, tu = -1, vueltas?: number) {
 		this.semilla = semilla ?? (this.semilla * 48271 + 11) >>> 0;
 		// Sales de último: se gana adelantando.
-		const gente = parrilla ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || 'Tú', piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return [...l.slice(1), l[0]]; })();
+		const solo = this.modo === 'reloj' && !parrilla;
+		const gente = parrilla ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || 'Tú', piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return solo ? [l[0]] : [...l.slice(1), l[0]]; })();
 		this.pinturas = gente.map((g) => g.pintura ?? 0);
-		this.carrera = new Carrera(this.pista, gente, this.semilla, this.ajustes.dificultad, vueltas);
+		this.carrera = new Carrera(this.pista, gente, this.semilla, this.ajustes.dificultad, vueltas, !solo);
 		this.yo = tu >= 0 ? this.carrera.carros[tu] : (this.carrera.carros.find((c) => c.quien === 'tu') ?? this.carrera.carros[0]);
-		this.previos = this.carrera.carros.map(foto); this.chispas.limpiar(); this.tarde = 0; this.contados = -1; this.contada = false; this.debe = 0; this.avisoHasta = 0; this.hud.aviso = ''; this.hud.dice = ''; this.hud.gano = ''; this.espera = 0;
+		this.almas = []; this.fantasmas = []; this.reto = null; if (solo) this.llamar();
+		this.previos = this.todos.map(foto); this.chispas.limpiar(); this.tarde = 0; this.contados = -1; this.contada = false; this.debe = 0; this.avisoHasta = 0; this.hud.aviso = ''; this.hud.dice = ''; this.hud.gano = ''; this.espera = 0;
 		if (this.pintor && this.listo === 1) this.vestir();
 	}
 	private previos: Foto[] = [];
+	private graba = new Grabadora(); private fantasmas: Fantasma[] = [];
+	/** Los fantasmas se mueven y se dibujan como carros, pero no chocan ni cuentan. */
+	private almas: Carro[] = [];
+	private get todos() { return this.almas.length ? [...this.carrera.carros, ...this.almas] : this.carrera.carros; }
+	get tiempos() { return tiemposDe(this.ajustes, this.pista.datos.id); }
+	/** Trae a la salida tu fantasma y el de la próxima medalla. */
+	private llamar() {
+		const mio = this.tiempos ? leerFantasma(this.pista.datos.id) : null, n = medallaDe(this.pista, this.tiempos?.t) - 1;
+		this.graba = new Grabadora(); this.grabado = null; this.sobra = 0; this.parcial = ''; this.fantasmas = mio ? [mio] : []; if (n >= 0) { this.fantasmas.push(fantasmaDe(this.pista, n)); this.reto = { n, nombre: MEDALLAS[n].nombre, t: this.pista.datos.medallas[n] }; }
+		this.almas = this.fantasmas.map((f, i) => carroNuevo(1 + i, f === mio ? 'Tú' : MEDALLAS[n].nombre, f.piloto, f.modelo, 'bot', 0)); this.fantasmas.forEach((f, i) => { this.pinturas[1 + i] = f.pintura; }); this.penar(0);
+	}
+	/** Pone cada fantasma donde iba en ese tic. */
+	private penar(n: number) { this.fantasmas.forEach((f, i) => { const c = this.almas[i], sigue = f.en(n, PU), dx = PU.x - c.x, dz = PU.z - c.z; c.vel = n ? Math.min(60, Math.hypot(dx, dz) / DT) : 0; c.x = PU.x; c.y = PU.y; c.z = PU.z; c.rumbo = PU.rumbo; c.cruce = PU.cruce; c.quemando = PU.sol && sigue; c.llego = sigue ? 0 : f.t; }); }
+	correr() { this.modo = 'carrera'; this.jugar(); }
+	contrarreloj() { this.modo = 'reloj'; this.jugar(); }
 	jugar() {
 		this.sonido.abrir();
 		if (this.listo !== 1) { this.pedido = true; return; }
@@ -133,7 +157,7 @@ export class Juego {
 	/** Entra a una carrera con otra gente: 'azar', 'nueva' o 'sala/CÓDIGO'. */
 	conectar(a: string) {
 		if (!this.servidor) { this.porque = 'apagado'; return; }
-		this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.pantalla = 'sala';
+		this.modo = 'carrera'; this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.pantalla = 'sala';
 		const l: Linea = new Linea(porCable(new URL(this.servidor + a, location.href).href.replace(/^http/, 'ws')), { nombre: this.ajustes.nombre, piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.puesta, mapa: this.pista.datos.id }, {
 			sala: () => { this.sala = { mapa: pistaDe(l.mapa).datos.nombre, codigo: l.codigo, privada: l.privada, jefe: l.jefe === l.tu, en: l.en, corriendo: l.corriendo, gente: l.gente.map((g) => ({ nombre: g.nombre, yo: g.id === l.tu })) }; },
 			larga: (p, semilla, tu, t, vueltas, mapa) => { void (async () => { if (tu < 0) return; if (mapa !== this.pista.datos.id) { this.pista = pistaDe(mapa); this.nueva(p, semilla, tu, vueltas); await this.poner(); if (this.linea !== l) return; } this.nueva(p, semilla, tu, vueltas); this.carrera.t = t; this.empezar(); })(); },
@@ -146,7 +170,7 @@ export class Juego {
 	private soloBots() { for (const c of this.carrera.carros) if (c !== this.yo) { c.quien = 'bot'; this.carrera.hacerBot(c); } this.carrera.manda = true; this.avisar('Se cayó la conexión', 'Sigues contra rivales del juego', 3); }
 	pausar() { if (this.pantalla !== 'carrera' || this.yo.llego) return; this.pantalla = 'pausa'; this.controles.activo = !!this.linea; this.controles.soltar(); this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	seguir() { if (this.pantalla !== 'pausa') return; this.pantalla = 'carrera'; this.controles.activo = true; this.sonido.abrir(); this.sonido.suena = true; }
-	salir() { this.linea?.cerrar(); this.linea = null; this.nueva(); this.pantalla = 'menu'; this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
+	salir() { this.linea?.cerrar(); this.linea = null; this.modo = 'carrera'; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	guardar() { guardarAjustes($state.snapshot(this.ajustes) as Ajustes); Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos }); this.sonido.nivelar(); if (this.listo === 1) this.ponerCalidad(); }
@@ -180,24 +204,45 @@ export class Juego {
 	}
 	private tic() {
 		const c = this.carrera, yo = this.yo, l = this.linea;
-		this.previos = c.carros.map(foto);
+		this.previos = this.todos.map(foto);
 		const m = this.pantalla === 'carrera' ? this.controles.leer() : QUIETO, mandos = new Map<number, Mando>([[yo.id, m]]);
 		this.controles.usado();
 		l?.antes(c, DT);
 		const abierto = c.abierto, ultima = c.ultima;
 		c.avanzar(DT, mandos);
 		l?.despues(c, yo);
+		if (this.modo === 'reloj' && c.t >= 0) { if (!yo.llego || yo.sucesos.some((q) => q.que === 'meta')) this.anotar(yo); this.penar(this.graba.tics - 1 + this.sobra); if (yo.llego) this.sobra++; }
 		for (const k of c.carros) this.sucesos(k);
 		if (!ultima && c.ultima) this.avisar('¡Última vuelta!', this.pista.datos.voz.ultima, 3.6);
 		else if (abierto && !c.abierto) this.decir(this.pista.datos.voz.cierra, 'El atajo se cerró.', 2);
 		const n = Math.ceil(-c.t);
 		if (c.t < 0 && n !== this.contados && n <= 3) { this.contados = n; this.sonido.efecto('cuenta'); } else if (c.t >= 0 && this.contados !== 0) { this.contados = 0; this.desdeCuenta = this.reloj; this.sonido.efecto('ya'); }
 		if (yo.llego && this.pantalla !== 'fin') { this.espera += DT; if (this.espera > 2.6) this.terminar(); }
-		if (this.pantalla === 'fin' && c.fin) this.hacerTabla();
+		if (this.pantalla === 'fin' && c.fin && this.modo === 'carrera') this.hacerTabla();
 	}
 	private contada = false;
+	/** Tics corridos después de llegar: los fantasmas que venían atrás siguen. */
+	private sobra = 0;
+	private anotar(yo: Carro) {
+		this.graba.tic(yo); const v = yo.sucesos.some((q) => q.que === 'vuelta'), g = this.graba.parciales; if (!v && !yo.llego) return;
+		g.push(yo.llego || yo.desde); if (yo.llego) { this.grabado = this.graba.cerrar(yo, this.pinturas[yo.id]); return; }
+		const con = this.fantasmas[0]?.parciales[g.length - 1], d = con ? yo.desde - con : 0, de = this.reto && this.fantasmas.length === 1 ? `el fantasma de ${this.reto.nombre.toLowerCase()}` : 'tu fantasma';
+		this.parcial = con ? `${d < 0 ? 'Vas adelante de' : 'Vas detrás de'} ${de} por ${cuanto(Math.abs(d))} s` : '';
+	}
+	private parcial = ''; private grabado: Fantasma | null = null;
+	/** Cierra una contrarreloj: tiempo, medalla, mejor vuelta del carro y, si te ganaste, fantasma nuevo. */
+	private cerrarReloj() {
+		const yo = this.yo, id = this.pista.datos.id, antes = this.tiempos, g = this.graba, vueltas = g.parciales.map((t, i) => t - (g.parciales[i - 1] ?? 0)), corta = Math.min(...vueltas), m0 = medallaDe(this.pista, antes?.t), m1 = medallaDe(this.pista, yo.llego), de = [...(antes?.vueltas ?? [0, 0, 0, 0, 0, 0])], nuevaVuelta = !!antes && (!de[yo.modelo] || corta < de[yo.modelo]);
+		if (!de[yo.modelo] || corta < de[yo.modelo]) de[yo.modelo] = corta;
+		if (this.grabado && (!antes || yo.llego < antes.t)) guardarFantasma(id, this.grabado);
+		this.ajustes.relojes[id] = { v: REGLAS, t: Math.min(yo.llego, antes?.t ?? Infinity), vueltas: de }; this.ajustes.visto = true;
+		this.hecho = { t: yo.llego, medalla: m1, nueva: m1 < m0, dif: antes ? yo.llego - antes.t : null, vueltas, mejor: vueltas.indexOf(corta), nuevaVuelta };
+		guardarAjustes($state.snapshot(this.ajustes) as Ajustes);
+	}
 	private terminar() {
-		this.pantalla = 'fin'; this.controles.activo = false; this.sonido.prisa = 1;
+		this.controles.activo = false; this.sonido.prisa = 1;
+		if (this.modo === 'reloj') { this.cerrarReloj(); this.pantalla = 'fin'; return; }
+		this.pantalla = 'fin';
 		const yo = this.yo, k = claveMarca(this.ajustes.dificultad, this.pista.datos.id), m = this.ajustes.marcas[k];
 		this.hud.marca = '';
 		if (!this.linea) { if (!m || yo.llego < m.carrera) this.hud.marca = m ? '¡Tu mejor carrera!' : 'Primera marca guardada'; else if (yo.mejor < m.vuelta) this.hud.marca = '¡Tu mejor vuelta!'; this.ajustes.marcas[k] = { carrera: Math.min(m?.carrera ?? Infinity, yo.llego), vuelta: Math.min(m?.vuelta ?? Infinity, yo.mejor) }; this.ajustes.visto = true; }
@@ -242,10 +287,10 @@ export class Juego {
 			else if (que === 'cangrejo') { if (yo) this.decir('¡Un cangrejo en el volante!', '', 1.6); for (let i = 0; i < 12; i++) ch.pon(c.x + z(1), c.y + 1.3, c.z + z(1), z(5), 1 + Math.random() * 3, z(5), 0.5, 0.09, TONOS.naranja, { cae: 10 }); }
 			else if (que === 'robado' && n === O.propio) { if (yo) this.decir('¡Las hormigas se llevaron tus mangos!', '', 1.8); for (let i = 0; i < 16; i++) ch.pon(c.x + z(2), c.y + 0.5, c.z + z(2), z(3), 1 + Math.random() * 2, z(3), 0.8, 0.1, i % 2 ? TONOS.sol : TONOS.verde, { cae: 5 }); }
 			else if (que === 'tapa') { if (yo) this.decir('¡El sombrero te cubrió!', '', 1.4); for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.28; ch.pon(c.x, c.y + 1.7, c.z, Math.cos(a) * 6, 2, Math.sin(a) * 6, 0.5, 0.1, i % 2 ? TONOS.blanco : TONOS.polvo, { cae: 8 }); } }
-			else if (que === 'vuelta' && yo) { if (!this.carrera.ultima) this.avisar(`Vuelta ${n}`, ''); this.sonido.prisa = n >= this.carrera.vueltas ? 1.16 : 1; }
+			else if (que === 'vuelta' && yo) { if (!this.carrera.ultima) this.avisar(`Vuelta ${n}`, this.modo === 'reloj' ? this.parcial : ''); else if (this.modo === 'reloj') this.avisar('¡Última vuelta!', this.parcial, 3.6); this.sonido.prisa = n >= this.carrera.vueltas ? 1.16 : 1; }
 			else if (que === 'atajo' && yo) this.avisar(this.pista.datos.voz.atajo, '', 1.6);
 			else if (que === 'pirueta' && yo) this.avisar('¡Pirueta!', '', 1);
-			else if (que === 'meta') { for (let i = 0; i < (yo ? 120 : 24); i++) ch.pon(c.x + z(9), c.y + 3 + Math.random() * 5, c.z + z(9), z(4), Math.random() * 2, z(4), 2.4, 0.1, Object.values(TONOS)[i % 5], { cae: 2.4 }); if (yo) this.avisar(this.carrera.lugar(c.id) === 1 ? '¡Ganaste!' : `¡Llegaste ${this.carrera.lugar(c.id)}.º!`, '', 3); }
+			else if (que === 'meta') { for (let i = 0; i < (yo ? 120 : 24); i++) ch.pon(c.x + z(9), c.y + 3 + Math.random() * 5, c.z + z(9), z(4), Math.random() * 2, z(4), 2.4, 0.1, Object.values(TONOS)[i % 5], { cae: 2.4 }); if (yo) this.avisar(this.modo === 'reloj' ? '¡Meta!' : this.carrera.lugar(c.id) === 1 ? '¡Ganaste!' : `¡Llegaste ${this.carrera.lugar(c.id)}.º!`, '', 3); }
 		}
 	}
 
@@ -261,13 +306,13 @@ export class Juego {
 	/** Pone cada carro entre los dos últimos tics y le mueve los huesos. */
 	private mover(k: number, dt: number) {
 		const c = this.carrera, ch = this.chispas; this.k = k;
-		c.carros.forEach((q, i) => {
-			const a = this.previos[i] ?? foto(q), v = this.vistos[i]; if (!v) return;
+		this.todos.forEach((q, i) => {
+			const a = this.previos[i] ?? foto(q), v = this.vistos[i], alma = i >= c.carros.length; if (!v) return;
 			const salto = Math.abs(q.x - a.x) + Math.abs(q.z - a.z) > 6, u = salto ? 1 : k;
 			v.x = mezclar(a.x, q.x, u); v.y = mezclar(a.y, q.y, u); v.z = mezclar(a.z, q.z, u); v.rumbo = a.rumbo + corto(q.rumbo - a.rumbo) * u; v.cruce = mezclar(a.cruce, q.cruce, u);
 			const fx = Math.sin(v.rumbo), fz = Math.cos(v.rumbo), vel = q.vel, corre = c.t > 0;
 			v.rueda += (vel * dt) / 0.33; v.cabeza = hacia(v.cabeza, -q.timon * 0.5 - q.derrape * 0.25, 8, dt); v.ladea = hacia(v.ladea, q.derrape * 0.1 + q.timon * 0.05, 7, dt); v.sol = hacia(v.sol, q.quemando ? 1 : q.empuje > 0 ? 0.7 : 0, 9, dt);
-			const y1 = this.pista.alto(q.ruta, q.s + 1.4, q.d), y0 = this.pista.alto(q.ruta, Math.max(0, q.s - 1.4), q.d), sube = Math.abs(y1 - y0) < 1.6 ? Math.atan2(y1 - y0, 2.8) : 0;
+			const y1 = this.pista.alto(q.ruta, q.s + 1.4, q.d), y0 = this.pista.alto(q.ruta, Math.max(0, q.s - 1.4), q.d), sube = alma ? (vel > 5 ? topar(Math.atan2((q.y - a.y) / DT, vel), -0.35, 0.35) : 0) : Math.abs(y1 - y0) < 1.6 ? Math.atan2(y1 - y0, 2.8) : 0;
 			v.alza = hacia(v.alza, q.aire > 0.1 ? topar(q.vy * 0.035, -0.35, 0.3) : sube, q.aire > 0.1 ? 5 : 14, dt);
 			const vibra = corre || i === 0 ? Math.sin(this.reloj * 43 + i * 2) * 0.008 * (1 + Math.min(1, vel / 20)) : Math.sin(this.reloj * 34 + i) * 0.012;
 			v.bus = hacia(v.bus, q.bus > 0 ? 1 : 0, 12, dt); v.figura.malla = q.bus > 0 ? this.piezas?.bus ?? v.malla : v.malla;
@@ -280,6 +325,7 @@ export class Juego {
 			hueso(H.cuerpo, 0.05 + vel * 0.003, 0, -v.ladea * 1.6 - q.timon * 0.1, fest); hueso(H.cabeza, -v.alza * 0.5 + 0.02, v.cabeza, -v.ladea * 1.2 - q.timon * 0.1, fest + Math.sin(this.reloj * 12 + i) * 0.006); hueso(H.brazos, 0, 0, q.timon * 0.5, fest);
 			hueso(H.cuelga, 0.1 + Math.min(1, vel / 26) * 0.5 + Math.sin(this.reloj * 17 + i) * 0.1, Math.sin(this.reloj * 13 + i) * 0.14 + q.timon * 0.3, 0, fest);
 			v.figura.sol = v.sol;
+			if (alma) { const l = Math.hypot(v.x - this.vistos[this.yo.id].x, v.z - this.vistos[this.yo.id].z); v.figura.alma = q.llego ? 1 : 0.3 + 0.58 * topar(1 - (l - 2) / 5, 0, 1); return; }
 			if (!dt || !corre) return;
 			// Aguacero encima, concolón pegado a las llantas y polvo de bus.
 			if (q.mojado > 0) for (let r = 0; r < 3; r++) if (Math.random() < 50 * dt) ch.pon(v.x + rnd(1.3) + fx * vel * 0.12, v.y + 3.5, v.z + rnd(1.3) + fz * vel * 0.12, fx * vel, -13, fz * vel, 0.26, 0.026, TONOS.agua, { largo: 0.7, a: 0.85 });
@@ -326,13 +372,13 @@ export class Juego {
 		const c = this.carrera, cam = this.camara(dt), V = inversa(mirando(cam.x, cam.y, cam.z, cam.ax, cam.ay, cam.az, cam.ladeo));
 		this.cola.n = this.suelo.n = 0;
 		// Sombra redonda debajo de cada carro: dice a qué altura vuela.
-		for (const v of this.vistos) { const q = c.carros[this.vistos.indexOf(v)], y = this.pista.alto(q.ruta, q.s, q.d) + 0.085, s = 1.25 + (v.y - y) * 0.1, fx = Math.sin(v.rumbo - v.cruce), fz = Math.cos(v.rumbo - v.cruce), a = s, b = s * 1.35; this.suelo.pon([v.x - fz * a - fx * b, y, v.z + fx * a - fz * b, v.x + fz * a - fx * b, y, v.z - fx * a - fz * b, v.x + fz * a + fx * b, y, v.z - fx * a + fz * b, v.x - fz * a + fx * b, y, v.z + fx * a + fz * b], 0.05, 0.03, 0.1, topar(0.62 - (v.y - y) * 0.12, 0.15, 0.62), 1); }
+		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; const y = this.pista.alto(q.ruta, q.s, q.d) + 0.085, s = 1.25 + (v.y - y) * 0.1, fx = Math.sin(v.rumbo - v.cruce), fz = Math.cos(v.rumbo - v.cruce), a = s, b = s * 1.35; this.suelo.pon([v.x - fz * a - fx * b, y, v.z + fx * a - fz * b, v.x + fz * a - fx * b, y, v.z - fx * a - fz * b, v.x + fz * a + fx * b, y, v.z - fx * a + fz * b, v.x - fz * a + fx * b, y, v.z + fx * a + fz * b], 0.05, 0.03, 0.1, topar(0.62 - (v.y - y) * 0.12, 0.15, 0.62), 1); }
 		if (this.aire.bichos) this.luciernagas(cam);
 		this.chispas.pintar(this.cola, this.suelo, [V[0], V[1], V[2]], [V[4], V[5], V[6]]);
 		const mangos: { malla: Malla; m: M4 }[] = [];
 		this.pista.mangos.forEach((q, i) => { if (this.yo.mangos[i] > 0) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 130) mangos.push({ malla: this.mango, m: giroXYZ(x, e.y + 1 + Math.sin(this.reloj * 3 + i) * 0.12, z, 0, this.reloj * 2.4 + i * 0.5, 0.2) }); });
 		const T = this.reloj, P = this.piezas, pon = (malla: Malla, x: number, y: number, z: number, rx: number, ry: number, rz: number, e = 1) => { const m = giroXYZ(x, y, z, rx, ry, rz); mangos.push({ malla, m: e === 1 ? m : escala(m, e) }); };
-		if (this.pantalla !== 'menu') this.pista.pinatas.forEach((q, i) => { const f = this.yo.pinatas[i]; if (f > 0.35) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 150) pon(P.pinata, x, e.y + 1.25 + Math.sin(T * 2 + i) * 0.05, z, 0, Math.atan2(e.tx, e.tz) + Math.sin(T * 1.6 + i * 1.7) * 0.5, Math.sin(T * 2.1 + i) * 0.07, f > 0 ? 1 - f / 0.35 : 1); });
+		if (this.pantalla !== 'menu' && this.modo === 'carrera') this.pista.pinatas.forEach((q, i) => { const f = this.yo.pinatas[i]; if (f > 0.35) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 150) pon(P.pinata, x, e.y + 1.25 + Math.sin(T * 2 + i) * 0.05, z, 0, Math.atan2(e.tx, e.tz) + Math.sin(T * 1.6 + i * 1.7) * 0.5, Math.sin(T * 2.1 + i) * 0.07, f > 0 ? 1 - f / 0.35 : 1); });
 		for (const q of c.objetos.cosas) {
 			const x = mezclar(q.ax, q.x, this.k), y = mezclar(q.ay, q.y, this.k), z = mezclar(q.az, q.z, this.k), g = Math.atan2(q.x - q.ax, q.z - q.az);
 			if (Math.hypot(x - cam.x, z - cam.z) > 160) continue;
@@ -340,8 +386,8 @@ export class Juego {
 			else if (q.que === 'concolon') pon(P.concolon, x, y, z, 0, q.id * 1.3, 0);
 			else pon(Math.floor(T * 9) % 2 ? P.arriba : P.abajo, x, y, z, 0, g, 0, 1.35);
 		}
-		for (const v of this.vistos) { const q = c.carros[this.vistos.indexOf(v)]; if (q.sombrero && !(q.bus > 0)) for (let i = 0; i < q.sombrero; i++) pon(P.sombrero, v.x, v.y + 2.02 + i * 0.34 + Math.sin(T * 4) * 0.05, v.z, 0.08, T * 2.6 + i, 0, q.sombra < 2 && Math.sin(T * 24) > 0 ? 0.001 : 1.25); if (q.cangrejo > 0) pon(P.cangrejo, v.x + Math.sin(v.rumbo - v.cruce) * 0.42, v.y + 1.02 + Math.abs(Math.sin(T * 9)) * 0.08, v.z + Math.cos(v.rumbo - v.cruce) * 0.42, 0, v.rumbo - v.cruce + Math.PI + Math.sin(T * 13) * 0.3, 0, 1.15); if (q.mojado > 0) pon(P.nube, v.x, v.y + 4.1, v.z, 0, T * 0.4, 0, 1.1); }
-		this.pintor.pintar({ camara: cam, t: this.reloj, figuras: this.vistos.map((v) => v.figura), mangos, agua: mezclar(this.pista.datos.agua[0], this.pista.datos.agua[1], c.cambio), cambio: c.cambio, aire: this.aire, tarde: this.tarde, suelo: this.suelo, chispas: this.cola });
+		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; if (q.sombrero && !(q.bus > 0)) for (let i = 0; i < q.sombrero; i++) pon(P.sombrero, v.x, v.y + 2.02 + i * 0.34 + Math.sin(T * 4) * 0.05, v.z, 0.08, T * 2.6 + i, 0, q.sombra < 2 && Math.sin(T * 24) > 0 ? 0.001 : 1.25); if (q.cangrejo > 0) pon(P.cangrejo, v.x + Math.sin(v.rumbo - v.cruce) * 0.42, v.y + 1.02 + Math.abs(Math.sin(T * 9)) * 0.08, v.z + Math.cos(v.rumbo - v.cruce) * 0.42, 0, v.rumbo - v.cruce + Math.PI + Math.sin(T * 13) * 0.3, 0, 1.15); if (q.mojado > 0) pon(P.nube, v.x, v.y + 4.1, v.z, 0, T * 0.4, 0, 1.1); }
+		this.pintor.pintar({ camara: cam, t: this.reloj, figuras: this.vistos.filter((v) => (v.figura.alma ?? 0) < 1).map((v) => v.figura), mangos, agua: mezclar(this.pista.datos.agua[0], this.pista.datos.agua[1], c.cambio), cambio: c.cambio, aire: this.aire, tarde: this.tarde, suelo: this.suelo, chispas: this.cola });
 	}
 	/** De día casi no se ven. Con la niebla marcan la orilla y, sobre todo, el sendero. */
 	private luciernagas(cam: Camara) {
@@ -366,8 +412,9 @@ export class Juego {
 		if (h.aviso && this.reloj > this.avisoHasta) h.aviso = '';
 		this.aconsejar();
 		const e = this.pista.rutaDe(q.ruta).en(q.s, m1), mal = Math.sin(q.rumbo) * e.tx + Math.cos(q.rumbo) * e.tz < -0.35 && q.vel > 4; this.reves = mal ? this.reves + 1 : 0; h.alReves = this.reves > 14;
-		this.puntos = c.carros.map((k) => ({ x: k.x, z: k.z, c: PILOTOS[k.piloto].color, yo: k === q }));
+		this.puntos = this.todos.filter((k) => k.quien !== 'bot' || !this.almas.includes(k) || !k.llego).map((k) => ({ x: k.x, z: k.z, c: PILOTOS[k.piloto].color, yo: k === q }));
 	}
 }
 interface Foto { x: number; y: number; z: number; rumbo: number; cruce: number }
+const PU: Punto = { x: 0, y: 0, z: 0, rumbo: 0, cruce: 0, sol: false };
 const foto = (c: Carro): Foto => ({ x: c.x, y: c.y, z: c.z, rumbo: c.rumbo, cruce: c.cruce }), rnd = (a: number) => (Math.random() - 0.5) * 2 * a;
