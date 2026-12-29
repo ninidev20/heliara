@@ -19,6 +19,7 @@ jobs:
       - run: bun run check
       - run: bun run build
       - run: bun test pruebas
+      - run: bun run objeto
   # El juego compilado, en los tres motores que usa la gente. Las fotos quedan pegadas a la revisión.
   navegadores:
     runs-on: ubuntu-latest
