@@ -32,4 +32,5 @@ try {
 		await p.evaluate(() => (window as any).heliara.controles.usa('tactil')); await p.getByRole('button', { name: 'Learn in a minute' }).click(); await p.waitForFunction(() => (window as any).heliara.carrera.t > 1.2, null, { timeout: 90_000 }); await foto(p, `${n}-school`); await p.evaluate(() => { const j = (window as any).heliara; j.ajustes.zurdo = true; j.ajustes.dedos = 1.2; j.clase.paso = 5; j.guardar(); }); await p.waitForTimeout(400); await foto(p, `${n}-lefty`); await p.context().close();
 	}
 } catch (e) { errores.push(String(e)); await pagina?.screenshot({ path: `${sal}/${cual}-fallo.png` }).catch(() => {}); }
-R.errores = [...new Set(errores)]; writeFileSync(`${sal}/${cual}.json`, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R, null, 1)); await b.close(); s.close(); process.exit(errores.length ? 1 : 0);
+R.errores = [...new Set(errores)]; writeFileSync(`${sal}/${cual}.json`, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R, null, 1));
+const una = (q: string) => q.replace(/%/g, '%25').replace(/\r?\n/g, '%0A'); console.log(`::notice title=${cual}::${una(JSON.stringify({ ...R, errores: errores.length }))}`); for (let i = 0; i < Math.min(errores.length, 160); i += 20) console.log(`::error title=${cual}::${una([...new Set(errores)].slice(i, i + 20).join('\n'))}`); await b.close(); s.close(); process.exit(errores.length ? 1 : 0);
