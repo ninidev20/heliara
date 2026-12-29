@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { NOMBRE } from '../config';
 	import { Juego } from '../juego/juego.svelte';
+	import Completo from './Completo.svelte';
 	import Fin from './Fin.svelte';
 	import FinCopa from './FinCopa.svelte';
 	import FinReloj from './FinReloj.svelte';
@@ -37,5 +38,7 @@
 		{#if j.pantalla === 'pausa'}<Pausa {j} />{/if}
 	{/if}
 {/if}
+
+{#if j?.muestra}<Completo cerrar={() => (j!.muestra = false)} />{/if}
 
 <style>.arma { font-size: 34px; }</style>

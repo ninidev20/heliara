@@ -7,7 +7,7 @@
 	const s = $derived(j.sala), mio = $derived(s?.gente.find((g) => g.yo)?.voto ?? -1);
 </script>
 
-{#if s && !s.corriendo}<div class="voto"><p>{T('Voten la pista')}</p>
+{#if s && !s.corriendo && s.opciones.length > 1}<div class="voto"><p>{T('Voten la pista')}</p>
 	<ul>{#each s.opciones as id, i (id)}<li><button class={{ si: mio === i }} aria-pressed={mio === i} onclick={() => j.linea?.votar(i)}><span>{T(pistaDe(id).datos.nombre)}</span><i>{#each s.gente.filter((g) => g.voto === i) as g (g.id)}<u class={{ yo: g.yo }}></u>{/each}</i></button></li>{/each}</ul></div>{/if}
 
 <style>

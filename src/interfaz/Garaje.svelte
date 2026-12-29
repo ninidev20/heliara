@@ -2,22 +2,24 @@
 	import { T } from '../juego/idioma.svelte';
 	import { onMount } from 'svelte';
 	import type { Juego } from '../juego/juego.svelte';
+	import { acceso } from '../juego/acceso.svelte';
 	import { ganada } from '../juego/ajustes';
+	import Candado from './Candado.svelte';
 	import { CARROS, PILOTOS, PINTURAS } from '../nucleo/pilotos';
 	let { j, cerrar }: { j: Juego; cerrar: () => void } = $props();
-	const a = $derived(j.ajustes), carro = $derived(CARROS[a.modelo]), piloto = $derived(PILOTOS[a.piloto]), pinta = $derived(PINTURAS[a.pintura]), mia = $derived(ganada(a, a.pintura));
+	const a = $derived(j.ajustes), carro = $derived(CARROS[a.modelo]), piloto = $derived(PILOTOS[a.piloto]), pinta = $derived(PINTURAS[a.pintura]), mia = $derived(ganada(a, a.pintura)), suyo = $derived(acceso.piloto(a.piloto)), carroSuyo = $derived(acceso.modelo(a.modelo));
 	onMount(() => { j.enGaraje = true; return () => { j.enGaraje = false; }; });
 	/** De 1 a 5 cuadritos: se comparan entre carros, no contra un número. */
 	const nivel = (v: number, de: number, hasta: number) => Math.round(1 + 4 * Math.min(1, Math.max(0, (v - de) / (hasta - de))));
 	const barras = $derived([['Velocidad', nivel(carro.m.tope, 0.989, 1.0105)], ['Arranque', nivel(carro.m.acelera, 0.72, 1.35)], ['Giro', nivel(carro.m.gira, 0.92, 1.08)], ['Peso', nivel(carro.m.peso, 0.65, 1.7)]] as [string, number][]);
-	function listo() { if (!mia) j.escoger('pintura', 0); cerrar(); }
+	function listo() { if (!mia) j.escoger('pintura', 0); if (!suyo) j.escoger('piloto', 0); if (!carroSuyo) j.escoger('modelo', 0); cerrar(); }
 </script>
 
 <div class="garaje">
 	<div class="caja" role="dialog" aria-label={T('Garaje')}>
-		<div class="gira"><button aria-label={T('Piloto anterior')} onclick={() => j.escoger('piloto', a.piloto - 1)}>‹</button><p><b>{piloto.nombre}</b><span>{T(piloto.que)}</span></p><button aria-label={T('Piloto siguiente')} onclick={() => j.escoger('piloto', a.piloto + 1)}>›</button></div>
-		<div class="gira"><button aria-label={T('Carro anterior')} onclick={() => j.escoger('modelo', a.modelo - 1)}>‹</button><p><b>{carro.nombre}</b></p><button aria-label={T('Carro siguiente')} onclick={() => j.escoger('modelo', a.modelo + 1)}>›</button></div>
-		<p class="mana">{T(carro.mana)}</p>
+		<div class="gira"><button aria-label={T('Piloto anterior')} onclick={() => j.escoger('piloto', a.piloto - 1)}>‹</button><p><b>{#if !suyo}<Candado /> {/if}{piloto.nombre}</b><span>{T(piloto.que)}</span></p><button aria-label={T('Piloto siguiente')} onclick={() => j.escoger('piloto', a.piloto + 1)}>›</button></div>
+		<div class="gira"><button aria-label={T('Carro anterior')} onclick={() => j.escoger('modelo', a.modelo - 1)}>‹</button><p><b>{#if !carroSuyo}<Candado /> {/if}{carro.nombre}</b></p><button aria-label={T('Carro siguiente')} onclick={() => j.escoger('modelo', a.modelo + 1)}>›</button></div>
+		<p class="mana">{suyo && carroSuyo ? T(carro.mana) : T('Con candado: viene en el juego completo. Puedes mirarlo.')}</p>
 		<dl>{#each barras as [n, v] (n)}<div><dt>{T(n)}</dt><dd aria-label={T('{0} de 5', v)}>{#each { length: 5 } as _, i (i)}<i class={{ si: i < v }}></i>{/each}</dd></div>{/each}</dl>
 		<div class="tarros" role="radiogroup" aria-label={T('Pintura')}>{#each PINTURAS as p, i (p.id)}<button role="radio" aria-checked={a.pintura === i} aria-label={T(p.nombre)} class={{ si: a.pintura === i, cerrada: !ganada(a, i), fabrica: p.color === null }} style:--c={p.color === null ? '' : `#${p.color.toString(16).padStart(6, '0')}`} onclick={() => j.escoger('pintura', i)}></button>{/each}</div>
 		<p class="pinta"><b>{T(pinta.nombre)}</b>{#if !mia && pinta.pide} · {T(pinta.como)} ({T('{0} de {1}', a.cuentas[pinta.pide[0]], pinta.pide[1])}){/if}</p>

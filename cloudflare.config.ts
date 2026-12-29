@@ -1,19 +1,28 @@
-// Heliara vivirá en ninidev20.dev/heliara, con el mismo esquema que Pumzaka, Noctara, Aevora y Myria.
-// NADA DE ESTO ESTÁ PUBLICADO. Encender las carreras en línea espera el visto bueno de NiniDev20.
+// Heliara vive en ninidev20.dev/heliara, con el mismo esquema que los otros juegos: un Worker por juego, con Workers Builds.
+// NADA DE ESTO ESTÁ PUBLICADO. Publicar y encender las salas esperan el visto bueno de NiniDev20.
 //
-// Para encenderlas: poner la dirección del servidor en el meta `heliara:linea` de index.html
-// (wss://ninidev20.dev/heliara/linea) y desplegar con Workers Builds. Con el meta vacío el juego no se conecta a nada.
+//   bun run nube            la demo, con las salas apagadas
+//   bun run nube:linea      la demo, con las salas encendidas
+//   bun run nube:completa   todo el juego, con salas
+//
+// Los tres arman la versión y ensayan el despliegue sin subir nada. Para publicar se quita `--dry-run`;
+// en Workers Builds va ese mismo comando: `bun cf deploy --mode nube-linea`.
 import { bindings, defineConfig, exports } from 'cf/config';
+import * as entrypoint from './servidor/obrero.ts' with { type: 'cf-worker' };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
 	worker: {
 		name: 'heliara',
 		compatibilityDate: '2026-12-01',
-		entrypoint: 'servidor/obrero.ts',
+		entrypoint,
+		// La página sale de la compilación de Vite. Las salas pasan siempre por el Worker.
+		assets: { basePath: '/heliara', runWorkerFirst: ['/heliara/linea/*'] },
 		env: {
 			SALAS: bindings.durableObject({ worker: 'heliara', exportName: 'SalaHeliara' }),
 			VESTIBULO: bindings.durableObject({ worker: 'heliara', exportName: 'VestibuloHeliara' }),
-			ORIGENES: bindings.text('https://ninidev20.dev')
+			ORIGENES: bindings.text('https://ninidev20.dev'),
+			// Pistas en las que se corre con gente. Vacío: todas.
+			PISTAS: bindings.text(mode === 'nube-completa' ? '' : 'costa')
 		},
 		exports: {
 			SalaHeliara: exports.durableObject({ storage: 'sqlite' }),
@@ -24,4 +33,4 @@ export default defineConfig({
 			{ type: 'fetch', pattern: 'ninidev20.dev/heliara/*', zone: 'ninidev20.dev' }
 		]
 	}
-});
+}));

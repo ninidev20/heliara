@@ -29,8 +29,8 @@ export class Sala {
 	private n = 0; private debe = 0; private reparte = 0; private avisado = -1; private puestos: Puesto[] = []; private z: Azar;
 	/** Se llama cuando cambia si cabe más gente, para que el vestíbulo lo sepa. */
 	cambia: () => void = () => {};
-	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS) { this.z = new Azar(semilla); this.mapa = MAPAS[0].id; this.sortear(); }
-	private sortear() { this.opciones = this.privada ? MAPAS.map((m) => m.id) : this.z.mezcla(MAPAS.map((m) => m.id).filter((m) => m !== this.mapa || !this.n)).slice(0, 3); for (const p of this.gente.values()) p.voto = -1; }
+	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS, /** Pistas que se pueden correr aquí. */ private pistas: readonly string[] = MAPAS.map((m) => m.id)) { this.z = new Azar(semilla); this.mapa = pistas[0]; this.sortear(); }
+	private sortear() { this.opciones = this.privada || this.pistas.length < 4 ? [...this.pistas] : this.z.mezcla(this.pistas.filter((m) => m !== this.mapa || !this.n)).slice(0, 3); for (const p of this.gente.values()) p.voto = -1; }
 	/** La que lleva más votos. En un empate, al azar entre las empatadas; sin votos, la de quien abrió la sala o cualquiera de las tres. */
 	private ganadora() { const v = this.opciones.map((_m, i) => [...this.gente.values()].filter((p) => p.voto === i && p.cayo < 0).length), m = Math.max(...v); if (!m) return this.privada ? this.mapa : this.opciones[this.z.entero(this.opciones.length)]; const l = this.opciones.filter((_q, i) => v[i] === m); return l[this.z.entero(l.length)]; }
 	private get presentes() { return [...this.gente.values()].filter((p) => p.cayo < 0); }
@@ -57,7 +57,7 @@ export class Sala {
 			const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 6 ? (v as number) : 0);
 			let nombre = apodo(m.nombre) || `Piloto ${p.id}`; while ([...this.gente.values()].some((q) => q.nombre === nombre)) nombre = `${nombre.slice(0, 11)} ${p.id}`;
 			Object.assign(p, { nombre, piloto: n(m.piloto), modelo: n(m.modelo), pintura: n(m.pintura) });
-			if (this.privada && !this.gente.size && MAPAS.some((q) => q.id === m.mapa)) this.mapa = m.mapa as string;
+			if (this.privada && !this.gente.size && this.pistas.includes(m.mapa as string)) this.mapa = m.mapa as string;
 			this.gente.set(p.id, p); this.usada = true;
 			if (!this.privada) this.en = this.gente.size === 1 ? ESPERA_SOLO : this.gente.size >= CUPO ? Math.min(this.en ?? 4, 4) : Math.min(this.en ?? ESPERA_JUNTOS, ESPERA_JUNTOS);
 			this.contar(); this.cambia();

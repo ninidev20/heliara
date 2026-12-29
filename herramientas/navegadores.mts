@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as pw from 'playwright';
 const cual = (process.argv[2] ?? 'chromium') as 'chromium' | 'firefox' | 'webkit', sal = process.argv[3] ?? 'fotos'; mkdirSync(sal, { recursive: true });
-let linea = '', cae = false; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`)); }).listen(4173);
+let linea = '', cae = false, demo = ''; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`).replace('name="heliara:demo" content=""', `name="heliara:demo" content="${demo}"`)); }).listen(4173);
 const b = await pw[cual].launch(cual === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : cual === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {});
 const errores: string[] = [], R: Record<string, unknown> = { navegador: cual, version: b.version() }; let pagina!: pw.Page;
 const revisa = (si: boolean, que: string) => { if (!si) errores.push(que); };
@@ -32,6 +32,8 @@ try {
 		for (const [boton, q] of [['Modes', 'modes'], ['Settings', 'settings'], ['Garage', 'garage']]) { await p.getByRole('button', { name: boton, exact: true }).click(); await p.waitForTimeout(200); await foto(p, `${n}-${q}`); if (q === 'modes') { await p.locator('.modo').nth(3).click(); await foto(p, `${n}-challenges`); await p.getByRole('button', { name: 'Back' }).click(); await p.locator('.modo').nth(0).click(); await foto(p, `${n}-cups`); await p.getByRole('button', { name: 'Back' }).click(); } await p.keyboard.press('Escape'); await p.waitForTimeout(100); }
 		await p.evaluate(() => (window as any).heliara.controles.usa('tactil')); await p.getByRole('button', { name: 'Learn in a minute' }).click(); await p.waitForFunction(() => (window as any).heliara.carrera.t > 1.2, null, { timeout: 90_000 }); await foto(p, `${n}-school`); await p.evaluate(() => { const j = (window as any).heliara; j.ajustes.zurdo = true; j.ajustes.dedos = 1.2; j.clase.paso = 5; j.guardar(); }); await p.waitForTimeout(400); await foto(p, `${n}-lefty`); await p.context().close();
 	}
+	// La demo: se mira todo, se corre lo que trae.
+	demo = 'si'; for (const [w, h, n] of [[1280, 720, 'demo'], [320, 568, 'demo-chico']] as const) { p = await abrir(w, h, 'es-PA', w < 500); await p.getByRole('button', { name: 'Pista siguiente' }).click(); await p.waitForFunction(() => (window as any).heliara.listo === 1, null, { timeout: 30_000 }); await foto(p, n); await p.getByRole('button', { name: 'Correr', exact: true }).click(); revisa(await p.getByText('Muy pronto.').isVisible(), 'la demo dejó correr otra pista'); await foto(p, `${n}-completo`); await p.keyboard.press('Escape'); await p.context().close(); } demo = '';
 	// Dos personas en la misma sala, con el servidor de verdad corriendo aquí mismo: enlace, voto, gesto, corte de señal y llegada.
 	const srv = spawn('bun', ['servidor/local.ts'], { env: { ...process.env, PUERTO: '8788', VUELTAS: '1' }, stdio: 'inherit' }); linea = 'http://localhost:8788/heliara/linea/'; await new Promise((r) => setTimeout(r, 1500));
 	try {

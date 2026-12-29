@@ -5,6 +5,8 @@
 	import { claveMarca, reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { CARROS, PILOTOS } from '../nucleo/pilotos';
+	import { acceso } from '../juego/acceso.svelte';
+	import Candado from './Candado.svelte';
 	import Copas from './Copas.svelte';
 	import Garaje from './Garaje.svelte';
 	import Modos from './Modos.svelte';
@@ -33,7 +35,7 @@
 		{#if j.listo < 0}<p class="nota">{j.listo === -1 ? T('Este navegador no deja dibujar en 3D (WebGL). Prueba con Firefox o Chrome al día.') : T('Se perdió la tarjeta de video. Recarga la página.')}</p>
 		{:else}<div class="quien" role="radiogroup" aria-label={T('Con quién corres')}>{#each quienes as [q, t] (q)}<button role="radio" aria-checked={j.quien === q} class={{ si: j.quien === q }} onclick={() => { j.quien = q; j.porque = ''; }}>{T(t)}</button>{/each}</div>
 			<button class="pieza sol correr" disabled={fuera} onclick={() => (j.quien === 'solo' ? j.correr() : j.conectar(j.quien === 'amigos' ? 'nueva' : 'azar'))}>{j.quien === 'amigos' ? T('Hacer una sala') : j.quien === 'gente' ? T('Buscar carrera') : j.listo === 1 ? T('Correr') : T('Armando la pista…')}</button>{/if}
-		{#if j.quien !== 'gente'}<div class="pista"><button aria-label={T('Pista anterior')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{T(j.pista.datos.nombre)}</b><span>{T(j.pista.datos.lugar)}</span></p><button aria-label={T('Pista siguiente')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>{/if}
+		{#if j.quien !== 'gente'}<div class="pista"><button aria-label={T('Pista anterior')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{#if !acceso.mapa(j.pista.datos.id)}<Candado /> {/if}{T(j.pista.datos.nombre)}</b><span>{T(j.pista.datos.lugar)}</span></p><button aria-label={T('Pista siguiente')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>{/if}
 		</div>
 		{#if j.quien === 'solo'}<div class="nivel" role="radiogroup" aria-label={T('Rivales')}>{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{T(t)}</button>{/each}</div>
 		{:else if fuera}<p class="nota">{T(por.apagado)}</p>
@@ -44,6 +46,7 @@
 			<button class="pieza rojo" onclick={() => (modo = 'modos')}>{T('Modos')}</button>
 			<button class="pieza rojo" onclick={() => (garaje = true)}>{T('Garaje')}</button>
 			<button class="pieza" onclick={() => (objetos = true)}>{T('Objetos')}</button>
+			{#if !acceso.completo}<button class="pieza mar" onclick={() => (j.muestra = true)}>{T('El juego completo')}</button>{/if}
 			<button class="pieza" onclick={() => (ajustes = true)}>{T('Ajustes')}</button>
 		</div>
 		{#if por[j.porque]}<p class="nota" role="status">{T(por[j.porque])}</p>

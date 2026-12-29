@@ -7,7 +7,7 @@ import { CODIGO } from '../src/red/cable';
 import { Sala, type Persona } from './sala';
 import { codigoNuevo, Vestibulo } from './vestibulo';
 
-interface Env { SALAS: DurableObjectNamespace<SalaHeliara>; VESTIBULO: DurableObjectNamespace<VestibuloHeliara>; ORIGENES?: string }
+interface Env { SALAS: DurableObjectNamespace<SalaHeliara>; VESTIBULO: DurableObjectNamespace<VestibuloHeliara>; ORIGENES?: string; PISTAS?: string }
 export class VestibuloHeliara extends DurableObject<Env> {
 	private v = new Vestibulo();
 	buscar() { return this.v.buscar(); }
@@ -20,7 +20,7 @@ export class SalaHeliara extends DurableObject<Env> {
 		const [nav, aqui] = Object.values(new WebSocketPair()); aqui.accept();
 		// A la sala de un amigo solo se entra si existe.
 		if (!this.sala && tipo === 'amigo') { aqui.send(JSON.stringify({ que: 'no', por: 'no-hay' })); aqui.close(1000); return new Response(null, { status: 101, webSocket: nav }); }
-		if (!this.sala) { this.sala = new Sala(codigo, tipo !== 'azar', Date.now() ^ Math.floor(Math.random() * 1e9)); this.sala.cambia = () => this.contar(); }
+		if (!this.sala) { this.sala = new Sala(codigo, tipo !== 'azar', Date.now() ^ Math.floor(Math.random() * 1e9), undefined, this.env.PISTAS ? this.env.PISTAS.split(',') : undefined); this.sala.cambia = () => this.contar(); }
 		const s = this.sala, p: Persona = s.entrar((d) => { try { aqui.send(d); } catch { /* ya se fue */ } }, () => { try { aqui.close(1000); } catch { /* ya cerró */ } });
 		aqui.addEventListener('message', (e) => { if (typeof e.data === 'string' || e.data instanceof ArrayBuffer) s.llega(p, e.data); });
 		const fuera = () => s.cortar(p); aqui.addEventListener('close', fuera); aqui.addEventListener('error', fuera);

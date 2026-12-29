@@ -1,6 +1,6 @@
 {
 	"name": "heliara",
-	"version": "0.12.0",
+	"version": "0.12.1",
 	"private": true,
 	"description": "Carreras arcade en 3D de NiniDev20 que cargan al instante en el navegador.",
 	"license": "AGPL-3.0-or-later",
@@ -13,14 +13,19 @@
 		"test": "bun test pruebas",
 		"mesa": "xvfb-run -a -s \"-ac -screen 0 1280x1024x24\" node --import tsx",
 		"objeto": "node --import tsx pruebas/objeto.mts",
+		"nube": "cf deploy --mode nube --dry-run",
+		"nube:linea": "cf deploy --mode nube-linea --dry-run",
+		"nube:completa": "cf deploy --mode nube-completa --dry-run",
 		"servidor": "bun servidor/local.ts"
 	},
 	"trustedDependencies": [],
 	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.2.3",
 		"@cloudflare/workers-types": "^5.20261223.1",
 		"@fontsource/jersey-15": "^6.0.0",
 		"@sveltejs/vite-plugin-svelte": "6",
 		"@types/bun": "^1.5.0",
+		"cf": "1.4.0",
 		"gl": "^8.1.6",
 		"happy-dom": "^21.0.4",
 		"miniflare": "^5.20261217.1",
