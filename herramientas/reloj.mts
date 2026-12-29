@@ -6,7 +6,7 @@ import { abrir } from './mesa';
 const W = Number(process.argv[2] ?? 640), H = Number(process.argv[3] ?? 360), tac = process.argv[4] === 'tactil', sal = process.argv[5] ?? '/tmp/r', mapa = process.argv[6] ?? 'costa';
 let ultimo: (() => void) | undefined;
 const m = await abrir(W, H, tac), foto = async (q: string) => { m.pintar(true); await m.pasar(1 / 60, ultimo); m.pintar(false); await m.foto(`${sal}-${q}.jpg`); writeFileSync(`${sal}-${q}.html`, m.html()); };
-await m.pasar(0.3); m.boton('Contrarreloj'); await m.pasar(0.1); while (m.j.pista.datos.id !== mapa || m.j.listo !== 1) { if (m.j.listo === 1) m.boton('Pista siguiente'); await new Promise((r) => setTimeout(r, 20)); } await m.pasar(0.2); await foto('antes');
+await m.pasar(0.3); m.boton('Modos'); await m.pasar(0.05); m.win.document.querySelectorAll('.modo')[1].click(); await m.pasar(0.1); while (m.j.pista.datos.id !== mapa || m.j.listo !== 1) { if (m.j.listo === 1) m.boton('Pista siguiente'); await new Promise((r) => setTimeout(r, 20)); } await m.pasar(0.2); await foto('antes');
 let peor = 0;
 for (const [v, ritmo] of [[1, 0.93], [2, Number(process.env.RITMO ?? 1)]] as const) {
 	const b = new Bot(5 + v, 'picante', 0, ritmo), guardado: number[][] = m.win.__pasos ?? [], pasos: number[][] = [], c = m.j.controles;
@@ -18,5 +18,5 @@ for (const [v, ritmo] of [[1, 0.93], [2, Number(process.env.RITMO ?? 1)]] as con
 	for (let i = 0; i < 240 && m.j.pantalla !== 'fin'; i++) await m.pasar(0.5, pilotea); await m.pasar(0.5); await foto(`${v}-fin`); m.win.__pasos = pasos; c.leer = lee;
 	console.log(v, m.j.pantalla, m.texto().slice(0, 220), '| hecho', JSON.stringify(m.j.hecho), '| fantasmas', m.j.fantasmas.length);
 }
-m.boton('Menú'); await m.pasar(0.2); m.boton('Contrarreloj'); await m.pasar(0.2); await foto('despues'); console.log(m.texto().slice(0, 420)); console.log('lo más que se apartó tu fantasma de tu carrera', peor.toFixed(3), 'm · errores', m.errores);
+m.boton('Menú'); await m.pasar(0.2); m.boton('Modos'); await m.pasar(0.05); m.win.document.querySelectorAll('.modo')[1].click(); await m.pasar(0.2); await foto('despues'); console.log(m.texto().slice(0, 420)); console.log('lo más que se apartó tu fantasma de tu carrera', peor.toFixed(3), 'm · errores', m.errores);
 process.exit(0);

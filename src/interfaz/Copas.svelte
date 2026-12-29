@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import type { Juego } from '../juego/juego.svelte';
 	import { COPAS, copaDe, vaEn } from '../nucleo/copas';
 	import { pistaDe } from '../nucleo/mapas';
@@ -8,15 +9,15 @@
 	const niveles = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']] as const, a = $derived(j.ajustes.copa);
 </script>
 
-<div class="caja" role="dialog" aria-label="Copas">
-	<h2>Copas</h2>
-	{#if a}<div class="copa sigue"><h3>{copaDe(a.copa).nombre}</h3><p>Vas por la carrera {vaEn(a) + 1} de {copaDe(a.copa).mapas.length}, con {a.puntos[0]} puntos.</p><div class="botones"><button class="pieza sol" onclick={() => j.seguirCopa()}>Seguir</button><button class="pieza" onclick={() => j.dejarCopa()}>Dejarla</button></div></div>{/if}
-	{#each COPAS as c (c.id)}<div class="copa"><h3>{c.nombre}</h3><p>{c.mapas.map((m) => pistaDe(m).datos.nombre).join(', ')}</p>
-		<ul>{#each niveles as [n, t] (n)}<li><Medalla n={(j.ajustes.copas[`${c.id}-${n}`] ?? 4) - 1} lado={34} /><span>{t}</span></li>{/each}</ul>
-		{#if !a}<button class="pieza sol" onclick={() => j.nuevaCopa(c.id)}>Correr en {niveles.find((q) => q[0] === j.ajustes.dificultad)?.[1]}</button>{/if}</div>{/each}
-	<p class="sub">Cada carrera da puntos: 10, 7, 5, 3, 2 y 1. Si te sales, la copa se guarda.</p>
-	<details><summary>Tus rivales</summary><ul class="genios">{#each PILOTOS as p, i (p.id)}{#if i !== j.ajustes.piloto}<li><i style:background={p.color}></i><b>{p.nombre}</b> {p.genio}</li>{/if}{/each}</ul></details>
-	<button class="pieza" onclick={cerrar}>Volver</button>
+<div class="caja" role="dialog" aria-label={T('Copas')}>
+	<h2>{T('Copas')}</h2>
+	{#if a}<div class="copa sigue"><h3>{T(copaDe(a.copa).nombre)}</h3><p>{T('Vas por la carrera {0} de {1}, con {2} puntos.', vaEn(a) + 1, copaDe(a.copa).mapas.length, a.puntos[0])}</p><div class="botones"><button class="pieza sol" onclick={() => j.seguirCopa()}>{T('Seguir')}</button><button class="pieza" onclick={() => j.dejarCopa()}>{T('Dejarla')}</button></div></div>{/if}
+	{#each COPAS as c (c.id)}<div class="copa"><h3>{T(c.nombre)}</h3><p>{c.mapas.map((m) => T(pistaDe(m).datos.nombre)).join(', ')}</p>
+		<ul>{#each niveles as [n, t] (n)}<li><Medalla n={(j.ajustes.copas[`${c.id}-${n}`] ?? 4) - 1} lado={34} /><span>{T(t)}</span></li>{/each}</ul>
+		{#if !a}<button class="pieza sol" onclick={() => j.nuevaCopa(c.id)}>{T('Correr en {0}', T(niveles.find((q) => q[0] === j.ajustes.dificultad)?.[1] ?? ''))}</button>{/if}</div>{/each}
+	<p class="sub">{T('Cada carrera da puntos: 10, 7, 5, 3, 2 y 1. Si te sales, la copa se guarda.')}</p>
+	<details><summary>{T('Tus rivales')}</summary><ul class="genios">{#each PILOTOS as p, i (p.id)}{#if i !== j.ajustes.piloto}<li><i style:background={p.color}></i><b>{p.nombre}</b> {T(p.genio)}</li>{/if}{/each}</ul></details>
+	<button data-volver class="pieza" onclick={cerrar}>{T('Volver')}</button>
 </div>
 
 <style>

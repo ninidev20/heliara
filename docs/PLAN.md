@@ -123,10 +123,11 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro. El oro de contrarreloj sale con los seis carros en las seis pistas.
 
 ### 0.11 · Con gente de verdad
+**Pedido de NiniDev20 (28 de diciembre de 2026):** que se pueda jugar solo, con amigos o con gente al azar, como en Pumzaka.
 **Entra:** encender las salas, con visto bueno; amigos por enlace, lobby de desconocidos, escoger pista por votación, gestos rápidos sin chat escrito, reconexión si se cae la señal.
 **Está lista cuando:** dos aparatos reales en redes distintas terminan cinco carreras seguidas viendo lo mismo, y hay un aviso claro si se acaba el cupo gratis del día.
 
-### 0.12 · Que se sienta terminada
+### ✅ 0.12 · Que se sienta terminada
 **Entra:**
 - Tutorial de un minuto que se juega, no que se lee.
 - Sonido y música revisados de oído, con mezcla por pista y volumen aparte.
@@ -136,6 +137,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - Inglés completo, escogido solo según el navegador.
 
 **Está lista cuando:** alguien que nunca la vio termina su primera carrera sin ayuda.
+**Falta, con gente y aparatos de verdad:** revisar el sonido de oído, medir un teléfono modesto, probar un control en la mano y ver a alguien nuevo terminar su primera carrera.
 
 ### 0.13 · Cuenta y compra
 **Entra:** entrar con la cuenta NiniDev20, guardar el avance en la cuenta y en el aparato, desbloquear con la compra, regalar una copia, recuperar la compra en otro aparato. El pago va por la misma tienda que Noctara.
@@ -153,9 +155,11 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
 - **Honestidad:** lo que no se ha probado en un aparato real se dice.
 
-## Medidas de hoy (0.10)
+## Medidas de hoy (0.12)
 
-- Primera carga: 139 KB con gzip, con las seis pistas adentro.
+- Primera carga: 154 KB con gzip, con las seis pistas y los dos idiomas adentro.
+- La revisión de GitHub abre el juego compilado en Chromium, Firefox y WebKit: menús, escuela, carrera y opciones, en computadora y en tres tamaños de teléfono, sin errores ni botones montados.
+- En esas máquinas, que no tienen tarjeta de video, se puede jugar entre 0,5 y 1,5 segundos después de abrir.
 - Contrarreloj: un fantasma guardado pesa 14 KB en el aparato y se aparta de tu recorrido 5 cm como mucho. El oro pide 1:28 en Costa Mangle y 1:54 en Selva de niebla; a todo dar, un piloto del juego lo logra con los seis carros por entre medio segundo y tres segundos. Falta ver cuánto le cuesta a una persona.
 - En 20 copas entre rivales, los pilotos quedan en promedio entre el lugar 2,6 y el 4,4. Quien recién aprende y no derrapa termina de segundo o tercero en Tranquilo.
 - Noche de carnaval: 1007 metros, y la plaza ahorra 87. Carrera de unos 1:42.

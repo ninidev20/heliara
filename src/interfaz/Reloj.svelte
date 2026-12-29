@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { medallaDe, MEDALLAS } from '../nucleo/fantasma';
@@ -8,16 +9,16 @@
 	const p = $derived(j.pista), mio = $derived(j.tiempos), m = $derived(medallaDe(p, mio?.t));
 </script>
 
-<div class="caja" role="dialog" aria-label="Contrarreloj">
-	<h2>Contrarreloj</h2>
-	<div class="gira"><button aria-label="Pista anterior" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><b>{p.datos.nombre}</b><button aria-label="Pista siguiente" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
-	<ul class="medallas">{#each MEDALLAS as q, i (q.nombre)}<li class={{ si: m <= i }}><Medalla n={m <= i ? i : 3} lado={46} /><span>{q.nombre}</span><time>{reloj(p.datos.medallas[i])}</time></li>{/each}</ul>
-	{#if mio}<p class="mio">Tu mejor tiempo: <b>{reloj(mio.t)}</b></p>
-		<p class="sub">Mejor vuelta con cada carro</p>
+<div class="caja" role="dialog" aria-label={T('Contrarreloj')}>
+	<h2>{T('Contrarreloj')}</h2>
+	<div class="gira"><button aria-label={T('Pista anterior')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><b>{T(p.datos.nombre)}</b><button aria-label={T('Pista siguiente')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
+	<ul class="medallas">{#each MEDALLAS as q, i (q.nombre)}<li class={{ si: m <= i }}><Medalla n={m <= i ? i : 3} lado={46} /><span>{T(q.nombre)}</span><time>{reloj(p.datos.medallas[i])}</time></li>{/each}</ul>
+	{#if mio}<p class="mio">{T('Tu mejor tiempo:')} <b>{reloj(mio.t)}</b></p>
+		<p class="sub">{T('Mejor vuelta con cada carro')}</p>
 		<ul class="carros">{#each CARROS as c, i (c.id)}<li class={{ va: i === j.ajustes.modelo }}><span>{c.nombre}</span><time>{mio.vueltas[i] ? reloj(mio.vueltas[i]) : '–'}</time></li>{/each}</ul>
-	{:else}<p class="mio">Tres vueltas sin rivales ni objetos. Corres contra el fantasma de la próxima medalla y, desde la segunda vez, también contra el tuyo.</p>{/if}
-	<div class="botones"><button class="pieza sol" disabled={j.listo !== 1} onclick={() => j.contrarreloj()}>{j.listo === 1 ? 'A correr' : 'Armando la pista…'}</button><button class="pieza" onclick={cerrar}>Volver</button></div>
-	<p class="sub">Corres con {PILOTOS[j.ajustes.piloto].nombre} en {CARROS[j.ajustes.modelo].nombre}. Se cambia en el Garaje.</p>
+	{:else}<p class="mio">{T('Tres vueltas sin rivales ni objetos. Corres contra el fantasma de la próxima medalla y, desde la segunda vez, también contra el tuyo.')}</p>{/if}
+	<div class="botones"><button class="pieza sol" disabled={j.listo !== 1} onclick={() => j.contrarreloj()}>{j.listo === 1 ? T('A correr') : T('Armando la pista…')}</button><button data-volver class="pieza" onclick={cerrar}>{T('Volver')}</button></div>
+	<p class="sub">{T('Corres con {0} en {1}. Se cambia en el Garaje.', PILOTOS[j.ajustes.piloto].nombre, CARROS[j.ajustes.modelo].nombre)}</p>
 </div>
 
 <style>
