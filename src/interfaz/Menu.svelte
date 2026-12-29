@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { T } from '../juego/idioma.svelte';
+	import { onMount } from 'svelte';
+	import { enIngles, T } from '../juego/idioma.svelte';
+	import { cuantaGente } from '../juego/latido';
 	import { LEMA, NOMBRE } from '../config';
 	import type { Nivel } from '../nucleo/bot';
 	import { claveMarca, reloj } from '../juego/ajustes';
@@ -16,6 +18,7 @@
 	import Retos from './Retos.svelte';
 	let { j }: { j: Juego } = $props();
 	let ajustes = $state(false), objetos = $state(false), garaje = $state(false), modo = $state<'' | 'modos' | 'copas' | 'reloj' | 'retos'>(''), codigo = $state('');
+	let gente = $state(''); onMount(async () => { gente = await cuantaGente(enIngles() ? 'en' : 'es'); });
 	const quienes = [['solo', 'Solo'], ['amigos', 'Con amigos'], ['gente', 'Con gente']] as const;
 	const fuera = $derived(j.quien !== 'solo' && !j.servidor);
 	const niveles: [Nivel, string][] = [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['picante', 'Picante']];
@@ -50,7 +53,7 @@
 			<button class="pieza" onclick={() => (ajustes = true)}>{T('Ajustes')}</button>
 		</div>
 		{#if por[j.porque]}<p class="nota" role="status">{T(por[j.porque])}</p>
-		{:else}<p class="borde pie">{T('{0} en {1} · 3 vueltas', PILOTOS[j.ajustes.piloto].nombre, CARROS[j.ajustes.modelo].nombre)}{#if marca}<br>{T('Tu marca: {0}, mejor vuelta {1}', reloj(marca.carrera), reloj(marca.vuelta))}{/if}</p>{/if}
+		{:else}<p class="borde pie">{T('{0} en {1} · 3 vueltas', PILOTOS[j.ajustes.piloto].nombre, CARROS[j.ajustes.modelo].nombre)}{#if marca}<br>{T('Tu marca: {0}, mejor vuelta {1}', reloj(marca.carrera), reloj(marca.vuelta))}{/if}{#if gente}<br>{gente}{/if}</p>{/if}
 	</section>
 </main>
 {/if}

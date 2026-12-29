@@ -27,6 +27,7 @@
 		<span>{T('Dibujo')}</span><div class="tres">{#each calidades as [c, t] (c)}<button class={{ si: j.ajustes.calidad === c }} onclick={() => { j.ajustes.calidad = c; j.guardar(); }}>{T(t)}</button>{/each}</div>
 		<span>{T('Idioma')}</span><div class="tres">{#each lenguas as [l, t] (l)}<button class={{ si: j.ajustes.idioma === l }} onclick={() => { j.ajustes.idioma = l; hablar(l); j.guardar(); }}>{T(t)}</button>{/each}</div>
 		<p class="dato">{T('{0} cuadros por segundo · dibujo {1} · jugable en {2} s', j.medida.cuadros, T(j.medida.calidad), (j.medida.jugable / 1000).toFixed(1))}</p>
+		<p class="dato"><a href="https://ninidev20.dev/privacidad" target="_blank">{T('Contamos cuánta gente juega, sin saber quién eres')}</a></p>
 	{:else if parte === 'controles'}
 		{#if j.aparato === 'tactil'}
 			<p>{T('Arrastra el dedo para doblar. Deja puesto Derrapar en la curva y suéltalo al salir. Turbo quema el tanque de sol, y el dibujo usa tu objeto.')}</p>
@@ -54,5 +55,5 @@
 	.cuenta { display: flex; align-items: center; gap: 14px; background: #ead9b8; padding: 8px 14px 12px; font-size: 20px; } .cuenta p { flex: 1; } .cuenta b { display: block; font-size: 25px; overflow-wrap: anywhere; } .cuenta .pieza { margin: 4px 0; padding-inline: 16px; }
 	.opcion { display: grid; gap: 7px; margin: 8px 0; } .opcion b { display: block; font-size: 25px; } .opcion p { font-size: 20px; }
 	ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: 10px; padding: 3px 0; } li span { flex: 1; } li button { min-width: 132px; min-height: 44px; padding: 2px 10px 4px; border: 4px solid var(--tinta); background: #fff; } .oye { background: var(--sol) !important; }
-	.dato { font-size: 18px; color: #6a5a86; } .pieza { justify-self: start; margin: 6px 0 0 4px; padding-inline: 30px; } .chica { min-height: 42px; }
+	.dato { font-size: 18px; color: #6a5a86; } .dato a { color: inherit; } .pieza { justify-self: start; margin: 6px 0 0 4px; padding-inline: 30px; } .chica { min-height: 42px; }
 </style>
