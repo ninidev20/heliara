@@ -6,7 +6,7 @@ body { font: 22px/1.15 var(--letra); color: var(--crema); -webkit-user-select: n
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
-button:focus-visible, input:focus-visible { outline: 4px solid var(--crema); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 4px solid var(--crema); outline-offset: 3px; }
 /* Los botones son piezas de pixel art: borde macizo, esquina cortada y canto de abajo. */
 .pieza { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 18px 8px; background: var(--crema); color: var(--tinta); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 -5px 0 #2c224033; }
 .pieza:active { transform: translateY(3px); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta), inset 0 3px 0 #2c224033; }

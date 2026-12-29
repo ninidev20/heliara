@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { T } from '../juego/idioma.svelte';
 	import type { Juego } from '../juego/juego.svelte';
+	import MasJuegos from './MasJuegos.svelte';
 	let { j }: { j: Juego } = $props();
 </script>
 
 <div class="fin"><div class="tabla">
 	<h2 class="borde">{T('¡Ya sabes correr!')}</h2>
 	<p>{T('Eso es todo lo que hace falta. Lo demás es practicar las curvas.')}</p>
-	<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.correr()}>{T('Mi primera carrera')}</button><button class="pieza" data-volver onclick={() => j.salir()}>{T('Menú')}</button></div>
+	<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.correr()}>{T('Mi primera carrera')}</button><button class="pieza" data-volver onclick={() => j.salir()}>{T('Menú')}</button><MasJuegos {j} callado /></div>
 </div></div>
 
 <style>

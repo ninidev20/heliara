@@ -4,6 +4,7 @@
 	import type { Juego } from '../juego/juego.svelte';
 	import { MEDALLAS } from '../nucleo/fantasma';
 	import Medalla from './Medalla.svelte';
+	import MasJuegos from './MasJuegos.svelte';
 	let { j }: { j: Juego } = $props();
 	const h = $derived(j.hecho), titulo = $derived(!h ? '' : T(h.nueva ? `¡Medalla de ${MEDALLAS[h.medalla].nombre.toLowerCase()}!` : h.dif !== null && h.dif < 0 ? '¡Te ganaste!' : h.dif === null ? '¡Buen comienzo!' : 'Buena carrera'));
 	const falta = $derived(h && h.medalla > 0 ? { t: h.t - j.pista.datos.medallas[h.medalla - 1], n: T(MEDALLAS[h.medalla - 1].nombre.toLowerCase()) } : null);
@@ -16,7 +17,7 @@
 		<ol>{#each h.vueltas as v, i (i)}<li class={{ yo: i === h.mejor }}><span>{T('Vuelta {0}', i + 1)}</span><time>{reloj(v)}</time></li>{/each}</ol>
 		{#if h.nuevaVuelta}<p class="nota mar">{T('Tu mejor vuelta con este carro')}</p>{/if}
 		{#if falta}<p class="nota">{T('Te faltan {0} s para la de {1}', cuanto(Math.max(0.01, falta.t)), falta.n)}</p>{/if}
-		<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Otra vez')}</button><button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button></div>
+		<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Otra vez')}</button><button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button><MasJuegos {j} callado /></div>
 	</div>
 </div>{/if}
 
