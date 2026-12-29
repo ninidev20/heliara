@@ -9,6 +9,8 @@
 	const elimina = $derived(j.modo === 'elimina');
 	const yo = $derived(j.tabla.findIndex((q) => q.yo) + 1);
 	const titulo = $derived(T(yo === 1 ? '¡Ganaste!' : yo <= 3 ? '¡Al podio!' : elimina ? 'Quedaste fuera' : 'Buena carrera'));
+	// A quien le fue mal se le ofrece bajarle a los rivales, sin que tenga que buscarlo en el menú.
+	const suave = $derived(!j.linea && yo >= 5 && j.ajustes.dificultad !== 'tranquilo' ? (j.ajustes.dificultad === 'picante' ? 'normal' : 'tranquilo') : null);
 </script>
 
 <div class="fin">
@@ -21,7 +23,7 @@
 		{#if j.linea}<div class="junto"><Voto {j} /><Gestos {j} /></div>{/if}
 		<div class="botones">
 			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Revancha')}</button>{/if}
-			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{/if}
+			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{#if suave}<button class="pieza mar" onclick={() => { j.ajustes.dificultad = suave; j.guardar(); j.jugar(); }}>{T('Con rivales más suaves')}</button>{/if}{/if}
 			<button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button>
 		</div>
 	</div>

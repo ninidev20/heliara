@@ -8,7 +8,14 @@ import { carrozaEn, DESFILE, vaivenDe, type Muestra, type Pista } from './pista'
 /** El genio de cada piloto, por su número: cuánto cambia su ritmo y qué tan pronto suelta sus objetos. */
 const GENIO = [{ pega: 1 }, { pega: 0.45, ritmo: -0.004 }, { pega: 1, ritmo: 0.004, firme: true }, { pega: 1, duerme: true }, { pega: 1, atajo: true, nivel: 3 }, { pega: 1, confia: true }] as const satisfies readonly { pega: number; ritmo?: number; firme?: boolean; duerme?: boolean; atajo?: boolean; nivel?: number; confia?: boolean }[];
 
-export const NIVELES = { tranquilo: 0.855, normal: 0.945, picante: 1 } as const;
+/** `ritmo`: a qué parte del tope corre el más rápido, y `riega`, lo que pierde cada uno de los que siguen: así siempre hay
+ *  alguien de tu tamaño con quien pelear. Quien le saca ventaja a la persona afloja un `mide`avo por metro, hasta `afloja`;
+ *  quien se le queda atrás aprieta igual, hasta `aprieta`. Los cuida `pruebas/justo.test.ts`. */
+export const NIVELES = {
+	tranquilo: { ritmo: 0.81, riega: 0.042, mide: 220, afloja: 0.26, aprieta: 0.02 },
+	normal: { ritmo: 0.905, riega: 0.042, mide: 260, afloja: 0.24, aprieta: 0.02 },
+	picante: { ritmo: 0.9915, riega: 0.0085, mide: 900, afloja: 0.055, aprieta: 0.06 }
+} as const;
 export type Nivel = keyof typeof NIVELES;
 const M: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 };
 
@@ -19,14 +26,15 @@ export class Bot {
 	private va = false; private nivel = 2;
 	/** Segundos que piensa antes de usar lo que lleva. */
 	private piensa = 1.5; private ve = new Map<number, boolean>();
-	readonly ritmo: number;
+	readonly ritmo: number; private banda: { mide: number; afloja: number; aprieta: number };
 	readonly demora: number;
 	private g: { pega: number; ritmo?: number; firme?: boolean; duerme?: boolean; atajo?: boolean; nivel?: number; confia?: boolean };
 	/** `fijo`: a qué parte del tope corre, sin tomar en cuenta la dificultad. */
-	constructor(semilla: number, dificultad: Nivel, puesto: number, fijo?: number, piloto = 0) {
+	/** `turno`: qué tan rápido le tocó ser en esta carrera; el cero es el más rápido. */
+	constructor(semilla: number, dificultad: Nivel, turno: number, fijo?: number, piloto = 0) {
 		this.z = new Azar(semilla); this.g = GENIO[piloto] ?? GENIO[0];
-		this.gusto = this.z.entre(-1.6, 1.6);
-		this.ritmo = NIVELES[dificultad] - puesto * 0.0085 + this.z.entre(-0.006, 0.006); if (fijo) this.ritmo = fijo;
+		this.gusto = this.z.entre(-1.6, 1.6); this.banda = NIVELES[dificultad];
+		this.ritmo = NIVELES[dificultad].ritmo - turno * NIVELES[dificultad].riega + this.z.entre(-0.006, 0.006); if (fijo) this.ritmo = fijo;
 		this.demora = this.z.entre(0.02, 0.4);
 		this.va = this.z.n() < 0.6 || !!fijo || !!this.g.atajo; if (this.g.firme) this.demora = 0.04;
 	}
@@ -34,7 +42,7 @@ export class Bot {
 	decidir(p: Pista, c: Carro, otros: Carro[], brecha: number, abierto: boolean, dt: number, w?: Carrera): Mando {
 		// Ayuda mutua: quien se escapa afloja un poco y quien se queda aprieta.
 		const G = this.g; let k0 = G.ritmo ?? 0; if (w && G.duerme) k0 += w.ultima ? 0.014 : c.prog < p.largo ? -0.02 : 0; if (w && G.confia) k0 += w.orden[0] === c.id ? -0.022 : 0.006;
-		c.ritmo = (this.ritmo + k0) * (1 - topar(brecha / 900, -0.06, 0.055));
+		c.ritmo = (this.ritmo + k0) * (1 - topar(brecha / this.banda.mide, -this.banda.aprieta, this.banda.afloja));
 		const L = p.largo, r = p.rutaDe(c.ruta), ve = Math.max(6, 4.5 + c.vel * 0.42);
 		if ((this.cambia -= dt) < 0) { this.cambia = this.z.entre(1.2, 3); this.meta = this.z.entre(-1.5, 1.5) * (G.firme ? 0.3 : 1); }
 		this.gusto += (this.meta - this.gusto) * dt * 0.8;
