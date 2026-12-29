@@ -6,13 +6,13 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as pw from 'playwright';
 const cual = (process.argv[2] ?? 'chromium') as 'chromium' | 'firefox' | 'webkit', sal = process.argv[3] ?? 'fotos'; mkdirSync(sal, { recursive: true });
-let linea = ''; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`)); }).listen(4173);
+let linea = '', cae = false; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`)); }).listen(4173);
 const b = await pw[cual].launch(cual === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : cual === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {});
 const errores: string[] = [], R: Record<string, unknown> = { navegador: cual, version: b.version() }; let pagina!: pw.Page;
 const revisa = (si: boolean, que: string) => { if (!si) errores.push(que); };
 async function abrir(w: number, h: number, locale: string, movil = false) {
 	const c = await b.newContext({ viewport: { width: w, height: h }, locale, hasTouch: movil, timezoneId: locale === 'es-PA' ? 'America/Panama' : 'Europe/London', ...(movil && cual !== 'firefox' ? { isMobile: true } : {}) }), p = (pagina = await c.newPage());
-	p.on('pageerror', (e) => errores.push(`${locale} ${w}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errores.push(`${locale} ${w} consola: ${m.text()}`); });
+	p.on('pageerror', (e) => errores.push(`${locale} ${w}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text()) && !(cae && /WebSocket|8788/.test(m.text()))) errores.push(`${locale} ${w} consola: ${m.text()}`); });
 	await p.goto('http://localhost:4173/#prueba'); await p.waitForFunction(() => (window as any).heliara && (window as any).heliara.listo !== 0 && ((window as any).heliara.listo === 1 || (window as any).heliara.listo < 0), null, { timeout: 60_000 }); return p;
 }
 /** Nada se sale de la pantalla ni se monta sobre otro botón. */
@@ -45,7 +45,8 @@ try {
 		await a.waitForTimeout(3000); const donde = await Promise.all([a, m].map((p) => p.evaluate(() => { const j = (window as any).heliara; return j.carrera.carros.map((c: any) => [c.nombre, Math.round(c.prog)]); }))); R.juntos = donde; donde[0].forEach(([n, x]: [string, number], i: number) => revisa(Math.abs(x - donde[1][i][1]) < 45, `${n} va en lugares distintos: ${x} y ${donde[1][i][1]}`));
 		await m.evaluate(() => (window as any).heliara.linea.e.cerrar()); await m.locator('.senal').waitFor({ timeout: 4000 }); await m.waitForFunction(() => !(window as any).heliara.sinSenal && (window as any).heliara.linea?.estado === 'corriendo', null, { timeout: 15_000 });
 		await Promise.all([a, m].map((p) => p.waitForFunction(() => (window as any).heliara.pantalla === 'fin' && !!(window as any).heliara.linea && !(window as any).heliara.sala.corriendo, null, { timeout: 150_000 }))); await a.waitForTimeout(400); await foto(a, 'fin-juntos'); await foto(m, 'pie-fin'); const t = await Promise.all([a, m].map((p) => p.evaluate(() => (window as any).heliara.tabla.map((q: any) => q.nombre)))); revisa(JSON.stringify(t[0]) === JSON.stringify(t[1]), `las tablas no son iguales: ${t}`); R.tabla = t[0];
-		srv.kill(); await a.waitForFunction(() => (window as any).heliara.pantalla === 'menu', null, { timeout: 30_000 }); revisa(await a.getByText('No se pudo entrar').isVisible(), 'no avisó que se cayó la sala');
+		cae = true; srv.kill(); await a.waitForFunction(() => (window as any).heliara.pantalla === 'menu', null, { timeout: 30_000 }); revisa(await a.getByText('No se pudo entrar').isVisible(), 'no avisó que se cayó la sala');
+		const h = await abrir(740, 360, 'es-PA', true); await h.getByRole('radio', { name: 'Con amigos' }).click(); await foto(h, 'lado-amigos');
 	} finally { srv.kill(); }
 } catch (e) { errores.push(String(e)); await pagina?.screenshot({ path: `${sal}/${cual}-fallo.png` }).catch(() => {}); }
 R.errores = [...new Set(errores)]; writeFileSync(`${sal}/${cual}.json`, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R, null, 1));

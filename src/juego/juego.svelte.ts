@@ -247,8 +247,9 @@ export class Juego {
 		this.pintar(dt);
 		this.contar();
 	};
+	private porSegundo = 60;
 	private medir(dt: number) {
-		this.medida.cuadros = Math.round(mezclar(this.medida.cuadros || 60, 1 / Math.max(dt, 0.001), 0.04));
+		this.porSegundo = mezclar(this.porSegundo, 1 / Math.max(dt, 0.001), 0.04); this.medida.cuadros = Math.round(this.porSegundo);
 		if (this.ajustes.calidad !== 'auto' || this.pantalla !== 'carrera') return;
 		// Si el aparato no alcanza, primero baja la nitidez; si aún así no llega, la luz.
 		if (dt > 1 / 42) { this.lentos += dt > 1 / 28 ? 3 : 1; this.rapidos = 0; } else { this.lentos = Math.max(0, this.lentos - 0.5); this.rapidos++; }
