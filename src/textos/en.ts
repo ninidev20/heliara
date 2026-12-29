@@ -2,6 +2,7 @@
 // Los nombres propios se quedan: Raspao, Talingo, Culeco y los demás son de aquí.
 export const EN: Record<string, string> = {
 	// Menú
+	'Contamos cuánta gente juega, sin saber quién eres': 'We count how many people play, without knowing who you are',
 	'En la última vuelta cae el sol y cambia la pista': 'On the last lap the sun sets and the track changes',
 	Tranquilo: 'Chill', Normal: 'Normal', Picante: 'Spicy', Rivales: 'Rivals', 'Con rivales más suaves': 'With easier rivals', Correr: 'Race', 'Armando la pista…': 'Building the track…', 'Armando {0}…': 'Building {0}…',
 	'Pista anterior': 'Previous track', 'Pista siguiente': 'Next track', 'Pista de carreras': 'Race track',
