@@ -21,7 +21,7 @@ export async function mirar(): Promise<string | null> {
 		return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${JUEGO} ${String(c.correo)}`))).slice(0, 9), (b) => b.toString(16).padStart(2, '0')).join('');
 	} catch { return null; }
 }
-async function leer(): Promise<unknown> { const r = await fetch(`${api}partida?juego=${JUEGO}`); if (!r.ok) throw new Error(String(r.status)); const n = (await r.json()) as { datos: unknown; version: number }; version = n.version; return n.datos; }
+async function leer(): Promise<unknown> { const r = await fetch(`${api}partida?juego=${JUEGO}`); if (r.status === 404) cuenta.hay = false; if (!r.ok) throw new Error(String(r.status)); const n = (await r.json()) as { datos: unknown; version: number }; version = n.version; return n.datos; }
 /** Guarda si nadie guardó en medio. `false`: otro aparato se adelantó y toca juntar. */
 async function mandar(texto: string): Promise<boolean> {
 	const r = await fetch(`${api}partida`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: `{"juego":"${JUEGO}","version":${version},"datos":${texto}}` });
