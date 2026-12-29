@@ -2,7 +2,7 @@
 
 Carreras arcade en 3D y pixel art que cargan al instante en el navegador. Un juego de NiniDev20.
 
-**Estado:** 0.12, en construcción y sin publicar. Seis pistas (Costa Mangle, Selva de niebla, Ciudad de noche, Cafetales del volcán, Las esclusas y Noche de carnaval), seis carros con manejo propio, siete objetos más uno propio de cada pista y una luna que, llena, cambia la pista. También hay tres copas, contrarreloj con fantasmas y medallas, eliminación y doce retos. Una escuela de un minuto enseña a correr, las teclas y los botones se acomodan a gusto, y sale en español o en inglés. Se puede correr solo, con amigos por enlace o con gente al azar; las salas están construidas, probadas en local y apagadas.
+**Estado:** 0.12, en construcción. Seis pistas (Costa Mangle, Selva de niebla, Ciudad de noche, Cafetales del volcán, Las esclusas y Noche de carnaval), seis carros con manejo propio, siete objetos más uno propio de cada pista y una luna que, llena, cambia la pista. También hay tres copas, contrarreloj con fantasmas y medallas, eliminación y doce retos. Una escuela de un minuto enseña a correr, las teclas y los botones se acomodan a gusto, y sale en español o en inglés. Se puede correr solo, con amigos por enlace o con gente al azar.
 
 ## Correrla
 
@@ -26,9 +26,9 @@ bun run objeto     # las salas dentro de Durable Objects, en local
 
 El roadmap hasta venderla está en [docs/PLAN.md](docs/PLAN.md).
 
-## Encender las carreras en línea
+## Publicarla
 
-Está apagado a propósito y espera el visto bueno de NiniDev20. `cloudflare.config.ts` es un borrador que todavía no se ha compilado ni desplegado con `cf`. Al publicar falta también dejar la página bajo `/heliara/`, como hace Pumzaka.
+Los pasos están en [docs/PUBLICAR.md](docs/PUBLICAR.md). Para jugar en línea en tu red, sin publicar: `bun servidor/local.ts`.
 
 ## Licencia
 

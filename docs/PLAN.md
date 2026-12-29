@@ -29,7 +29,7 @@ Una demo dice si el juego gusta. Lo que se paga es todo esto, terminado, sin anu
 - En línea con Durable Objects de Cloudflare.
 - Carga al instante: menos de 200 KB en el primer viaje. Lo que no hace falta para empezar llega después.
 - Identidad propia, sin personajes, pistas ni nombres de otras marcas.
-- Publicar, encender las salas y cobrar esperan el visto bueno de NiniDev20. Fusionar una etapa no publica nada.
+- Cobrar espera el visto bueno de NiniDev20. Publicar la demo con salas ya lo tiene; una vez conectada, cada fusión a `main` se publica sola.
 
 ### Decisiones de diseño tomadas en el camino
 
@@ -122,13 +122,14 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Entra:** la sexta pista, con la calle pasando por la boca de un diablico, cinco carrozas que se meten a la pista cuando sale el desfile y la plaza como atajo; el culeco, que moja y empuja a quien tengas cerca; eliminación (cada 25 segundos sale el último); doce retos cortos, dos por pista, con medallas; y dos copas más, una de ellas con las seis pistas.
 **Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro. El oro de contrarreloj sale con los seis carros en las seis pistas.
 
-### 🟡 0.11 · Con gente de verdad (lista y apagada)
+### 🟡 0.11 · Con gente de verdad (lista, por publicar)
 **Pedido de NiniDev20 (28 de diciembre de 2026):** que se pueda jugar solo, con amigos o con gente al azar, como en Pumzaka.
 **Entra:** encender las salas, con visto bueno; amigos por enlace, lobby de desconocidos, escoger pista por votación, gestos rápidos sin chat escrito, reconexión si se cae la señal.
 **Está lista cuando:** dos aparatos reales en redes distintas terminan cinco carreras seguidas viendo lo mismo, y hay un aviso claro si se acaba el cupo gratis del día.
 **Cómo quedó:** el menú pregunta con quién corres. Con amigos se entra por enlace o código y se vota entre todas las pistas; con gente se vota entre tres. Hay seis gestos y ningún chat escrito, y se pueden esconder. A quien pierde la señal se le guarda el puesto 20 segundos y un rival maneja su carro mientras tanto. Todo esto son decisiones propuestas, salvo jugar solo, con amigos o con gente, que lo pidió NiniDev20.
 **Lo que aguanta el cupo gratis de Cloudflare, calculado:** cada persona manda unos 16 mensajes por segundo y cada 20 cuentan como una solicitud. Una carrera de seis personas gasta unas 500 de las 100 000 del día, así que alcanza para unas 200 carreras llenas o unas 600 de a dos. Se renueva a las 7 de la noche, hora de Panamá.
-**Falta:** el visto bueno para publicar y encender, y probar con dos aparatos reales en redes distintas.
+**Visto bueno:** NiniDev20 dijo que sí a publicarla el 29 de diciembre de 2026. Sale la demo con las salas encendidas; el cobro sigue apagado.
+**Falta:** conectarla en Cloudflare ([pasos](PUBLICAR.md)) y probar con dos aparatos reales en redes distintas.
 
 ### ✅ 0.12 · Que se sienta terminada
 **Entra:**
@@ -175,7 +176,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - La selva dibuja cerca de 20 por ciento más triángulos que la costa. Falta medir los cuadros en un teléfono real.
 - En 72 carreras entre rivales, los seis carros quedan en promedio entre el puesto 3,3 y el 3,7. Alguien baja la marea antes de tiempo casi una vez por carrera.
 - El último de la primera vuelta terminó en promedio en el puesto 3,7 con objetos y en el 4,5 sin ellos (medido en 0.2).
-- Sin probar: teléfono real, Firefox, control, sonido de oído y dos aparatos en línea.
+- Sin probar: teléfono real, control, sonido de oído y dos aparatos en línea.
 
 ## En línea, con números
 
