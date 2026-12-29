@@ -1,6 +1,6 @@
 {
 	"name": "heliara",
-	"version": "0.13.3",
+	"version": "0.13.4",
 	"private": true,
 	"description": "Carreras arcade en 3D de NiniDev20 que cargan al instante en el navegador.",
 	"license": "AGPL-3.0-or-later",

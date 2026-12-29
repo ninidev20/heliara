@@ -183,15 +183,17 @@ export function chocar(a: Carro, b: Carro): number {
 	const nx = l > 0.01 ? dx / l : 1, nz = l > 0.01 ? dz / l : 0, sobra = R - l;
 	const vx = (c: Carro) => Math.sin(c.rumbo) * c.vel - Math.cos(c.rumbo) * c.lado, vz = (c: Carro) => Math.cos(c.rumbo) * c.vel + Math.sin(c.rumbo) * c.lado;
 	const cierre = (vx(a) - vx(b)) * nx + (vz(a) - vz(b)) * nz, fuerza = Math.max(0, cierre) * 0.55 + 1.6;
-	const mueve = (c: Carro, s: number, parte: number, ventaja: number) => {
+	const mueve = (c: Carro, o: Carro, s: number, parte: number, ventaja: number) => {
 		c.x += nx * s * sobra * parte; c.z += nz * s * sobra * parte;
 		const lado = (-Math.cos(c.rumbo) * nx + Math.sin(c.rumbo) * nz) * s, frente = (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz) * s;
 		c.lado = topar(c.lado + lado * fuerza * ventaja, -8, 8); c.vel += topar(frente * fuerza * 0.5 * ventaja, -4, 2);
+		// Contra uno parado, de frente y sin espacio, se resbala por el lado que tenga más cerca: nadie se queda trancado en la salida.
+		if (frente < -0.7 && Math.abs(o.vel) < 3 && Math.abs(c.vel) < 14) c.lado = topar(c.lado + (Math.abs(lado) > 0.02 ? Math.sign(lado) : c.d > 0 ? -1 : 1) * 2.2, -5, 5);
 	};
 	const fa = a.quemando || a.empuje > 0 || a.bus > 0, fb = b.quemando || b.empuje > 0 || b.bus > 0, ra = a.quien === 'red', rb = b.quien === 'red';
 	// El pesado se mueve menos y mueve más.
 	const pa = Math.sqrt(maneraDe(b.modelo).peso / maneraDe(a.modelo).peso);
-	if (!ra) mueve(a, -1, rb ? 1 : 0.5, a.bus > 0 ? 0.05 : (fa && !fb ? 0.4 : fb && !fa ? 1.5 : 1) * pa);
-	if (!rb) mueve(b, 1, ra ? 1 : 0.5, b.bus > 0 ? 0.05 : (fb && !fa ? 0.4 : fa && !fb ? 1.5 : 1) / pa);
+	if (!ra) mueve(a, b, -1, rb ? 1 : 0.5, a.bus > 0 ? 0.05 : (fa && !fb ? 0.4 : fb && !fa ? 1.5 : 1) * pa);
+	if (!rb) mueve(b, a, 1, ra ? 1 : 0.5, b.bus > 0 ? 0.05 : (fb && !fa ? 0.4 : fa && !fb ? 1.5 : 1) / pa);
 	return Math.max(0.1, cierre);
 }
