@@ -17,7 +17,8 @@ export class SalaHeliara extends DurableObject<Env> {
 	private sala: Sala | null = null; private reloj: ReturnType<typeof setInterval> | null = null; private avisado = 0;
 	override async fetch(req: Request) {
 		const u = new URL(req.url), codigo = u.searchParams.get('codigo') ?? '', tipo = u.searchParams.get('tipo');
-		const [nav, aqui] = Object.values(new WebSocketPair()); aqui.accept();
+		const [nav, aqui] = Object.values(new WebSocketPair()); aqui.binaryType = 'arraybuffer'; aqui.accept();
+		// Sin esto, Cloudflare entrega lo binario como Blob y la sala no ve a nadie moverse.
 		// A la sala de un amigo solo se entra si existe.
 		if (!this.sala && tipo === 'amigo') { aqui.send(JSON.stringify({ que: 'no', por: 'no-hay' })); aqui.close(1000); return new Response(null, { status: 101, webSocket: nav }); }
 		if (!this.sala) { this.sala = new Sala(codigo, tipo !== 'azar', Date.now() ^ Math.floor(Math.random() * 1e9), undefined, this.env.PISTAS ? this.env.PISTAS.split(',') : undefined); this.sala.cambia = () => this.contar(); }
