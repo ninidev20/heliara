@@ -2,7 +2,7 @@
 import type { Quads } from '../motor/pintor';
 interface Punto { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; dura: number; tam: number; crece: number; r: number; g: number; b: number; a: number; tipo: number; cae: number; largo: number }
 export type Tono = readonly [number, number, number];
-export const TONOS: Record<string, Tono> = { sol: [1, 0.78, 0.16], naranja: [1, 0.42, 0.1], blanco: [1, 0.96, 0.86], agua: [0.2, 0.95, 0.9], rosa: [1, 0.3, 0.42], humo: [0.86, 0.84, 0.9], polvo: [0.86, 0.62, 0.4], arena: [0.95, 0.85, 0.62], morado: [0.62, 0.42, 0.95], verde: [0.4, 0.85, 0.35] };
+export const TONOS: Record<string, Tono> = { sol: [1, 0.78, 0.16], naranja: [1, 0.42, 0.1], blanco: [1, 0.96, 0.86], agua: [0.2, 0.95, 0.9], rosa: [1, 0.3, 0.42], humo: [0.86, 0.84, 0.9], polvo: [0.86, 0.62, 0.4], arena: [0.95, 0.85, 0.62], morado: [0.62, 0.42, 0.95], verde: [0.4, 0.85, 0.35], cafe: [0.5, 0.29, 0.16], ceniza: [0.2, 0.17, 0.19], copo: [0.62, 0.58, 0.58] };
 export const NIVEL: readonly Tono[] = [TONOS.blanco, TONOS.agua, TONOS.naranja, TONOS.sol];
 const Q = new Float32Array(12);
 export class Chispas {

@@ -8,7 +8,7 @@ import { MAPAS, pistaDe } from '../nucleo/mapas';
 import { PILOTOS, PINTURAS, type Cuenta } from '../nucleo/pilotos';
 import type { Pista, Muestra } from '../nucleo/pista';
 import { escala, giroXYZ, inversa, mirando, por, type M4 } from '../motor/mates';
-import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, H, HUESOS, mango, nube, paraguas, pinata, sombrero, talingo } from '../motor/modelos';
+import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, granos, H, HUESOS, mango, nube, paraguas, pinata, sombrero, talingo } from '../motor/modelos';
 import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
@@ -54,12 +54,13 @@ export class Juego {
 	readonly sonido = new Sonido();
 	carrera!: Carrera;
 	yo!: Carro;
-	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas', Malla> & { cajones: Malla[] };
+	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas' | 'granos', Malla> & { cajones: Malla[] };
 	private vistos: Visto[] = [];
 	private chispas = new Chispas();
 	private cola = new Quads(1400); private suelo = new Quads(600);
 	private cam = { x: 0, y: 20, z: 0, giro: 0, y0: 0, fov: 1, tiembla: 0, atras: 0 };
 	private reloj = 0; private debe = 0; private antes = 0; private semilla = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+	private humos: readonly [number, number, number, number][] = [];
 	private tarde = 0; private avisoHasta = 0; private escala = 1; private lentos = 0; private rapidos = 0; private pedido = false; private espera = 0;
 	private k = 1; private diceHasta = 0; private explicados = new Set<number>(); private contados = 0; private desdeCuenta = 0;
 	constructor(private lienzo: HTMLCanvasElement) {
@@ -80,7 +81,7 @@ export class Juego {
 		this.lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.listo = -2; });
 		this.pintor = new Pintor(gl); this.listo = 0.2; await aire();
 		this.mango = this.pintor.malla(mango()); const h = (f: Parameters<Pintor['malla']>[0]) => this.pintor.malla(f);
-		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
+		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), granos: h(granos()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
 		this.ponerCalidad(); await this.poner(); this.medida.jugable = Math.round(performance.now());
 		if (this.pedido) this.jugar();
 		requestAnimationFrame(this.cuadro);
@@ -88,7 +89,7 @@ export class Juego {
 	/** Arma la pista de ahora. Se hace en el aparato, con código: cambiar de pista no descarga nada. */
 	private async poner() {
 		const aire = () => new Promise((r) => setTimeout(r, 0)), q = this.pista, L = paisajeDe(q.datos.id); this.listo = 0.3; await aire();
-		const e = L.hace(q); this.listo = 0.6; await aire(); if (q !== this.pista) return;
+		const e = L.hace(q); this.humos = e.humos; this.listo = 0.6; await aire(); if (q !== this.pista) return;
 		this.pintor.vaciar(); this.aire = L.aire;
 		for (const f of e.trozos.values()) this.pintor.mundo.push(this.pintor.malla(f));
 		this.pintor.cierre = this.pintor.malla(e.cierre); const a = e.agua(); this.pintor.ponerAgua(a.v, a.i); this.listo = 0.8; await aire(); if (q !== this.pista) return;
@@ -309,6 +310,7 @@ export class Juego {
 			else if (que === 'objeto' && yo) { const o = objetosDe(this.pista.datos)[n], ya = this.explicados.has(n); this.explicados.add(n); const como = this.aparato === 'tactil' ? 'Toca su dibujo.' : this.aparato === 'control' ? 'Usa el botón de arriba.' : 'Úsalo con E o Z.'; this.decir(o.nombre, this.ajustes.uso ? (ya ? '' : `${o.que}.`) : `${o.que}. ${como}`, this.ajustes.uso ? (ya ? 1.1 : 3) : 4.5); }
 			else if (que === 'trompo' || que === 'pegado') { if (yo) this.cam.tiembla = 0.45; for (let i = 0; i < 22; i++) ch.pon(c.x + z(1), c.y + 0.7, c.z + z(1), z(9), 1 + Math.random() * 5, z(9), 0.7, 0.13, que === 'pegado' ? (i % 2 ? TONOS.sol : TONOS.arena) : (i % 3 ? TONOS.rosa : TONOS.blanco), { cae: 13 }); }
 			else if (que === 'cangrejo') { if (yo) this.decir('¡Un cangrejo en el volante!', '', 1.6); for (let i = 0; i < 12; i++) ch.pon(c.x + z(1), c.y + 1.3, c.z + z(1), z(5), 1 + Math.random() * 3, z(5), 0.5, 0.09, TONOS.naranja, { cae: 10 }); }
+			else if (que === 'patina') { if (yo) this.decir('¡Pisaste los granos!', '', 1.4); for (let i = 0; i < 16; i++) ch.pon(c.x + z(1.4), c.y + 0.2, c.z + z(1.4), z(6), 1 + Math.random() * 3, z(6), 0.6, 0.09, i % 3 ? TONOS.cafe : TONOS.arena, { cae: 10 }); }
 			else if (que === 'vuela') { for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28; ch.pon(c.x, c.y + 0.3, c.z, Math.cos(a) * 4, 0.6, Math.sin(a) * 4, 0.6, 0.3, TONOS.blanco, { tipo: 1, crece: 1.4, a: 0.6 }); } }
 			else if (que === 'robado' && n === O.propio) { if (yo) this.decir('¡Las hormigas se llevaron tus mangos!', '', 1.8); for (let i = 0; i < 16; i++) ch.pon(c.x + z(2), c.y + 0.5, c.z + z(2), z(3), 1 + Math.random() * 2, z(3), 0.8, 0.1, i % 2 ? TONOS.sol : TONOS.verde, { cae: 5 }); }
 			else if (que === 'tapa') { if (yo) this.decir('¡El sombrero te cubrió!', '', 1.4); for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.28; ch.pon(c.x, c.y + 1.7, c.z, Math.cos(a) * 6, 2, Math.sin(a) * 6, 0.5, 0.1, i % 2 ? TONOS.blanco : TONOS.polvo, { cae: 8 }); } }
@@ -400,6 +402,7 @@ export class Juego {
 		// Sombra redonda debajo de cada carro: dice a qué altura vuela.
 		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v || (this.pantalla === 'podio' && q.id < 3)) continue; const y = this.pista.alto(q.ruta, q.s, q.d) + 0.085, s = 1.25 + (v.y - y) * 0.1, fx = Math.sin(v.rumbo - v.cruce), fz = Math.cos(v.rumbo - v.cruce), a = s, b = s * 1.35; this.suelo.pon([v.x - fz * a - fx * b, y, v.z + fx * a - fz * b, v.x + fz * a - fx * b, y, v.z - fx * a - fz * b, v.x + fz * a + fx * b, y, v.z - fx * a + fz * b, v.x - fz * a + fx * b, y, v.z + fx * a + fz * b], 0.05, 0.03, 0.1, topar(0.62 - (v.y - y) * 0.12, 0.15, 0.62), 1); }
 		if (this.aire.bichos) this.luciernagas(cam);
+		if (dt) this.humear(cam);
 		this.chispas.pintar(this.cola, this.suelo, [V[0], V[1], V[2]], [V[4], V[5], V[6]]);
 		const mangos: { malla: Malla; m: M4 }[] = [];
 		this.pista.mangos.forEach((q, i) => { if (this.yo.mangos[i] > 0) return; const e = this.pista.ruta.en(q.s, m1), x = e.x - e.tz * q.d, z = e.z + e.tx * q.d; if (Math.hypot(x - cam.x, z - cam.z) < 130) mangos.push({ malla: this.mango, m: giroXYZ(x, e.y + 1 + Math.sin(this.reloj * 3 + i) * 0.12, z, 0, this.reloj * 2.4 + i * 0.5, 0.2) }); });
@@ -410,7 +413,7 @@ export class Juego {
 			const x = mezclar(q.ax, q.x, this.k), y = mezclar(q.ay, q.y, this.k), z = mezclar(q.az, q.z, this.k), g = Math.atan2(q.x - q.ax, q.z - q.az);
 			if (Math.hypot(x - cam.x, z - cam.z) > 160) continue;
 			if (q.que === 'bola') { pon(P.bola, x, y, z, T * 13, g, 0); if (dt && Math.random() < 0.6) this.chispas.pon(x + rnd(0.3), y - 0.3, z + rnd(0.3), rnd(1), 0.5, rnd(1), 0.5, 0.13, Math.random() < 0.6 ? TONOS.rosa : TONOS.blanco, { cae: 3 }); }
-			else if (q.que === 'concolon') pon(P.concolon, x, y, z, 0, q.id * 1.3, 0);
+			else if (q.que === 'concolon' || q.que === 'granos') pon(q.que === 'granos' ? P.granos : P.concolon, x, y, z, 0, q.id * 1.3, 0);
 			else pon(Math.floor(T * 9) % 2 ? P.arriba : P.abajo, x, y, z, 0, g, 0, 1.35);
 		}
 		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; if (q.sombrero && !(q.bus > 0)) for (let i = 0; i < q.sombrero; i++) pon(P.sombrero, v.x, v.y + 2.02 + i * 0.34 + Math.sin(T * 4) * 0.05, v.z, 0.08, T * 2.6 + i, 0, q.sombra < 2 && Math.sin(T * 24) > 0 ? 0.001 : 1.25); if (q.vuela > 0 && !(q.bus > 0)) pon(P.paraguas, v.x, v.y + 1.5, v.z, Math.sin(T * 3) * 0.08, v.rumbo + Math.sin(T * 1.3) * 0.3, Math.sin(T * 2.3) * 0.1, Math.min(1, q.vuela * 3)); if (q.cangrejo > 0) pon(P.cangrejo, v.x + Math.sin(v.rumbo - v.cruce) * 0.42, v.y + 1.02 + Math.abs(Math.sin(T * 9)) * 0.08, v.z + Math.cos(v.rumbo - v.cruce) * 0.42, 0, v.rumbo - v.cruce + Math.PI + Math.sin(T * 13) * 0.3, 0, 1.15); if (q.mojado > 0) pon(P.nube, v.x, v.y + 4.1, v.z, 0, T * 0.4, 0, 1.1); }
@@ -418,6 +421,16 @@ export class Juego {
 	}
 	private faro() { const v = this.vistos[this.yo.id], g = v.rumbo - v.cruce; return { x: v.x, y: v.y + 1.1, z: v.z, dx: Math.sin(g), dz: Math.cos(g) }; }
 	/** De día casi no se ven. Con la niebla marcan la orilla y, sobre todo, el sendero. */
+	/** El humo de la pista, y la ceniza cuando el volcán está despierto. */
+	private humear(cam: Camara) {
+		const ch = this.chispas, t = this.tarde;
+		for (const [x, y, z, gr] of this.humos) {
+			if (!gr) { if (Math.random() < 0.12) ch.pon(x + rnd(5), y, z + rnd(5), rnd(0.5), 1.6, rnd(0.5), 4, 1.5, TONOS.blanco, { tipo: 1, crece: 2, a: 0.22 }); continue; }
+			if (Math.random() < 0.1 + t * 0.3) ch.pon(x + rnd(6), y, z + rnd(6), 2 + rnd(2), 5 + t * 12, 2 + rnd(2), 6, 7 + t * 9, t > 0.3 ? TONOS.ceniza : TONOS.blanco, { tipo: 1, crece: 1.6, a: 0.32 + t * 0.4 });
+			if (t > 0.25) for (let i = 0; i < 2; i++) if (Math.random() < t * 0.6) ch.pon(x + rnd(5), y, z + rnd(5), rnd(22), 16 + Math.random() * 20, rnd(22), 3.2, 0.9, Math.random() < 0.5 ? TONOS.naranja : TONOS.sol, { cae: 13 });
+		}
+		if (this.aire.ceniza && t > 0.15) for (let i = 0; i < 3; i++) if (Math.random() < t) { const a = Math.random() * 6.283, r = 4 + Math.random() * 22; ch.pon(cam.x + Math.cos(a) * r, cam.y + 2 + Math.random() * 7, cam.z + Math.sin(a) * r, 1 + rnd(1.4), -2.2, rnd(1.4), 3, 0.05 + Math.random() * 0.05, Math.random() < 0.06 ? TONOS.naranja : TONOS.copo, { a: 0.9 }); }
+	}
 	private luciernagas(cam: Camara) {
 		const t = this.reloj, brilla = (r: number, s: number, d: number, i: number, a: number) => {
 			const e = this.pista.rutaDe(r).en(s, m1), u = i * 2.4, x = e.x - e.tz * d + Math.sin(t * 0.7 + u) * 0.8, y = e.y + 1.1 + Math.sin(t * 0.9 + u * 1.7) * 0.7 + (i % 3) * 0.5, z = e.z + e.tx * d + Math.cos(t * 0.6 + u) * 0.8, l = Math.hypot(x - cam.x, z - cam.z); if (l > 95 || l < 2) return;

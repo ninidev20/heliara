@@ -14,6 +14,8 @@ export abstract class Escenario {
 	/** El mapa partido en pedazos, para no dibujar lo que no se ve. */
 	readonly trozos = new Map<string, Forma>();
 	readonly cierre = new Forma();
+	/** De dónde sale humo: x, y, z, y si es el volcán (1) o algo caliente (0). */
+	readonly humos: [number, number, number, number][] = [];
 	readonly alturas = new Float32Array(N * N);
 	protected z = new Azar(20261228);
 	protected cercaV: Cerca[] = [];
@@ -136,7 +138,7 @@ export abstract class Escenario {
 				if (puerta) { this.tapa(f, i, l); return; }
 				if (b === 'muro') { f.de('piedrita').caja(0, 0.3, 0, 0.5, 0.9, l + 0.05, 0xffffff, { sinAbajo: true }); f.de('liso').caja(0, 0.8, 0, 0.66, 0.16, l + 0.05, i % 2 ? 0x18b5ae : 0xfff6e2, { sinAbajo: true }); }
 				else if (b === 'cerca') { f.de('tronco').caja(0, 0.45, -l / 2, 0.24, 1.3, 0.24, 0xffffff, { sinAbajo: true }); for (const h of [0.5, 0.88]) f.de('tablas').caja(0, h, 0, 0.1, 0.18, l, 0xfff0dc); }
-				else if (b === 'llantas') for (const q of [-l / 4, l / 4]) for (let h = 0; h < 3; h++) f.de('goma').en(0, 0.02 + h * 0.3, q, 0, 0, 0, () => f.torno([[0.3, 0], [0.56, 0.02], [0.6, 0.15], [0.56, 0.28], [0.3, 0.3]], (i + h) % 2 ? 0xffffff : [0xff5a6a, 0x5fe0d8, 0xffd24a][i % 3], 8, false));
+				else if (b === 'llantas') for (const q of [-l / 4, l / 4]) for (let h = 0; h < 3; h++) f.de('goma').en(0, 0.02 + h * 0.3, q, 0, 0, 0, () => f.torno([[0.54, 0], [0.61, 0.15], [0.54, 0.29], [0.28, 0.29]], (i + h) % 2 ? 0xffffff : [0xff5a6a, 0x5fe0d8, 0xffd24a][i % 3], 7, false));
 				else if (b === 'baranda') { f.de('tronco').caja(0, 0.5, -l / 2, 0.2, 1.05, 0.2, 0xffffff); f.de('liso').caja(0, 0.96, 0, 0.12, 0.12, l, 0xfff6e2).caja(0, 0.55, 0, 0.07, 0.07, l, 0x18b5ae); }
 			});
 		}

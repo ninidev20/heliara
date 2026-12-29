@@ -73,7 +73,7 @@ export class Bot {
 	private buscar(w: Carrera, p: Pista, c: Carro, ruta: number, d: number) {
 		const L = p.largo;
 		if (!ruta && c.bolsa.length < BOLSA && c.rueda <= 0) { let m = 99; p.pinatas.forEach((q, i) => { const l = ((q.s - c.s) % L + L) % L; if (l < 34 && c.pinatas[i] <= 0 && Math.abs(q.d - c.d) < m) { m = Math.abs(q.d - c.d); d = q.d; } }); }
-		for (const q of w.objetos.cosas) if (q.que === 'concolon' && q.ruta === ruta) {
+		for (const q of w.objetos.cosas) if ((q.que === 'concolon' || q.que === 'granos') && q.ruta === ruta) {
 			const l = ((q.s - c.s) % L + L) % L; if (l > 24) continue;
 			let ve = this.ve.get(q.id); if (ve === undefined) this.ve.set(q.id, (ve = this.z.n() < 0.35 + this.ritmo * 0.4)); if (this.ve.size > 60) this.ve.clear();
 			if (ve && Math.abs(q.d - d) < 2) d = q.d + (d >= q.d ? 2.3 : -2.3);
@@ -90,7 +90,7 @@ export class Bot {
 		else if (o === O.bola) { const k = a(5, 34), q = a(-14, -3); if (k && Math.abs(k.d - c.d) < 2.6) si = true; else if (q && Math.abs(q.d - c.d) < 2) si = atras = true; }
 		else if (o === O.concolon) si = !!a(-22, -3);
 		else if (o === O.pintao) si = !c.sombrero;
-		else if (o === O.propio) si = w.pista.datos.propio.id === 'paraguas' ? kl < 0.03 : w.orden[0] !== c.id;
+		else if (o === O.propio) si = w.pista.datos.propio.id === 'cafe' ? !!a(-26, -3) : w.pista.datos.propio.id === 'paraguas' ? kl < 0.03 : w.orden[0] !== c.id;
 		else si = true;
 		if (si || viejo) { m.usa = true; m.atras = atras; this.piensa = this.z.entre(1.2, 4) * this.g.pega; }
 	}

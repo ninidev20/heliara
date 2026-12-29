@@ -20,9 +20,9 @@ export const objetosDe = (d: DatosMapa) => [...OBJETOS, d.propio];
 export const CARGADO = 8;
 export const LLENO = 10, BOLSA = 2;
 /** Segundos que dura cada cosa, y hasta cuándo no te pueden volver a golpear. */
-export const DURA = { rueda: 0.85, trompo: 1.05, pegado: 1.35, mojado: 4.2, sombrero: 20, bus: 5, calma: 2.4, cangrejo: 3.2, vuela: 2.8 } as const;
-export type Tipo = 'bola' | 'concolon' | 'talingo';
-export const TIPOS: readonly Tipo[] = ['bola', 'concolon', 'talingo'];
+export const DURA = { rueda: 0.85, trompo: 1.05, pegado: 1.35, mojado: 4.2, sombrero: 20, bus: 5, calma: 2.4, cangrejo: 3.2, vuela: 2.8, patina: 1.5 } as const;
+export type Tipo = 'bola' | 'concolon' | 'talingo' | 'granos';
+export const TIPOS: readonly Tipo[] = ['bola', 'concolon', 'talingo', 'granos'];
 /** Algo suelto en la pista. */
 export interface Cosa {
 	id: number; que: Tipo; de: number; x: number; y: number; z: number; /** Dónde estaba en el tic anterior, para dibujarlo parejo. */ ax: number; ay: number; az: number;
@@ -45,19 +45,20 @@ export function aplicar(c: Carro, que: Suceso, n: number) {
 		const o = n & 7, mas = !!(n & CARGADO); quita(o); if (mas) c.frutas = 0;
 		if (o === O.raspadura) { if (c.quien === 'red') return; c.empuje = Math.max(c.empuje, mas ? 2.7 : 1.5); c.vel = Math.max(c.vel, 24); }
 		else if (o === O.pintao) { c.sombrero = mas ? 2 : 1; c.sombra = DURA.sombrero; }
-		else if (o === O.diablo) { c.bus = DURA.bus + (mas ? 2 : 0); c.trompo = c.pegado = c.mojado = c.cangrejo = c.vuela = 0; c.derrape = c.nivel = c.carga = 0; }
+		else if (o === O.diablo) { c.bus = DURA.bus + (mas ? 2 : 0); c.trompo = c.pegado = c.mojado = c.cangrejo = c.vuela = c.patina = 0; c.derrape = c.nivel = c.carga = 0; }
 	} else if (que === 'trompo') { c.vuela = 0; c.trompo = DURA.trompo * k; c.vel *= 0.45; c.derrape = c.nivel = c.carga = c.empuje = 0; c.quemando = false; c.calma = DURA.trompo + DURA.calma; c.tregua = 7; }
 	else if (que === 'pegado') { c.pegado = DURA.pegado * k; c.vel *= 0.6; c.derrape = c.nivel = c.carga = c.empuje = 0; c.calma = DURA.pegado + DURA.calma; c.tregua = 7; }
 	else if (que === 'mojado') { c.mojado = (DURA.mojado + n) * k; }
 	else if (que === 'cangrejo') { c.cangrejo = DURA.cangrejo * k; c.derrape = c.nivel = c.carga = 0; }
-	else if (que === 'vuela') { c.vuela = DURA.vuela + n; c.derrape = c.nivel = c.carga = 0; c.pegado = c.mojado = c.cangrejo = 0; }
+	else if (que === 'vuela') { c.vuela = DURA.vuela + n; c.derrape = c.nivel = c.carga = 0; c.pegado = c.mojado = c.cangrejo = c.patina = 0; }
+	else if (que === 'patina') { c.patina = DURA.patina * k; c.vel *= 0.82; c.derrape = c.nivel = c.carga = 0; c.quemando = false; c.calma = DURA.patina + 1; }
 	else if (que === 'tapa') { c.sombrero = Math.max(0, c.sombrero - 1); c.calma = Math.max(c.calma, 1); }
 	else if (que === 'robado') { if (n !== O.propio) quita(n); }
 	else if (que === 'marea') { c.luna = 0; if (c.quien !== 'red') c.empuje = Math.max(c.empuje, n ? 0.8 : 1.8); }
 }
 /** El tiempo de los efectos corre igual para todos. */
 export function pasarEfectos(c: Carro, dt: number) {
-	for (const k of ['trompo', 'pegado', 'mojado', 'bus', 'cangrejo', 'vuela', 'calma', 'sombra', 'tregua', 'rueda'] as const) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
+	for (const k of ['trompo', 'pegado', 'mojado', 'bus', 'cangrejo', 'vuela', 'patina', 'calma', 'sombra', 'tregua', 'rueda'] as const) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
 	if (!c.sombra) c.sombrero = 0;
 }
 
@@ -83,18 +84,18 @@ export class Objetos {
 		return O.raspadura;
 	}
 	/** `true` si el golpe entró. Quien acaba de sufrir uno, o ya llegó, tiene un rato de calma. */
-	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo', n = 0, de?: Carro): boolean {
+	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo' | 'patina', n = 0, de?: Carro): boolean {
 		if (c.llego || c.bus > 0 || (que === 'mojado' ? c.vuela > 0 : c.calma > 0)) return false;
 		if (c.sombrero > 0) { this.pasa(c, 'tapa'); return false; }
 		this.pasa(c, que, n); if (de && de !== c) this.pasa(de, 'diste', c.id);
-		if (que !== 'mojado' && que !== 'cangrejo' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
+		if (que !== 'mojado' && que !== 'cangrejo' && que !== 'patina' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
 		return true;
 	}
 	private pon(w: Donde, c: Carro, que: Tipo, o: Partial<Cosa>) {
 		const e: Cosa = { id: (this.n = (this.n % 250) + 1), que, de: c.id, x: c.x, y: c.y + 1, z: c.z, ax: c.x, ay: c.y + 1, az: c.z, ruta: c.ruta, s: c.s, d: c.d, vs: 0, vd: 0, t: 0, dura: 5, blanco: -1, lleva: -1, vuelve: false, ...o };
 		if (que !== 'talingo') { this.ubicar(w.pista, e); e.ax = e.x; e.ay = e.y; e.az = e.z; }
 		this.cosas.push(e);
-		const mias = this.cosas.filter((q) => q.que === 'concolon'); if (mias.length > 16) this.cosas.splice(this.cosas.indexOf(mias[0]), 1);
+		const mias = this.cosas.filter((q) => q.que === 'concolon' || q.que === 'granos'); if (mias.length > 24) this.cosas.splice(this.cosas.indexOf(mias[0]), 1);
 	}
 	private ubicar(p: Pista, e: Cosa) {
 		if (!e.ruta) e.s = ((e.s % p.largo) + p.largo) % p.largo;
@@ -120,6 +121,8 @@ export class Objetos {
 	/** El objeto de la pista. */
 	private propio(w: Donde, c: Carro, mas: boolean) {
 		if (w.pista.datos.propio.id === 'paraguas') { this.pasa(c, 'vuela', mas ? 2 : 0); return; }
+		// El saco se abre por detrás y deja un reguero. Los granos se quedan ahí: patina todo el que pase.
+		if (w.pista.datos.propio.id === 'cafe') { for (let i = 0; i < (mas ? 6 : 3); i++) this.pon(w, c, 'granos', { s: c.s - 3.4 - (mas ? Math.floor(i / 3) * 7 : i * 4), d: mas ? (i % 3 - 1) * 3.6 : c.d + [0, 1.5, -1.5][i], dura: 16 }); return; }
 		const l = w.orden.slice(0, w.orden.indexOf(c.id)).reverse().map((k) => w.carros[k]).filter((k) => !k.llego);
 		if (w.pista.datos.propio.id === 'cangrejo') for (const k of l.slice(0, mas ? 2 : 1)) this.golpear(k, 'cangrejo', 0, c);
 		else {
@@ -157,11 +160,12 @@ export class Objetos {
 				if (c.id === e.de && e.t < (e.que === 'bola' ? 0.6 : 1.2)) continue;
 				const R = c.bus > 0 ? 2.2 : r;
 				if (Math.hypot(c.x - e.x, c.z - e.z) > R || c.y - e.y > 1.1 || e.y - c.y > 1.9 || c.llego) continue;
-				this.golpear(c, e.que === 'bola' ? 'trompo' : 'pegado', 0, w.carros[e.de]);
+				this.golpear(c, e.que === 'bola' ? 'trompo' : e.que === 'granos' ? 'patina' : 'pegado', 0, w.carros[e.de]);
+				if (e.que === 'granos') continue;
 				e.dura = 0; break;
 			}
 			// Una bola se lleva el concolón que encuentre.
-			if (e.que === 'bola' && e.dura) for (const q of this.cosas) if (q.que === 'concolon' && q.dura && Math.hypot(q.x - e.x, q.z - e.z) < 1.4) q.dura = e.dura = 0;
+			if (e.que === 'bola' && e.dura) for (const q of this.cosas) if ((q.que === 'concolon' || q.que === 'granos') && q.dura && Math.hypot(q.x - e.x, q.z - e.z) < 1.4) q.dura = e.dura = 0;
 		}
 		this.cosas = this.cosas.filter((e) => e.t < e.dura);
 		// El bus no pide permiso.
