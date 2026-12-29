@@ -5,6 +5,7 @@
 	import { PILOTOS } from '../nucleo/pilotos';
 	import Gestos from './Gestos.svelte';
 	import Voto from './Voto.svelte';
+	import MasJuegos from './MasJuegos.svelte';
 	let { j }: { j: Juego } = $props();
 	const elimina = $derived(j.modo === 'elimina');
 	const yo = $derived(j.tabla.findIndex((q) => q.yo) + 1);
@@ -24,7 +25,7 @@
 		<div class="botones">
 			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Revancha')}</button>{/if}
 			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{#if suave}<button class="pieza mar" onclick={() => { j.ajustes.dificultad = suave; j.guardar(); j.jugar(); }}>{T('Con rivales más suaves')}</button>{/if}{/if}
-			<button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button>
+			<button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button><MasJuegos {j} callado />
 		</div>
 	</div>
 </div>

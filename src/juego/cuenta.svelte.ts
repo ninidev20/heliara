@@ -6,6 +6,8 @@ const JUEGO = 'heliara';
 const api = document.querySelector<HTMLMetaElement>('meta[name="heliara:cuenta"]')?.content ?? '';
 /** Con `volver`, la web regresa al juego en cuanto uno entra. */
 export const CUENTA = `/cuenta?volver=${JUEGO}`, COMPRAR = `/cuenta?comprar=${JUEGO}`;
+/** Los demás juegos. Desde un archivo suelto o una página aparte se abre en otra pestaña. */
+export const PLATAFORMA = { href: api ? '/recreo/' : 'https://ninidev20.dev/recreo/', fuera: !api };
 export const cuenta = $state({ /** Si las cuentas están abiertas. */ hay: false, nombre: '', /** Vacío mientras no se venda. */ precio: '', pronto: true, guardado: '' as '' | 'bien' | 'mal' });
 let version = 0, ultimo = '';
 interface Yo { cuenta?: { nombre?: unknown; correo?: unknown; juegos?: unknown } | null; ventas?: Record<string, { precio?: unknown; pronto?: unknown }>; puertas?: Record<string, unknown> }

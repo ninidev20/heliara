@@ -236,6 +236,15 @@ export class Juego {
 	pausar() { if (this.pantalla !== 'carrera' || this.yo.llego) return; this.pantalla = 'pausa'; this.controles.activo = !!this.linea; this.controles.soltar(); this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	seguir() { if (this.pantalla !== 'pausa') return; this.pantalla = 'carrera'; this.controles.activo = true; this.sonido.abrir(); this.sonido.suena = true; }
 	salir() { this.linea?.cerrar(); this.linea = null; this.sinSenal = this.hablando = false; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
+	private yendo = false;
+	/** Se va a la plataforma en la misma pestaña. Guarda antes lo que falte, sin hacer esperar más de segundo y medio. */
+	async irse(e: MouseEvent) {
+		const a = e.currentTarget as HTMLAnchorElement, va = a.href; if (a.target || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		e.preventDefault(); if (this.yendo) return; this.yendo = true; this.grabar();
+		// Así, si vuelve con el botón de atrás, encuentra el menú y no una carrera a medias.
+		if (this.pantalla !== 'menu') this.salir(); if (this.subida) await Promise.race([this.subir(), new Promise((r) => setTimeout(r, 1500))]);
+		this.yendo = false; location.assign(va);
+	}
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	private aplicar() { const a = this.ajustes; hablar(a.idioma); this.controles.poner($state.snapshot(a.teclas), a.zurdo, a.solo); }

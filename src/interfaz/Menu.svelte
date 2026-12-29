@@ -12,6 +12,7 @@
 	import Candado from './Candado.svelte';
 	import Copas from './Copas.svelte';
 	import Garaje from './Garaje.svelte';
+	import MasJuegos from './MasJuegos.svelte';
 	import Modos from './Modos.svelte';
 	import Objetos from './Objetos.svelte';
 	import Opciones from './Opciones.svelte';
@@ -57,7 +58,7 @@
 		{:else}<p class="borde pie">{T('{0} en {1} · 3 vueltas', PILOTOS[j.ajustes.piloto].nombre, CARROS[j.ajustes.modelo].nombre)}{#if marca}<br>{T('Tu marca: {0}, mejor vuelta {1}', reloj(marca.carrera), reloj(marca.vuelta))}{/if}{#if gente}<br>{gente}{/if}</p>{/if}
 	</section>
 </main>
-{#if cuenta.hay}<a class="pieza mar entra" href={CUENTA} aria-label={cuenta.nombre ? T('Tu cuenta: {0}', cuenta.nombre) : undefined}><span>{cuenta.nombre || T('Iniciar sesión')}</span></a>{/if}
+<nav class="esquina"><MasJuegos {j} />{#if cuenta.hay}<a class="pieza mar entra" href={CUENTA} aria-label={cuenta.nombre ? T('Tu cuenta: {0}', cuenta.nombre) : undefined}><span>{cuenta.nombre || T('Iniciar sesión')}</span></a>{/if}</nav>
 {/if}
 {#if objetos}<div class="velo"><Objetos {j} cerrar={() => (objetos = false)} /></div>{/if}
 {#if modo}<div class="velo">{#if modo === 'modos'}<Modos {j} cerrar={() => (modo = '')} abre={(q) => (modo = q)} />{:else if modo === 'copas'}<Copas {j} cerrar={() => (modo = 'modos')} />{:else if modo === 'reloj'}<Reloj {j} cerrar={() => (modo = 'modos')} />{:else}<Retos {j} cerrar={() => (modo = 'modos')} />{/if}</div>{/if}
@@ -78,12 +79,13 @@
 	.fila { display: flex; flex-wrap: wrap; gap: 14px; } .arranca { display: grid; gap: 16px; justify-items: start; width: 100%; }
 	input { width: 172px; min-height: 48px; padding: 4px 12px; background: var(--crema); color: var(--tinta); border: 4px solid var(--tinta); font-size: 22px; }
 	.pie { font-size: 21px; } .nota { background: var(--tinta); padding: 10px 14px; font-size: 21px; max-width: 24em; }
-	.entra { position: fixed; top: calc(var(--a) + 4px); right: calc(var(--d) + 4px); min-height: 44px; padding: 3px 14px 6px; font-size: 22px; text-decoration: none; } .entra span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.esquina { position: fixed; top: calc(var(--a) + 4px); right: calc(var(--d) + 4px); display: flex; gap: 14px; } .entra { min-width: 0; min-height: 44px; padding: 3px 14px 6px; font-size: 22px; text-decoration: none; } .entra span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	button:disabled { opacity: .55; }
 	@media (max-height: 460px) { .lema, .pie, .pista span { display: none; } .pista button { height: 40px; } main { gap: 16px; } main > section { max-width: 620px; } .arranca { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 9px 16px; } .quien { grid-column: 1 / -1; width: 372px; } .quien button { min-height: 40px; } .pista { width: 270px; } .nota { font-size: 18px; padding: 6px 12px 8px; } .fila { gap: 11px; } .fila .pieza { min-height: 42px; padding: 3px 13px 6px; } section { gap: 11px; } .correr { min-height: 58px; font-size: 36px; } h1 { font-size: 80px; } }
 	/* De pie: el nombre arriba, los botones abajo y el carro en medio. */
 	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 56px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .astro { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section, .arranca { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
 	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie, .pista span { display: none; } .quien button { min-height: 42px; font-size: 19px; } .nota { font-size: 18px; } .pista button { height: 42px; } .correr { min-height: 54px; font-size: 34px; } section, .arranca { gap: 11px; } .fila { gap: 10px; width: 100%; } .fila .pieza { flex: 1 1 auto; min-height: 42px; padding: 2px 6px 5px; font-size: 19px; } }
-	/* En pantallas muy angostas el sol se corre para dejarle sitio al botón de la cuenta. */
-	@media (max-aspect-ratio: 1/1) and (max-width: 400px) { .astro { left: 34%; } }
+	/* De pie, un botón en cada esquina y el sol debajo de los dos. */
+	@media (max-aspect-ratio: 1/1) { .esquina { left: calc(var(--i) + 4px); justify-content: space-between; } } @media (max-aspect-ratio: 1/1) and (min-height: 641px) { main { padding-top: calc(var(--a) + 104px); } }
+	@media (max-width: 400px) { .entra { font-size: 19px; padding-inline: 9px; } }
 </style>

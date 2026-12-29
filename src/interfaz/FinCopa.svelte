@@ -4,6 +4,7 @@
 	import { acabada, copaDe, posiciones, PUNTOS, vaEn } from '../nucleo/copas';
 	import { pistaDe } from '../nucleo/mapas';
 	import { PILOTOS } from '../nucleo/pilotos';
+	import MasJuegos from './MasJuegos.svelte';
 	let { j }: { j: Juego } = $props();
 	const c = $derived(j.corrida), copa = $derived(c ? copaDe(c.copa) : null), ya = $derived(!!c && acabada(c)), yo = $derived(c ? (c.lugares[0].at(-1) ?? 6) : 6), sigue = $derived(c && copa && !ya ? T(pistaDe(copa.mapas[vaEn(c)]).datos.nombre) : '');
 </script>
@@ -14,7 +15,7 @@
 		<p class="marca">{ya ? T('{0}: así quedó', T(copa.nombre)) : T('{0}: carrera {1} de {2}', T(copa.nombre), vaEn(c), copa.mapas.length)}</p>
 		{#if j.hud.gano}<p class="marca gano">{T('Pintura nueva en el Garaje: {0}', j.hud.gano)}</p>{/if}
 		<ol>{#each posiciones(c) as i, l (i)}<li class={{ yo: i === 0 }} style:--k={l}><b>{l + 1}</b><i style:background={PILOTOS[c.gente[i].piloto].color}></i><span>{c.gente[i].nombre}</span><small>+{PUNTOS[(c.lugares[i].at(-1) ?? 6) - 1]}</small><strong>{c.puntos[i]}</strong></li>{/each}</ol>
-		<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => (ya ? j.podio() : j.jugar())}>{ya ? T('Al podio') : T('A {0}', sigue)}</button><button data-volver class="pieza" onclick={() => j.salir()}>{ya ? T('Menú') : T('Seguir otro día')}</button></div>
+		<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => (ya ? j.podio() : j.jugar())}>{ya ? T('Al podio') : T('A {0}', sigue)}</button><button data-volver class="pieza" onclick={() => j.salir()}>{ya ? T('Menú') : T('Seguir otro día')}</button><MasJuegos {j} callado /></div>
 	</div>
 </div>{/if}
 

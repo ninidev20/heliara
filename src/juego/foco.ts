@@ -6,13 +6,14 @@ export class Foco {
 	constructor(private activo: () => boolean, private usa: () => void) {
 		window.addEventListener('keydown', (e: KeyboardEvent) => {
 			if (!this.activo()) return; const el = e.target as HTMLElement, texto = el?.tagName === 'INPUT', lado = e.code === 'ArrowLeft' || e.code === 'ArrowRight';
-			if (e.code === 'Escape' && !e.repeat) { this.volver(); return; }
+			if (e.code === 'Escape' && !e.repeat) { if (this.volver()) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
 			if (texto && lado) return; const d = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.code];
 			if (d) { e.preventDefault(); this.mover(...d); }
 		});
 	}
 	private get caja(): HTMLElement { return [...document.querySelectorAll<HTMLElement>('.velo')].at(-1) ?? document.getElementById('app')!; }
-	volver() { this.caja.querySelector<HTMLElement>('[data-volver]')?.click(); }
+	/** Un Escape cierra una sola cosa: si aquí se usó, nadie más lo oye. */
+	volver() { const b = this.caja.querySelector<HTMLElement>('[data-volver]'); b?.click(); return !!b; }
 	mover(dx: number, dy: number) {
 		const l = [...this.caja.querySelectorAll<HTMLElement>(TOCABLE)].filter((q) => q.offsetWidth > 0), a = document.activeElement as HTMLElement | null;
 		if (!l.length) return; if (!a || !l.includes(a)) { (l.find((q) => q.classList.contains('sol')) ?? l[0]).focus(); return; }
