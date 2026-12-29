@@ -28,7 +28,7 @@
 		default: return T('La marea bajó. Sigue la raya amarilla del mapita.'); } });
 </script>
 
-<div class={['hud', { tactil, contraste: j.ajustes.contraste, clase: !!paso, zurdo: j.ajustes.zurdo }]}>
+<div class={['hud', { tactil, contraste: j.ajustes.contraste, clase: !!paso, zurdo: j.ajustes.zurdo }]} style:--e={j.ajustes.dedos}>
 	{#if paso}<div class={['leccion', { bien: h.bien }]} role="status"><small>{h.bien ? T('¡Bien!') : T('Paso {0} de {1}', h.paso + 1, PASOS.length)}</small><b>{T(paso.que)}</b><p>{como}</p><div class="barra"><i style:width="{Math.min(1, h.hace / paso.n) * 100}%"></i></div></div>{/if}
 	{#if paso}<!-- la escuela no lleva puesto -->
 	{:else if pr}<div class="reto borde"><Medalla n={meta0} lado={56} /><div><small>{T(pr.nombre)}</small><b>{Math.floor(h.hace)}/{pr.n}</b></div></div>
@@ -78,13 +78,13 @@
 	.dice { position: absolute; left: 12px; right: 12px; top: 24%; text-align: center; display: grid; gap: 4px; animation: entra .2s steps(4) both; } .dice b { font-size: clamp(32px, 6vmin, 50px); line-height: .95; color: var(--sol); } .dice span { font-size: clamp(22px, 3.6vmin, 29px); }
 	.rayas { position: absolute; right: var(--d); bottom: calc(var(--b) + 104px); display: flex; gap: 6px; } .rayas i { width: 26px; height: 14px; background: #574878; box-shadow: 0 0 0 4px var(--tinta); } .rayas .si { background: var(--crema); }
 	.leccion { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(var(--b) + 10px); width: min(470px, 92vw); background: var(--tinta); padding: 10px 18px 16px; line-height: 1.05; } .leccion small { font-size: 18px; color: #cfc4e4; } .leccion b { display: block; font-size: 32px; line-height: .95; color: var(--sol); } .leccion p { font-size: 22px; margin-top: 5px; } .barra { height: 10px; background: #574878; margin-top: 10px; } .barra i { display: block; height: 100%; background: var(--sol); } .bien { box-shadow: inset 0 0 0 5px var(--mar); } .bien small { color: #7ff0e4; } .bien .barra i { background: var(--mar); }
-	.tactil .leccion { bottom: auto; top: calc(var(--a) + 60px); left: calc(var(--i) + 70px); right: auto; margin: 0; width: min(420px, calc(100vw - 340px)); } .tactil.zurdo .leccion { left: auto; right: calc(var(--d) + clamp(112px, 22vmin, 184px)); }
+	.tactil .leccion { bottom: auto; top: calc(var(--a) + 60px); left: calc(var(--i) + 70px); right: auto; margin: 0; width: min(420px, calc(100vw - 104px - 246px * var(--e))); } .tactil.zurdo .leccion { left: auto; right: calc(var(--d) + clamp(104px, 22vmin, 184px)); width: min(420px, calc(100vw - 144px - 246px * var(--e))); }
 	@media (max-width: 900px) { .hud:not(.tactil) .leccion { margin: 0; left: var(--i); right: auto; } }
 	.agua { position: absolute; inset: 0; background: linear-gradient(#2c5a9a66, #2c5a9a1c 60%); }
 	@media (max-aspect-ratio: 1/1) { .leccion { bottom: auto; top: calc(var(--a) + 214px); width: min(400px, 92vw); } .hud.tactil .leccion { left: 0; right: 0; margin: 0 auto; top: calc(var(--a) + 214px); width: min(400px, 92vw); } .frutas { top: calc(var(--a) + 118px); } .luna { top: calc(var(--a) + 160px); } .dice { top: 27%; } .consejo { bottom: auto; top: 27%; font-size: 22px; } .lugar small { display: block; margin: 12px 0 0 2px; } }
 	@media (max-height: 460px) { .leccion { width: 330px; padding: 6px 12px 10px; } .leccion b { font-size: 25px; } .leccion p { font-size: 18px; margin-top: 2px; } .leccion small { font-size: 16px; } .barra { height: 7px; margin-top: 6px; } .frutas { top: calc(var(--a) + 66px); font-size: 27px; } .luna { top: calc(var(--a) + 100px); scale: .85; transform-origin: left top; } .dice { top: 17%; } .bolsa { scale: .8; transform-origin: top; } .mapa { top: calc(var(--a) + 66px); width: 92px; } .lugar b { font-size: 74px; } .aviso { top: 18%; } .cuenta { top: 18%; } .tactil .consejo { top: 34%; font-size: 22px; } }
 	/* Teléfono chico de pie: la clase se queda arriba, entre la pausa y los botones. */
-	@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .hud.tactil .leccion { left: var(--i); right: auto; margin: 0; top: calc(var(--a) + 56px); width: calc(100vw - 142px); padding: 7px 11px 11px; } .leccion b { font-size: 24px; } .leccion p { font-size: 18px; } .clase .frutas, .clase .luna { display: none; } }
+	@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .hud.tactil .leccion { left: var(--i); right: auto; margin: 0; top: calc(var(--a) + 54px); width: calc(100vw - 136px); padding: 5px 9px 8px; } .leccion b { font-size: 21px; } .leccion p { font-size: 16px; margin-top: 2px; } .leccion small { font-size: 15px; } .barra { height: 6px; margin-top: 5px; } .clase .frutas, .clase .luna { display: none; } }
 	@media (max-width: 380px) { .reto { gap: 5px; } .reto > :global(svg) { width: 32px; height: 38px; } .reto small { font-size: 18px; } .reto b { font-size: 24px; } }
 	@media (max-width: 350px) { .vuelta { font-size: 22px; } .vuelta b { font-size: 26px; } .mapa { width: 92px; top: calc(var(--a) + 62px); } }
 </style>

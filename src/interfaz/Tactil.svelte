@@ -37,5 +37,6 @@
 	.objeto { inset-inline-end: 146px; bottom: 112px; width: 90px; height: 90px; background: #fff4dc66; } .objeto.hay { background: var(--crema); } .objeto.hay.cargada { background: var(--sol); } .objeto:active { scale: .94; } .objeto i { position: absolute; left: -24px; top: -14px; width: 38px; height: 38px; display: grid; place-items: center; background: var(--crema); border: 4px solid var(--tinta); }
 	.frena { inset-inline-end: 6px; bottom: 146px; width: 76px; height: 52px; font-size: 21px; }
 	.pausa { left: 50%; translate: -50% 0; top: var(--a); width: 52px; height: 48px; font-size: 22px; }
+	@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .mano { transform: scale(min(var(--e), 1)); } }
 	@media (max-aspect-ratio: 1/1) { .derrapa { width: 112px; height: 112px; font-size: 25px; } .turbo { inset-inline-end: 6px; bottom: 132px; } .turbo { width: 88px; height: 88px; } .objeto { inset-inline-end: 6px; bottom: 232px; width: 88px; height: 88px; } .frena { inset-inline-end: 106px; bottom: 132px; width: 66px; height: 48px; } }
 </style>
