@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { T } from '../juego/idioma.svelte';
 	import type { Juego } from '../juego/juego.svelte';
+	import { acceso } from '../juego/acceso.svelte';
+	import Candado from './Candado.svelte';
 	import { medallaReto, RETOS } from '../nucleo/retos';
 	import Medalla from './Medalla.svelte';
 	let { j, cerrar, abre }: { j: Juego; cerrar: () => void; abre: (q: 'copas' | 'reloj' | 'retos') => void } = $props();
@@ -9,7 +11,7 @@
 
 <div class="caja" role="dialog" aria-label={T('Modos')}>
 	<h2>{T('Modos')}</h2>
-	<button class="modo" onclick={() => abre('copas')}><Medalla n={0} lado={44} /><span><b>{T('Copas')}</b>{T('Varias pistas seguidas, con puntos y podio.')}{j.ajustes.copa ? ` ${T('Tienes una a medias.')}` : ''}</span></button>
+	<button class="modo" onclick={() => (acceso.completo ? abre('copas') : (j.muestra = true))}><Medalla n={0} lado={44} /><span><b>{#if !acceso.completo}<Candado /> {/if}{T('Copas')}</b>{T('Varias pistas seguidas, con puntos y podio.')}{j.ajustes.copa ? ` ${T('Tienes una a medias.')}` : ''}</span></button>
 	<button class="modo" onclick={() => abre('reloj')}><Medalla n={1} lado={44} /><span><b>{T('Contrarreloj')}</b>{T('A solas contra tu fantasma.')}</span></button>
 	<button class="modo" disabled={j.listo !== 1} onclick={() => j.eliminar()}><Medalla n={2} lado={44} /><span><b>{T('Eliminación')}</b>{T('Cada 25 segundos sale el último. En {0}.', T(j.pista.datos.nombre))}</span></button>
 	<button class="modo" onclick={() => abre('retos')}><Medalla n={ganados ? 0 : 3} lado={44} /><span><b>{T('Retos')}</b>{T('Doce pruebas cortas. Llevas {0}.', ganados)}</span></button>

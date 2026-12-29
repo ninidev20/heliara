@@ -3,6 +3,7 @@
 	// Mitad izquierda: arrastrar para doblar. Derecha: derrapar y turbo. Se acelera solo.
 	import { onMount } from 'svelte';
 	import type { Juego } from '../juego/juego.svelte';
+	import Gestos from './Gestos.svelte';
 	import Icono from './Icono.svelte';
 	import { LLENO } from '../nucleo/objetos';
 	let { j }: { j: Juego } = $props();
@@ -20,8 +21,11 @@
 	{#if j.modo !== 'reloj'}<button class={['objeto', { hay: h.bolsa.length, cargada: h.frutas >= LLENO }]} data-b="objeto" aria-label={T('Usar objeto')}>{#if h.rueda && !h.bolsa.length}<Icono n={h.rueda - 1} lado={60} />{:else if h.bolsa.length}<Icono n={h.bolsa[0]} lado={60} />{/if}{#if h.bolsa.length > 1 || (h.rueda && h.bolsa.length)}<i><Icono n={h.rueda ? h.rueda - 1 : h.bolsa[1]} lado={26} /></i>{/if}</button>{/if}
 	<button class="frena" data-b="frena" aria-label={T('Frenar')}>{T('Freno')}</button>
 	</div>
+	{#if j.linea}<button class="habla" data-b="habla" aria-label={T('Gestos')}>¡!</button>{/if}
 	<button class="pausa" data-b="pausa" aria-label={T('Pausa')}>II</button>
 </div>
+
+{#if j.hablando}<div class="eleccion"><Gestos {j} listo={() => (j.hablando = false)} /></div>{/if}
 
 <style>
 	.zona { position: fixed; inset: 0; touch-action: none; }
@@ -37,6 +41,8 @@
 	.objeto { inset-inline-end: 146px; bottom: 112px; width: 90px; height: 90px; background: #fff4dc66; } .objeto.hay { background: var(--crema); } .objeto.hay.cargada { background: var(--sol); } .objeto:active { scale: .94; } .objeto i { position: absolute; left: -24px; top: -14px; width: 38px; height: 38px; display: grid; place-items: center; background: var(--crema); border: 4px solid var(--tinta); }
 	.frena { inset-inline-end: 6px; bottom: 146px; width: 76px; height: 52px; font-size: 21px; }
 	.pausa { left: 50%; translate: -50% 0; top: var(--a); width: 52px; height: 48px; font-size: 22px; }
+	.habla { left: 50%; translate: -50% 0; top: calc(var(--a) + 56px); width: 52px; height: 48px; font-size: 24px; }
+	.eleccion { position: fixed; left: 0; right: 0; margin: 0 auto; top: calc(var(--a) + 112px); width: min(330px, 94vw); background: var(--tinta); padding: 10px; }
 	@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .mano { transform: scale(min(var(--e), 1)); } }
 	@media (max-aspect-ratio: 1/1) { .derrapa { width: 112px; height: 112px; font-size: 25px; } .turbo { inset-inline-end: 6px; bottom: 132px; } .turbo { width: 88px; height: 88px; } .objeto { inset-inline-end: 6px; bottom: 232px; width: 88px; height: 88px; } .frena { inset-inline-end: 106px; bottom: 132px; width: 66px; height: 48px; } }
 </style>

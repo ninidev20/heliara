@@ -18,7 +18,9 @@ function frases(s: string) {
 	for (const m of s.matchAll(/\bT\(/g)) { let i = m.index + 2, n = 1; const de = i; while (n && i < s.length) { const c = s[i]; if (c === "'") { let k = i + 1; while (s[k] !== "'") k += s[k] === '\\' ? 2 : 1; i = k; } else if (c === '(') n++; else if (c === ')') n--; i++; } for (const q of s.slice(de, i - 1).matchAll(/'((?:[^'\\]|\\.)*)'/g)) r.push(q[1]); }
 	return r;
 }
-const datos = () => [LEMA, ...MAPAS.flatMap((m) => [m.nombre, m.lugar, m.voz.ultima, m.voz.tu, m.voz.tuQue, `¡{0} ${m.voz.otro}`, m.voz.cierra, m.voz.atajo, m.voz.llena, ...objetosDe(pistaDe(m.id).datos).flatMap((o) => [o.nombre, o.que, o.cargado])]), ...PILOTOS.flatMap((p) => [p.que, p.genio]), ...CARROS.map((c) => c.mana), ...PINTURAS.flatMap((p) => [p.nombre, p.como]), ...COPAS.map((c) => c.nombre), ...RETOS.flatMap((r) => [r.nombre, r.que]), ...PASOS.map((p) => p.que), ...ACCIONES.map((a) => a[1])];
+/** Listas de frases que se pintan con una variable. */
+const frasesDe = (f: string) => [...readFileSync(f, 'utf8').match(/trae = \[(.*?)\]/s)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const datos = () => [LEMA, ...MAPAS.flatMap((m) => [m.nombre, m.lugar, m.voz.ultima, m.voz.tu, m.voz.tuQue, `¡{0} ${m.voz.otro}`, m.voz.cierra, m.voz.atajo, m.voz.llena, ...objetosDe(pistaDe(m.id).datos).flatMap((o) => [o.nombre, o.que, o.cargado])]), ...PILOTOS.flatMap((p) => [p.que, p.genio]), ...CARROS.map((c) => c.mana), ...PINTURAS.flatMap((p) => [p.nombre, p.como]), ...COPAS.map((c) => c.nombre), ...RETOS.flatMap((r) => [r.nombre, r.que]), ...PASOS.map((p) => p.que), ...ACCIONES.map((a) => a[1]), ...frasesDe('src/interfaz/Completo.svelte')];
 
 test('todo lo que se lee está en inglés', () => {
 	const usadas = new Set([...archivos.flatMap((f) => frases(readFileSync(f, 'utf8'))), ...datos()].filter((q) => /\p{L}{2}/u.test(q))), clave = /^[a-z]+$/;

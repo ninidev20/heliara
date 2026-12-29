@@ -55,3 +55,31 @@ test('amigos por código: carrera completa, uno se va a la mitad, revancha', asy
 	a.l.empezar(); await duerme(500); expect(a.fin).toBe(false); expect(a.c!.t).toBeLessThan(0); a.irse(); b.irse();
 }, 140_000);
 test('desconocidos: caen juntos, arranca sola y se completa con rivales', async () => { const l = [new Cliente('azar', 'Uno'), new Cliente('azar', 'Dos')]; await duerme(400); expect(l[0].l.codigo).toBe(l[1].l.codigo); expect(l[0].l.en).toBeLessThanOrEqual(10); const t0 = performance.now(); while (!l.every((q) => q.c) && performance.now() - t0 < 14_000) await duerme(100); expect(l.every((q) => q.c!.carros.length === 6)).toBe(true); const tarde = new Cliente('azar', 'Tarde'); await duerme(300); expect(tarde.l.codigo).not.toBe(l[0].l.codigo); for (const q of [...l, tarde]) q.irse(); }, 30_000);
+/** Una sala en memoria, sin red: lo que se le dice a cada quien queda en su lista. */
+function enSala(privada: boolean, semilla = 5) {
+	const s = new Sala('ABCDE', privada, semilla), une = (nombre: string, llave?: string) => { const oye: any[] = [], p = s.entrar((d) => { if (typeof d === 'string') oye.push(JSON.parse(d)); }, () => {}); s.llega(p, JSON.stringify({ que: 'hola', v: VERSION, nombre, piloto: 0, modelo: 0, mapa: 'selva', llave })); return { p, oye, di: (m: object) => s.llega(p, JSON.stringify(m)), u: (q: string) => oye.filter((m) => m.que === q).at(-1) }; };
+	return { s, une, pasa: (t: number) => { for (let i = 0; i < t * 30; i++) s.pasar(1 / 30); } };
+}
+test('se vota la pista: gana la más votada, y sin votos corre la de quien abrió la sala', () => {
+	const { s, une } = enSala(true), a = une('Ana'), b = une('Beto'), c = une('Caro'); expect(a.u('sala').opciones.length).toBe(6); const n = (m: string) => a.u('sala').opciones.indexOf(m);
+	a.di({ que: 'voto', n: n('costa') }); b.di({ que: 'voto', n: n('ciudad') }); c.di({ que: 'voto', n: n('ciudad') }); c.di({ que: 'voto', n: 77 }); expect(a.u('sala').gente.map((g: any) => g.voto)).toEqual([n('costa'), n('ciudad'), n('ciudad')]);
+	a.di({ que: 'empezar' }); expect(s.mapa).toBe('ciudad'); expect(b.u('larga').mapa).toBe('ciudad');
+	const q = enSala(true), d = q.une('Dina'); d.di({ que: 'empezar' }); expect(q.s.mapa).toBe('selva');
+	const z = enSala(false, 9), e = z.une('Eva'); expect(new Set(e.u('sala').opciones).size).toBe(3); e.di({ que: 'voto', n: 2 }); z.pasa(21); expect(e.u('larga').mapa).toBe(e.oye.find((m) => m.que === 'sala').opciones[2]);
+});
+test('los gestos llegan a todos, uno por vez y solo los de la lista', () => { const { une, pasa } = enSala(true), a = une('Ana'), b = une('Beto'); a.di({ que: 'gesto', n: 1 }); a.di({ que: 'gesto', n: 2 }); a.di({ que: 'gesto', n: 'hola' }); a.di({ que: 'gesto', n: 9 }); expect(b.oye.filter((m) => m.que === 'gesto')).toEqual([{ que: 'gesto', de: a.p.id, n: 1 }]); pasa(1.3); a.di({ que: 'gesto', n: 2 }); expect(b.u('gesto').n).toBe(2); });
+test('si se va la señal: un rival sigue tu carro, y al volver con tu llave lo recuperas', () => {
+	const { s, une, pasa } = enSala(true), a = une('Ana'), b = une('Beto'), llave = b.u('sala').llave; expect(a.oye.some((m) => JSON.stringify(m).includes(llave))).toBe(false);
+	a.di({ que: 'empezar' }); const vivo = (q: typeof a) => q.di({ que: 'eco', t: 1 }), lugar = b.p.puesto; for (let i = 0; i < 6; i++) { pasa(1); vivo(a); vivo(b); }
+	s.cortar(b.p); const c = s.carrera!.carros[lugar], x = c.prog; expect(c.quien).toBe('bot'); expect(a.u('sala').gente[1].cayo).toBe(true); for (let i = 0; i < 8; i++) { pasa(1); vivo(a); } expect(c.prog).toBeGreaterThan(x + 40);
+	const ladron = une('Beto', 'otra-llave'); expect(ladron.u('sala').tu).not.toBe(b.p.id); const v = une('Beto', llave); expect(v.u('sala').tu).toBe(b.p.id); expect(c.quien).toBe('red'); expect(a.u('sala').gente[1].cayo).toBe(false); expect(s.gente.size).toBe(3);
+	s.cortar(b.p); expect(c.quien).toBe('red');
+	s.cortar(v.p); for (let i = 0; i < 22; i++) { pasa(1); vivo(a); vivo(ladron); } expect(s.gente.size).toBe(2); expect(une('Beto', llave).u('sala').tu).not.toBe(b.p.id);
+});
+test('quien vuelve cuando ya terminaron recibe la tabla', () => { const { s, une } = enSala(true), a = une('Ana'), b = une('Beto'), llave = b.u('sala').llave; a.di({ que: 'empezar' }); s.cortar(b.p); s.carrera!.fin = true; s.pasar(1 / 30); expect(b.u('fin')).toBeUndefined(); expect(une('Beto', llave).u('fin').tabla.length).toBe(6); });
+test('con la red de verdad: se corta a media carrera, vuelve sola y termina', async () => {
+	let cable: { cerrar(): void } | null = null, cortes = 0, vueltas = 0, mia: Carrera | null = null, tu = -1, tabla = 0; const con = (a: string) => (o: Parameters<ReturnType<typeof porCable>>[0]) => (cable = porCable(url + a)(o)) as ReturnType<ReturnType<typeof porCable>>;
+	const l: Linea = new Linea(con('nueva'), { nombre: 'Ida', piloto: 0, modelo: 0, pintura: 0, mapa: 'costa' }, { sala: () => {}, larga: (p, s, t0, t, v, m) => { mia = new Carrera(pistaDe(m), p, s, 'normal', v); mia.t = t; tu = t0; }, fin: () => { tabla = l.tabla.length; }, cierra: () => { tabla = -1; }, corte: () => { cortes++; }, vuelve: () => { vueltas++; } }, undefined, (c) => con(`sala/${c}`));
+	await duerme(250); l.empezar(); await duerme(6000); expect(tu).toBeGreaterThanOrEqual(0); cable!.cerrar(); await duerme(1500); expect([cortes, vueltas, l.cortada, l.estado]).toEqual([1, 1, false, 'corriendo']); const sala = [...srv.salas.values()].find((s) => s.codigo === l.codigo)!; l.despues(mia!, mia!.carros[tu]); await duerme(200); expect(sala.gente.size).toBe(1); expect(sala.carrera!.carros[tu].quien).toBe('red'); l.cerrar(); await duerme(300); expect(srv.salas.has(l.codigo)).toBe(false); expect(tabla).toBe(0);
+}, 20_000);
+test('una sala de la demo solo corre en lo que trae la demo', () => { const oye: any[] = [], s = new Sala('ABCDE', true, 3, undefined, ['costa']), p = s.entrar((d) => { if (typeof d === 'string') oye.push(JSON.parse(d)); }, () => {}); s.llega(p, JSON.stringify({ que: 'hola', v: VERSION, nombre: 'Ana', piloto: 0, modelo: 0, mapa: 'selva' })); s.llega(p, '{"que":"empezar"}'); expect(oye.find((m) => m.que === 'sala').opciones).toEqual(['costa']); expect(oye.find((m) => m.que === 'larga').mapa).toBe('costa'); });

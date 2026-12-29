@@ -122,10 +122,13 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Entra:** la sexta pista, con la calle pasando por la boca de un diablico, cinco carrozas que se meten a la pista cuando sale el desfile y la plaza como atajo; el culeco, que moja y empuja a quien tengas cerca; eliminación (cada 25 segundos sale el último); doce retos cortos, dos por pista, con medallas; y dos copas más, una de ellas con las seis pistas.
 **Está lista cuando:** las seis pistas tienen un cambio distinto de verdad y todas se ganan con cualquier carro. El oro de contrarreloj sale con los seis carros en las seis pistas.
 
-### 0.11 · Con gente de verdad
+### 🟡 0.11 · Con gente de verdad (lista y apagada)
 **Pedido de NiniDev20 (28 de diciembre de 2026):** que se pueda jugar solo, con amigos o con gente al azar, como en Pumzaka.
 **Entra:** encender las salas, con visto bueno; amigos por enlace, lobby de desconocidos, escoger pista por votación, gestos rápidos sin chat escrito, reconexión si se cae la señal.
 **Está lista cuando:** dos aparatos reales en redes distintas terminan cinco carreras seguidas viendo lo mismo, y hay un aviso claro si se acaba el cupo gratis del día.
+**Cómo quedó:** el menú pregunta con quién corres. Con amigos se entra por enlace o código y se vota entre todas las pistas; con gente se vota entre tres. Hay seis gestos y ningún chat escrito, y se pueden esconder. A quien pierde la señal se le guarda el puesto 20 segundos y un rival maneja su carro mientras tanto. Todo esto son decisiones propuestas, salvo jugar solo, con amigos o con gente, que lo pidió NiniDev20.
+**Lo que aguanta el cupo gratis de Cloudflare, calculado:** cada persona manda unos 16 mensajes por segundo y cada 20 cuentan como una solicitud. Una carrera de seis personas gasta unas 500 de las 100 000 del día, así que alcanza para unas 200 carreras llenas o unas 600 de a dos. Se renueva a las 7 de la noche, hora de Panamá.
+**Falta:** el visto bueno para publicar y encender, y probar con dos aparatos reales en redes distintas.
 
 ### ✅ 0.12 · Que se sienta terminada
 **Entra:**
@@ -140,6 +143,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Falta, con gente y aparatos de verdad:** revisar el sonido de oído, medir un teléfono modesto, probar un control en la mano y ver a alguien nuevo terminar su primera carrera.
 
 ### 0.13 · Cuenta y compra
+**Ya está:** la demo sabe qué deja correr. Se puede mirar todo, pero lo demás sale con candado y sin precio. En `cloudflare.config.ts` hay tres versiones: demo sin salas, demo con salas y completa.
 **Entra:** entrar con la cuenta NiniDev20, guardar el avance en la cuenta y en el aparato, desbloquear con la compra, regalar una copia, recuperar la compra en otro aparato. El pago va por la misma tienda que Noctara.
 **Está lista cuando:** una compra de prueba desbloquea, se recupera en otro aparato y nadie sin compra pasa de la demo. Queda apagado hasta el visto bueno.
 
@@ -157,7 +161,7 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 
 ## Medidas de hoy (0.12)
 
-- Primera carga: 154 KB con gzip, con las seis pistas y los dos idiomas adentro.
+- Primera carga: 160 KB con gzip, con las seis pistas y los dos idiomas adentro.
 - La revisión de GitHub abre el juego compilado en Chromium, Firefox y WebKit: menús, escuela, carrera y opciones, en computadora y en tres tamaños de teléfono, sin errores ni botones montados.
 - En esas máquinas, que no tienen tarjeta de video, se puede jugar entre 0,5 y 1,5 segundos después de abrir.
 - Contrarreloj: un fantasma guardado pesa 14 KB en el aparato y se aparta de tu recorrido 5 cm como mucho. El oro pide 1:28 en Costa Mangle y 1:54 en Selva de niebla; a todo dar, un piloto del juego lo logra con los seis carros por entre medio segundo y tres segundos. Falta ver cuánto le cuesta a una persona.

@@ -13,12 +13,14 @@ import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAP
 import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
+import { GESTOS } from '../red/cable';
 import { Linea, porCable } from '../red/linea';
 import { claveMarca, cuanto, ganada, guardarAjustes, guardarFantasma, leerAjustes, leerFantasma, tiemposDe, type Ajustes } from './ajustes';
 import { Chispas, NIVEL, NIVEL_CLARO, TONOS } from './chispas';
 import { Controles, type Aparato } from './controles';
 import { Sonido } from './sonido';
 import { enIngles, hablar, nombreTecla, T, terminacion } from './idioma.svelte';
+import { acceso } from './acceso.svelte';
 import { Escuela, PASOS } from '../nucleo/escuela';
 import { Foco } from './foco';
 import { teclaDe, type Accion } from './teclas';
@@ -75,7 +77,7 @@ export class Juego {
 	private tarde = 0; private avisoHasta = 0; private escala = 1; private lentos = 0; private rapidos = 0; private pedido = false; private espera = 0;
 	private k = 1; private diceHasta = 0; private explicados = new Set<number>(); private contados = 0; private desdeCuenta = 0;
 	constructor(private lienzo: HTMLCanvasElement) {
-		this.controles = new Controles({ pausa: () => this.pausar(), volver: () => this.volver(), aparato: (a) => (this.aparato = a), timon: (p) => (this.timon = p) });
+		this.controles = new Controles({ pausa: () => this.pausar(), habla: (n) => { if (!this.linea) return; if (n < 0) this.hablando = !this.hablando; else this.linea.gesto(n); }, volver: () => this.volver(), aparato: (a) => (this.aparato = a), timon: (p) => (this.timon = p) });
 		this.aplicar(); this.aparato = this.controles.aparato; this.pista = pistaDe(this.ajustes.mapa);
 		Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos });
 		document.addEventListener('visibilitychange', () => { this.sonido.callar(document.hidden); if (document.hidden && this.pantalla === 'carrera' && !this.linea) this.pausar(); });
@@ -117,7 +119,7 @@ export class Juego {
 	private alturaDe: (x: number, z: number) => number = () => 0;
 	/** Computadora que dibuja con el procesador: arranca ligero en vez de descubrirlo a mitad de la carrera. */
 	private sinTarjeta = false;
-	private ponerCalidad() { const c = this.ajustes.calidad, movil = matchMedia('(pointer: coarse)').matches; const lerdo = c === 'auto' && this.sinTarjeta, fino = c === 'alta' || (c === 'auto' && !movil && !lerdo); if (this.pintor.fino !== fino) this.pintor.calidad(fino); this.escala = c === 'baja' ? 0.7 : lerdo ? 0.6 : 1; this.chispas.tope = fino ? 700 : 320; this.medida.calidad = fino ? 'alta' : 'ligera'; }
+	private ponerCalidad() { const c = this.ajustes.calidad, movil = matchMedia('(pointer: coarse)').matches; const lerdo = c === 'auto' && this.sinTarjeta, fino = c === 'alta' || (c === 'auto' && !movil && !lerdo); if (this.pintor.fino !== fino) this.pintor.calidad(fino); this.escala = c === 'baja' ? 0.7 : lerdo ? 0.5 : 1; this.chispas.tope = fino ? 700 : 320; this.medida.calidad = fino ? 'alta' : 'ligera'; }
 	/** Una malla por cada pareja de piloto y carro que corre. */
 	private hechos = new Map<string, Malla>();
 	private vestir() {
@@ -136,7 +138,7 @@ export class Juego {
 		// Sales de último: se gana adelantando.
 		const pr = this.modo === 'reto' && !gente0 ? this.prueba : null, clase = this.modo === 'escuela' && !gente0 && this.pantalla !== 'menu', solo = (this.modo === 'reloj' && !gente0) || !!(pr && !pr.rivales) || clase; this.clase = clase ? new Escuela() : null; this.vigia = pr ? new Vigia(pr) : null;
 		const copa = this.modo === 'copa' && !gente0 ? this.corrida : null; if (copa) this.filas = parrilla(copa);
-		const gente = gente0 ?? (copa ? this.filas.map((i) => copa.gente[i]) : null) ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || T('Tú'), piloto: this.ajustes.piloto, modelo: pr?.modelo ?? this.ajustes.modelo, pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return solo ? [l[0]] : [...l.slice(1), l[0]]; })();
+		const gente = gente0 ?? (copa ? this.filas.map((i) => copa.gente[i]) : null) ?? (() => { const l = completar([{ nombre: this.ajustes.nombre || T('Tú'), ...(this.pantalla === 'menu' ? { piloto: this.ajustes.piloto, modelo: this.ajustes.modelo } : { ...this.conQue, ...(pr?.modelo === undefined ? {} : { modelo: pr.modelo }) }), pintura: this.pantalla === 'menu' ? this.ajustes.pintura : this.puesta, quien: 'tu' }], this.semilla); return solo ? [l[0]] : [...l.slice(1), l[0]]; })();
 		this.pinturas = gente.map((g) => g.pintura ?? 0);
 		this.carrera = new Carrera(this.pista, gente, this.semilla, copa?.dificultad ?? this.ajustes.dificultad, vueltas ?? (pr || clase || this.modo === 'elimina' ? 99 : undefined), !solo || !!pr || clase, this.modo === 'elimina' && !gente0 ? 25 : 0);
 		if (pr?.abierto) { this.carrera.ultima = this.carrera.abierto = true; this.carrera.cambio = 1; }
@@ -167,14 +169,16 @@ export class Juego {
 	escuela() { this.modo = 'escuela'; this.jugar(); }
 	/** Cómo se llama el botón de cada cosa en el aparato que se está usando. */
 	boton(a: Accion) { return this.aparato === 'tactil' && (a === 'turbo' || a === 'derrapa') ? T(a === 'turbo' ? 'Turbo' : 'Derrapar') : this.aparato === 'control' ? ({ turbo: 'X', derrapa: 'RB', objeto: 'Y' } as Partial<Record<Accion, string>>)[a] ?? '' : nombreTecla(teclaDe(this.ajustes.teclas, a)); }
+	/** Lo que se quiere correr ahora, ¿viene en lo que esta persona tiene? */
+	private get abierta() { return this.modo === 'copa' ? !this.corrida || copaDe(this.corrida.copa).mapas.every(acceso.mapa) : acceso.mapa(this.modo === 'escuela' ? 'costa' : this.modo === 'reto' && this.prueba ? this.prueba.mapa : this.pista.datos.id); }
 	jugar() {
-		this.sonido.abrir();
+		this.sonido.abrir(); if (!this.abierta) { this.muestra = true; this.pedido = false; if (this.pantalla === 'menu') this.modo = 'carrera'; return; }
 		if (this.listo !== 1) { this.pedido = true; return; }
 		// En copa y en los retos, primero hay que estar en la pista que toca.
 		if ((this.modo === 'copa' && this.corrida) || (this.modo === 'reto' && this.prueba) || this.modo === 'escuela') { const id = this.modo === 'escuela' ? 'costa' : this.modo === 'copa' ? copaDe(this.corrida!.copa).mapas[vaEn(this.corrida!)] : this.prueba!.mapa; if (id !== this.pista.datos.id) { this.pedido = true; this.pantalla = 'espera'; void this.irA(MAPAS.findIndex((m) => m.id === id)); return; } }
-		this.pedido = false; if (this.modo === 'escuela') this.pantalla = 'espera'; this.nueva(); this.empezar();
+		this.pedido = false; if (this.pantalla === 'menu') this.pantalla = 'espera'; this.nueva(); this.empezar();
 	}
-	nuevaCopa(id: string) { const a = this.ajustes; this.semilla = (this.semilla * 48271 + 11) >>> 0; this.corrida = empezarCopa(id, { nombre: a.nombre || T('Tú'), piloto: a.piloto, modelo: a.modelo, pintura: this.puesta, quien: 'tu' }, a.dificultad, this.semilla); this.guardarCopa(); this.modo = 'copa'; this.jugar(); }
+	nuevaCopa(id: string) { const a = this.ajustes; this.semilla = (this.semilla * 48271 + 11) >>> 0; this.corrida = empezarCopa(id, { nombre: a.nombre || T('Tú'), ...this.conQue, pintura: this.puesta, quien: 'tu' }, a.dificultad, this.semilla); this.guardarCopa(); this.modo = 'copa'; this.jugar(); }
 	seguirCopa() { if (!this.ajustes.copa) return; this.corrida = $state.snapshot(this.ajustes.copa) as Corrida; this.modo = 'copa'; this.jugar(); }
 	dejarCopa() { this.corrida = null; this.guardarCopa(); }
 	private guardarCopa() { this.ajustes.copa = this.corrida && !acabada(this.corrida) ? this.corrida : null; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
@@ -190,25 +194,41 @@ export class Juego {
 	 this.pantalla = 'carrera'; this.controles.activo = true; this.controles.soltar(); this.sonido.suena = true; this.sonido.prisa = 1; this.hud.vuelta = 1; this.ponerCamara(true); }
 	/** Dirección del servidor de carreras. Vacía mientras esté apagado. */
 	readonly servidor = document.querySelector<HTMLMetaElement>('meta[name="heliara:linea"]')?.content ?? '';
-	sala = $state.raw<{ mapa: string; codigo: string; privada: boolean; jefe: boolean; en: number | null; corriendo: boolean; gente: { nombre: string; yo: boolean }[] } | null>(null);
+	sala = $state.raw<{ mapa: string; codigo: string; privada: boolean; jefe: boolean; en: number | null; corriendo: boolean; opciones: string[]; gente: { id: number; nombre: string; yo: boolean; voto: number; cayo: boolean }[] } | null>(null);
 	porque = $state('');
+	/** Si está abierta la hoja que cuenta lo que trae el juego completo. */
+	muestra = $state(false);
+	/** El piloto y el carro con que de verdad corre: en la demo no todos están. */
+	private get conQue() { const a = this.ajustes; return { piloto: acceso.piloto(a.piloto) ? a.piloto : 0, modelo: acceso.modelo(a.modelo) ? a.modelo : 0 }; }
+	/** Con quién quiere correr, según el menú. */
+	quien = $state<'solo' | 'amigos' | 'gente'>('solo');
+	/** Lo último que dijo cada quien, un ratito. */
+	dichos = $state.raw<{ k: number; de: number; nombre: string; n: number }[]>([]); private nDicho = 0; hablando = $state(false); sinSenal = $state(false);
+	gesto(n: number): string { return GESTOS[n] ?? ''; }
+	dichoDe(nombre: string) { const d = this.dichos.find((q) => q.nombre === nombre); return d ? this.gesto(d.n) : ''; }
 	/** Entra a una carrera con otra gente: 'azar', 'nueva' o 'sala/CÓDIGO'. */
 	conectar(a: string) {
 		if (!this.servidor) { this.porque = 'apagado'; return; }
-		this.modo = 'carrera'; this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.pantalla = 'sala';
-		const l: Linea = new Linea(porCable(new URL(this.servidor + a, location.href).href.replace(/^http/, 'ws')), { nombre: this.ajustes.nombre, piloto: this.ajustes.piloto, modelo: this.ajustes.modelo, pintura: this.puesta, mapa: this.pista.datos.id }, {
-			sala: () => { this.sala = { mapa: pistaDe(l.mapa).datos.nombre, codigo: l.codigo, privada: l.privada, jefe: l.jefe === l.tu, en: l.en, corriendo: l.corriendo, gente: l.gente.map((g) => ({ nombre: g.nombre, yo: g.id === l.tu })) }; },
+		this.modo = 'carrera'; this.sonido.abrir(); this.linea?.cerrar(); this.sala = null; this.porque = ''; this.dichos = []; this.hablando = this.sinSenal = false; this.pantalla = 'sala'; const cable = (q: string) => porCable(new URL(this.servidor + q, location.href).href.replace(/^http/, 'ws'));
+		const l: Linea = new Linea(cable(a), { nombre: this.ajustes.nombre, ...this.conQue, pintura: this.puesta, mapa: this.pista.datos.id }, {
+			sala: () => { this.sala = { mapa: pistaDe(l.mapa).datos.nombre, codigo: l.codigo, privada: l.privada, jefe: l.jefe === l.tu, en: l.en, corriendo: l.corriendo, opciones: l.opciones, gente: l.gente.map((g) => ({ id: g.id, nombre: g.nombre, yo: g.id === l.tu, voto: g.voto, cayo: g.cayo })) }; },
 			larga: (p, semilla, tu, t, vueltas, mapa) => { void (async () => { if (tu < 0) return; if (mapa !== this.pista.datos.id) { this.pista = pistaDe(mapa); this.nueva(p, semilla, tu, vueltas); await this.poner(); if (this.linea !== l) return; } this.nueva(p, semilla, tu, vueltas); this.carrera.t = t; this.empezar(); })(); },
 			fin: () => { const c = this.carrera; for (const q of l.tabla) c.carros[q.i].llego = q.t; c.orden = l.tabla.map((q) => q.i); c.fin = true; if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.terminar(); else this.hacerTabla(); },
-			cierra: (por) => { this.linea = null; this.sala = null; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
-		});
+			// Mientras vuelve la señal, los demás los sigue moviendo este aparato.
+			corte: () => { this.sinSenal = true; if (l.estado === 'corriendo' && !this.carrera.fin) for (const c of this.carrera.carros) if (c !== this.yo && !c.llego) { c.quien = 'bot'; this.carrera.hacerBot(c); } },
+			vuelve: () => { this.sinSenal = false; for (const c of this.carrera.carros) if (c !== this.yo && c.quien === 'bot') { c.quien = 'red'; this.carrera.bots.delete(c.id); } if (this.pantalla === 'carrera') this.avisar(T('¡Volviste!'), '', 1.2); },
+			gesto: (de, n) => { const g = l.gente.find((q) => q.id === de); if (!g || !this.ajustes.gestos) return; const k = ++this.nDicho; this.dichos = [...this.dichos.filter((d) => d.de !== de), { k, de, nombre: g.nombre, n }].slice(-4); setTimeout(() => (this.dichos = this.dichos.filter((d) => d.k !== k)), 2600); },
+			cierra: (por) => { if (por === 'red' && this.pantalla === 'sala') void this.preguntar(); this.linea = null; this.sala = null; this.sinSenal = this.hablando = false; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
+		}, undefined, (codigo) => cable(`sala/${codigo}`));
 		this.linea = l;
 	}
+	/** No se pudo entrar: puede ser la conexión, o que se llenó el cupo gratis del día. */
+	private async preguntar() { try { const r = await fetch(new URL(`${this.servidor}estado`, location.href)); if (!r.ok && (r.status === 429 || /1027/.test(await r.text())) && this.porque === 'red') this.porque = 'cupo'; } catch { /* es la conexión */ } }
 	/** Si se cae la conexión, la carrera sigue: los demás pasan a ser rivales de relleno. */
 	private soloBots() { for (const c of this.carrera.carros) if (c !== this.yo) { c.quien = 'bot'; this.carrera.hacerBot(c); } this.carrera.manda = true; this.avisar(T('Se cayó la conexión'), T('Sigues contra rivales del juego'), 3); }
 	pausar() { if (this.pantalla !== 'carrera' || this.yo.llego) return; this.pantalla = 'pausa'; this.controles.activo = !!this.linea; this.controles.soltar(); this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	seguir() { if (this.pantalla !== 'pausa') return; this.pantalla = 'carrera'; this.controles.activo = true; this.sonido.abrir(); this.sonido.suena = true; }
-	salir() { this.linea?.cerrar(); this.linea = null; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
+	salir() { this.linea?.cerrar(); this.linea = null; this.sinSenal = this.hablando = false; this.modo = 'carrera'; this.corrida = null; this.pantalla = 'menu'; this.nueva(); this.controles.activo = false; this.sonido.suena = false; this.sonido.seguir(0, false, false, false); }
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	private aplicar() { const a = this.ajustes; hablar(a.idioma); this.controles.poner($state.snapshot(a.teclas), a.zurdo, a.solo); }
@@ -234,12 +254,13 @@ export class Juego {
 		this.pintar(dt);
 		this.contar();
 	};
+	private porSegundo = 60;
 	private medir(dt: number) {
-		this.medida.cuadros = Math.round(mezclar(this.medida.cuadros || 60, 1 / Math.max(dt, 0.001), 0.04));
+		this.porSegundo = mezclar(this.porSegundo, 1 / Math.max(dt, 0.001), 0.04); this.medida.cuadros = Math.round(this.porSegundo);
 		if (this.ajustes.calidad !== 'auto' || this.pantalla !== 'carrera') return;
 		// Si el aparato no alcanza, primero baja la nitidez; si aún así no llega, la luz.
 		if (dt > 1 / 42) { this.lentos += dt > 1 / 28 ? 3 : 1; this.rapidos = 0; } else { this.lentos = Math.max(0, this.lentos - 0.5); this.rapidos++; }
-		if (this.lentos > 45) { this.lentos = 0; if (this.escala > 0.6) this.escala -= 0.14; else if (this.pintor.fino) { this.pintor.calidad(false); this.medida.calidad = 'ligera'; this.escala = 0.8; } }
+		if (this.lentos > 45) { this.lentos = 0; if (this.escala > (this.sinTarjeta ? 0.36 : 0.6)) this.escala -= this.sinTarjeta ? 0.07 : 0.14; else if (this.pintor.fino) { this.pintor.calidad(false); this.medida.calidad = 'ligera'; this.escala = 0.8; } }
 	}
 	private tic() {
 		const c = this.carrera, yo = this.yo, l = this.linea;

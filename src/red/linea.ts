@@ -14,43 +14,64 @@ export interface Avisos {
 	larga(parrilla: Inscrito[], semilla: number, tu: number, t: number, vueltas: number, mapa: string): void;
 	fin(): void;
 	cierra(por: string): void;
+	/** Se fue la señal en plena sala: se está tratando de volver. */
+	corte?(): void;
+	vuelve?(): void;
+	gesto?(de: number, n: number): void;
 }
+/** Cada cuánto se intenta volver, en segundos. Entre todos caben en lo que la sala guarda el puesto. */
+const INTENTOS = [0.4, 1.5, 3, 4, 5];
 /** Cuánto atrás se ve a los demás, en segundos. */
 const ATRAS = 0.13;
 
 export class Linea {
 	estado: 'conectando' | 'sala' | 'corriendo' | 'fin' | 'cerrada' = 'conectando';
-	codigo = ''; mapa = ''; privada = false; tu = -1; jefe = -1; en: number | null = null; corriendo = false; gente: Gente[] = [];
+	codigo = ''; mapa = ''; privada = false; tu = -1; jefe = -1; en: number | null = null; corriendo = false; gente: Gente[] = []; opciones: string[] = [];
+	/** Sin señal, mientras se intenta volver. */
+	cortada = false; private llave = ''; private intento = 0; private vez = 0; private late: ReturnType<typeof setInterval>;
 	/** Ida y vuelta, en segundos. */
 	ping = 0;
 	private e: Enchufe; private puestos: Puesto[] = []; private fotos: { t: number; carros: Estado[]; abierto: boolean; cosas: Suelta[] }[] = []; private pasos: Carrera['llegaron'] = [];
 	private falta = 0; private ecos = 0; private yo = -1; private salto = 0; private ahora: () => number;
-	constructor(conectar: Conectar, saludo: { nombre: string; piloto: number; modelo: number; pintura: number; mapa: string }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000) {
-		this.ahora = ahora;
-		this.e = conectar({ abre: () => this.decir({ que: 'hola', v: VERSION, ...saludo }), llega: (d) => (typeof d === 'string' ? this.oir(d) : this.foto(d)), cierra: () => this.acabar('red') });
+	constructor(conectar: Conectar, private saludo: { nombre: string; piloto: number; modelo: number; pintura: number; mapa: string }, private avisos: Avisos, ahora: () => number = () => performance.now() / 1000, /** Cómo volver a la sala si se corta. */ private otra?: (codigo: string) => Conectar) {
+		this.ahora = ahora; this.e = this.enchufar(conectar);
+		this.late = setInterval(() => { if (this.estado !== 'cerrada' && this.estado !== 'conectando' && !this.cortada) this.decir({ que: 'eco', t: this.ahora() }); }, 5000);
 	}
+	private enchufar(c: Conectar) {
+		const n = ++this.vez, mia = () => n === this.vez;
+		return c({ abre: () => { if (mia()) this.decir({ que: 'hola', v: VERSION, ...this.saludo, ...(this.llave ? { llave: this.llave } : {}) }); }, llega: (d) => { if (mia()) { if (typeof d === 'string') this.oir(d); else this.foto(d); } }, cierra: () => { if (mia()) this.corte(); } });
+	}
+	private corte() {
+		if (this.estado === 'cerrada') return;
+		if (!this.otra || !this.llave || this.intento >= INTENTOS.length) { this.acabar('red'); return; }
+		if (!this.cortada) { this.cortada = true; this.avisos.corte?.(); }
+		setTimeout(() => { if (this.estado !== 'cerrada') this.e = this.enchufar(this.otra!(this.codigo)); }, INTENTOS[this.intento++] * 1000);
+	}
+	votar(n: number) { this.decir({ que: 'voto', n }); }
+	gesto(n: number) { this.decir({ que: 'gesto', n }); }
 	private decir(m: object) { this.e.enviar(JSON.stringify(m)); }
 	empezar() { this.decir({ que: 'empezar' }); }
-	cerrar() { if (this.estado === 'cerrada') return; this.estado = 'cerrada'; this.e.cerrar(); }
-	private acabar(por: string) { if (this.estado === 'cerrada') return; this.estado = 'cerrada'; this.e.cerrar(); this.avisos.cierra(por); }
+	cerrar() { if (this.estado === 'cerrada') return; this.decir({ que: 'chao' }); this.estado = 'cerrada'; clearInterval(this.late); this.e.cerrar(); }
+	private acabar(por: string) { if (this.estado === 'cerrada') return; this.estado = 'cerrada'; clearInterval(this.late); this.e.cerrar(); this.avisos.cierra(por); }
 	esBot(i: number) { return this.puestos[i]?.de === -1; }
 	private oir(s: string) {
 		let m: DelServidor; try { m = JSON.parse(s); } catch { return; }
-		if (m.que === 'sala') { Object.assign(this, { codigo: m.codigo, mapa: m.mapa, privada: m.privada, tu: m.tu, jefe: m.jefe, gente: m.gente, en: m.en, corriendo: m.corriendo }); if (this.estado === 'conectando') this.estado = 'sala'; this.avisos.sala(); }
+		if (m.que === 'sala') { Object.assign(this, { codigo: m.codigo, mapa: m.mapa, privada: m.privada, tu: m.tu, jefe: m.jefe, gente: m.gente, en: m.en, corriendo: m.corriendo, opciones: m.opciones, llave: m.llave }); if (this.cortada) { this.cortada = false; this.intento = 0; this.fotos = []; this.avisos.vuelve?.(); } if (this.estado === 'conectando') this.estado = 'sala'; this.avisos.sala(); }
 		else if (m.que === 'larga') {
 			this.puestos = m.parrilla; this.fotos = []; this.pasos = []; this.estado = 'corriendo'; this.yo = m.parrilla.findIndex((p) => p.de === this.tu); this.salto = 0;
 			this.avisos.larga(m.parrilla.map((p, i) => ({ nombre: p.nombre, piloto: p.piloto, modelo: p.modelo, pintura: p.pintura, quien: i === this.yo ? 'tu' : 'red' })), m.semilla, this.yo, m.t, m.vueltas, m.mapa);
 		} else if (m.que === 'pasa') this.pasos.push(...m.l);
 		else if (m.que === 'fin') { this.estado = 'fin'; this.tabla = m.tabla; this.avisos.fin(); }
 		else if (m.que === 'eco') { const p = this.ahora() - m.t; this.ping = this.ping ? mezclar(this.ping, p, 0.2) : p; }
-		else if (m.que === 'no') this.acabar(m.por);
+		else if (m.que === 'gesto') this.avisos.gesto?.(m.de, m.n);
+		else if (m.que === 'no') this.acabar(this.cortada && m.por !== 'version' ? 'red' : m.por);
 	}
 	tabla: { i: number; t: number }[] = [];
 	private foto(b: ArrayBuffer) { const f = leerFoto(b); if (!f) return; const u = this.fotos[this.fotos.length - 1]; if (u && f.t <= u.t) return; this.fotos.push(f); if (this.fotos.length > 12) this.fotos.shift(); }
 
 	/** Antes de cada tic: pone a los demás donde van y ajusta el reloj con el de la sala. */
 	antes(c: Carrera, dt: number) {
-		c.manda = false; c.llegaron.push(...this.pasos.filter(([i]) => c.carros[i])); this.pasos = [];
+		c.manda = false; if (this.cortada) return; c.llegaron.push(...this.pasos.filter(([i]) => c.carros[i])); this.pasos = [];
 		const u = this.fotos[this.fotos.length - 1]; if (!u) return;
 		const debe = u.t + this.ping / 2 - c.t;
 		if (Math.abs(debe) > 0.5) c.t += debe; else c.t += topar(debe, -0.002, 0.002);
@@ -74,7 +95,7 @@ export class Linea {
 	}
 	/** Después de cada tic: manda tu carro. */
 	despues(c: Carrera, yo: Carro) {
-		if (this.estado !== 'corriendo') return;
+		if (this.estado !== 'corriendo' || this.cortada) { c.pide = null; c.pideMarea = false; return; }
 		if (c.pide) { this.decir({ que: 'usa', ...c.pide }); c.pide = null; }
 		if (c.pideMarea) { this.decir({ que: 'marea' }); c.pideMarea = false; }
 		if (++this.salto % Math.round(60 / ENVIOS) === 0) { const b = new ArrayBuffer(LARGO_ESTADO); escribir(new DataView(b), 0, estadoDe(yo, c.t)); this.e.enviar(b); }

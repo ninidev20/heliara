@@ -39,6 +39,7 @@
 	{:else}
 		{@render dos('Cámara más quieta', 'Sin temblores, inclinación ni acercamientos.', j.ajustes.quieta, (v) => (j.ajustes.quieta = v))}
 		{@render dos('Colores fáciles de distinguir', 'Las chispas del derrape van de azul a naranja y a blanco, y los rivales del mapita se ven más claros.', j.ajustes.contraste, (v) => (j.ajustes.contraste = v))}
+		{@render dos('Ver los gestos de los demás', 'En las carreras con gente. Nadie puede escribirte: solo hay seis gestos.', j.ajustes.gestos, (v) => (j.ajustes.gestos = v))}
 	{/if}
 	<button class="pieza sol" data-volver onclick={cerrar}>{T('Listo')}</button>
 </div>

@@ -2,19 +2,24 @@
 import type { Carro, Suceso } from '../nucleo/carro';
 import { TIPOS, type Cosa } from '../nucleo/objetos';
 
-export const VERSION = 6;
+export const VERSION = 7;
 /** Cuántas veces por segundo se manda el carro propio y cuántas reparte la sala. */
 export const ENVIOS = 15;
-export interface Gente { id: number; nombre: string; piloto: number; modelo: number; pintura: number }
+export interface Gente { id: number; nombre: string; piloto: number; modelo: number; pintura: number; /** Por cuál de las `opciones` vota, o -1. */ voto: number; /** Se le fue la señal y se le guarda el puesto. */ cayo: boolean }
+/** Lo que se le puede decir a alguien que no se conoce. No hay chat escrito, a propósito. */
+export const GESTOS = ['¡Hola!', '¡Buena!', '¡Ay!', '¡Gracias!', '¡Cuidado!', '¡Otra!'] as const;
+/** Cuánto se le guarda el puesto a quien se le cae la señal, y cada cuánto se puede mandar un gesto. */
+export const GUARDA = 20, CALMA = 1.2;
 export interface Puesto { nombre: string; piloto: number; modelo: number; pintura: number; /** Número de la persona que lo maneja, o -1 si es un rival de relleno. */ de: number }
-export type DelNavegador = { que: 'hola'; v: number; nombre: string; piloto: number; modelo: number; pintura: number; /** La pista que quiere quien abre la sala. */ mapa: string } | { que: 'empezar' } | { que: 'usa'; atras: boolean } | { que: 'marea' } | { que: 'eco'; t: number };
+export type DelNavegador = { que: 'hola'; v: number; nombre: string; piloto: number; modelo: number; pintura: number; /** La pista que quiere quien abre la sala. */ mapa: string; /** Para volver a su puesto si se cayó la señal. */ llave?: string } | { que: 'empezar' } | { que: 'voto'; n: number } | { que: 'gesto'; n: number } | { que: 'chao' } | { que: 'usa'; atras: boolean } | { que: 'marea' } | { que: 'eco'; t: number };
 export type DelServidor =
-	| { que: 'sala'; codigo: string; privada: boolean; mapa: string; tu: number; jefe: number; gente: Gente[]; /** Segundos para arrancar; null si espera al jefe. */ en: number | null; corriendo: boolean }
+	| { que: 'sala'; codigo: string; privada: boolean; mapa: string; tu: number; jefe: number; gente: Gente[]; /** Segundos para arrancar; null si espera al jefe. */ en: number | null; corriendo: boolean; /** Pistas por las que se vota. */ opciones: string[]; /** Solo la sabe quien la recibe. */ llave: string }
+	| { que: 'gesto'; de: number; n: number }
 	| { que: 'larga'; mapa: string; semilla: number; parrilla: Puesto[]; vueltas: number; t: number }
 	| { que: 'pasa'; /** Carro, qué le pasó y con qué. */ l: [number, Suceso, number][] }
 	| { que: 'fin'; tabla: { i: number; t: number }[]; otra: number }
 	| { que: 'eco'; t: number }
-	| { que: 'no'; por: 'llena' | 'version' | 'no-hay' | 'quieto' };
+	| { que: 'no'; por: 'llena' | 'version' | 'no-hay' | 'quieto' | 'cupo' };
 
 export interface Estado { i: number; t: number; x: number; y: number; z: number; rumbo: number; vel: number; cruce: number; timon: number; derrape: number; nivel: number; fuego: boolean; aire: boolean; llego: number }
 export const LARGO_ESTADO = 30;

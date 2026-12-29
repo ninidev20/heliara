@@ -9,7 +9,7 @@ import { join } from 'node:path';
 export async function abrir(w: number, h: number, tactil = false) {
 	const win = new Window({ url: 'https://juego.prueba/#prueba', width: w, height: h, settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true } } as never) as unknown as Record<string, any>;
 	const html = readFileSync('dist/index.html', 'utf8'), gl = crear(w, h, { preserveDrawingBuffer: true, antialias: true }) as any, errores: unknown[] = [];
-	win.document.body.innerHTML = '<div id="app"></div>';
+	win.document.head.innerHTML = `<meta name="heliara:demo" content="${process.env.DEMO ?? ''}">`; win.document.body.innerHTML = '<div id="app"></div>';
 	let cola: ((t: number) => void)[] = [], ahora = 0;
 	// Dibujar por software es lo lento: entre foto y foto se puede jugar sin pintar.
 	let pinta = true; for (const k of ['drawElements', 'drawArrays']) { const f = gl[k].bind(gl); gl[k] = (...a: unknown[]) => { if (pinta) f(...a); }; }

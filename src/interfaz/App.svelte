@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { NOMBRE } from '../config';
 	import { Juego } from '../juego/juego.svelte';
+	import Completo from './Completo.svelte';
 	import Fin from './Fin.svelte';
 	import FinCopa from './FinCopa.svelte';
 	import FinReloj from './FinReloj.svelte';
@@ -20,7 +21,7 @@
 		j = new Juego(lienzo);
 		if (location.hash === '#prueba') (window as unknown as { heliara: Juego }).heliara = j;
 		// El enlace de un amigo trae el código de su sala.
-		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m && j.servidor) j.conectar(`sala/${m[1]}`);
+		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m) { j.quien = 'amigos'; if (j.servidor) j.conectar(`sala/${m[1]}`); }
 	});
 </script>
 
@@ -37,5 +38,7 @@
 		{#if j.pantalla === 'pausa'}<Pausa {j} />{/if}
 	{/if}
 {/if}
+
+{#if j?.muestra}<Completo cerrar={() => (j!.muestra = false)} />{/if}
 
 <style>.arma { font-size: 34px; }</style>
