@@ -40,5 +40,6 @@
 	.mejor { background: #2c2240e0; display: inline-block; padding: 4px 14px 7px; margin-top: 8px; font-size: 23px; }
 	.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin: 20px 4px 6px; } .sol { font-size: 34px; min-height: 60px; padding-inline: 34px; }
 	@media (max-aspect-ratio: 1/1) { .fin { justify-content: center; align-items: flex-end; } .tabla { margin-block: auto 0; } }
+	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { h2 { margin-bottom: 10px; } .marca { font-size: 20px; margin-bottom: 7px; } li { font-size: 21px; padding-block: 1px 4px; } ol { gap: 3px; } .mejor { font-size: 19px; padding-block: 2px 5px; } .botones { margin-top: 13px; gap: 12px 16px; } .sol { font-size: 27px; min-height: 50px; } }
 	@media (max-height: 460px) { h2 { font-size: 46px; margin-bottom: 8px; } li { font-size: 21px; padding-block: 1px 4px; } ol { gap: 3px; } .mejor { display: none; } .botones { margin-top: 12px; } .sol { min-height: 48px; font-size: 27px; } }
 </style>
