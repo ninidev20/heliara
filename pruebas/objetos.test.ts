@@ -45,3 +45,12 @@ test('en lo mojado el timón responde más tarde y el derrape carga antes', () =
 	const mide = (s: number) => { const c = new Carrera(p, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => poner(p, k, s + 300 + i * 9, 0)); const k = c.carros[0]; poner(p, k, s, 0); k.vel = 24; for (let t = 0; t < 0.12; t += DT) c.avanzar(DT, new Map([[0, { ...va, gira: 1 }]])); const timon = k.timon; for (let t = 0; t < 0.7; t += DT) c.avanzar(DT, new Map([[0, { ...va, gira: 0.4, derrapa: true }]])); return { timon, carga: k.carga + k.nivel }; };
 	const seco = mide(donde(false)), moja = mide(donde(true)); expect(moja.timon).toBeLessThan(seco.timon * 0.8); expect(moja.carga).toBeGreaterThan(seco.carga);
 });
+test('el saco de café deja un reguero: quien lo pisa patina y los granos se quedan', () => {
+	const p = pistaDe('cafetal'), c = new Carrera(p, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => poner(p, k, 700 - i * 30, 0)); const k = c.carros[0], q = c.carros[1]; k.bolsa = [O.propio]; c.objetos.usar(c, k, false);
+	expect(c.objetos.cosas.length).toBe(3); expect(c.objetos.cosas.every((g) => g.que === 'granos' && g.s < 700)).toBe(true); poner(p, q, 696.6, 0); q.vel = 20; c.avanzar(DT, new Map()); expect(q.patina).toBeGreaterThan(1.3); expect(q.vel).toBeLessThan(18); expect(k.sucesos.some((e) => e.que === 'diste')).toBe(true); expect(c.objetos.cosas.length).toBe(3);
+	for (let t = 0; t < 17; t += DT) c.avanzar(DT, new Map()); expect(c.objetos.cosas.length).toBe(0); expect(q.patina).toBe(0);
+	k.frutas = 10; k.bolsa = [O.propio]; c.objetos.usar(c, k, false); expect(c.objetos.cosas.length).toBe(6);
+});
+test('con el volcán despierto toda la vuelta resbala, y dormido no', () => {
+	const p = pistaDe('cafetal'), timon = (abierto: boolean) => { const c = new Carrera(p, completar([], 4), 4), k = c.carros[0]; poner(p, k, 20, 0); k.vel = 22; for (let i = 0; i < 4; i++) manejar(p, k, { acelera: 1, gira: 1, derrapa: false, turbo: false }, DT, abierto); return k.timon; }; expect(timon(true)).toBeLessThan(timon(false) * 0.7);
+});

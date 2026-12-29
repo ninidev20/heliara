@@ -13,7 +13,9 @@ export interface DatosMapa {
 	/** Altura del agua antes y después del cambio. */
 	agua: [number, number];
 	/** El objeto que solo sale en esta pista. */
-	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
+	propio: { id: 'cangrejo' | 'hormigas' | 'paraguas' | 'cafe'; nombre: string; que: string; cargado: string; /** Su número en `Icono.svelte`. */ dibujo: number };
+	/** Cuando cambia la pista cae ceniza: toda la vuelta resbala como mojada. */
+	ceniza?: boolean;
 	/** Qué cambia en la última vuelta. */
 	cambio: string;
 	puntos: Punto[];

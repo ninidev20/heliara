@@ -70,7 +70,7 @@ void main(){vec3 p=aP;float m=aN.w*127.;
 const VCARRO = `attribute vec3 aP;attribute vec4 aN,aC,aI;attribute vec2 aT;uniform mat4 uVP,uB[9];varying vec3 vP,vN;varying vec4 vC;varying vec2 vT;varying float vI;
 void main(){mat4 m=uB[int(aI.y*255.+.5)];vec4 p=m*vec4(aP,1.);vP=p.xyz;vN=(m*vec4(aN.xyz,0.)).xyz;vC=aC;vT=aT;vI=floor(aI.x*255.+.5);gl_Position=uVP*p;}`;
 const FMUNDO = `${COMUN}varying vec3 vP,vN;varying vec4 vC;varying vec2 vT;varying float vI;${TEX}${LUZ}
-uniform vec4 uExtra,uFaro;uniform vec3 uCen;uniform vec2 uFaroD;uniform float uMoja;
+uniform vec4 uExtra,uFaro;uniform vec3 uCen;uniform vec2 uFaroD;uniform float uMoja,uLava,uCeni;
 void main(){vec4 t=dibujo(vT,vI);if(t.a<.5)discard;vec3 a=pow(t.rgb*vC.rgb,vec3(2.2)),n=normalize(vN);
 #ifdef CARRO
  if(uExtra.w>0.){vec2 g=mod(floor(gl_FragCoord.xy),2.);if((g.x==g.y?g.x*.25:.5+g.x*.25)+.12<uExtra.w)discard;a=mix(a,vec3(.75,.92,1.),.45);}
@@ -78,9 +78,12 @@ void main(){vec4 t=dibujo(vT,vI);if(t.a<.5)discard;vec3 a=pow(t.rgb*vC.rgb,vec3(
  c+=cielo(reflect(-v,n))*f*.28+luzSol()*pow(max(0.,dot(n,normalize(uSol+v))),40.)*.35*so;
  c+=vec3(1.,.62,.12)*uExtra.x*(f*1.6+.10);c+=a*vC.a*7.;
 #else
+ bool lava=abs(vI-uLava)<.5;
+ // Ceniza: cae sobre lo que mira hacia arriba.
+ if(uCeni>0.&&!lava&&vC.a<.02)a=mix(a,vec3(.15,.143,.155)*(.6+.8*dot(t.rgb,vec3(.33))),uCeni*smoothstep(.3,.75,n.y)*(.66+.32*ru(vP.xz*.6)));
  vec3 c=alumbra(a,n,vP,sombra(vP));
  // Lo que alumbra. Lo muy brillante son velas: esas no se apagan con la ciudad.
- vec3 luces=a*7.*(vC.a>.9?(vC.a-.9)*3.:vC.a*uExtra.y);if(vI>.5&&vI<8.5)luces*=vec3(1.3,.95,.5);c+=luces;
+ vec3 luces=a*7.*(vC.a>.9?(vC.a-.9)*3.:vC.a*uExtra.y);if(vI>.5&&vI<8.5)luces*=vec3(1.3,.95,.5);if(lava){c=mix(c*.42,c,uTarde);luces=a*vec3(1.,.62,.4)*mix(.4,3.6,uTarde)*(.55+.9*ru(floor(vP.xz*2.)*.5-vec2(0.,uT*.5)));}c+=luces;
  if(uFaro.w>0.){vec3 q=vP-uFaro.xyz;float L=length(q),k=dot(q.xz,uFaroD)/(length(q.xz)+.01);c+=a*vec3(1.,.84,.56)*uFaro.w*smoothstep(.8,.97,k)*smoothstep(40.,4.,L)*clamp(.35-dot(n,q)/(L+.01)*2.,0.,1.);}
  // Calle mojada: refleja el cielo y las luces, más donde hay charco.
  if(abs(vI-uMoja)<.5&&n.y>.7){vec3 v=normalize(uOjo-vP);float ch=smoothstep(.44,.6,ru(vP.xz*.32)*.7+ru(vP.xz*1.9)*.3);c=mix(c,cielo(reflect(-v,vec3(0.,1.,0.)))*1.25+luces*2.2,(.22+.75*pow(1.-max(0.,v.y),2.5))*(.3+.7*ch));}
@@ -201,7 +204,7 @@ export class Pintor {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.ancho, this.alto); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
 		// Lo que queda fuera de la vista no se dibuja.
 		const cabe = (x: number, y: number, z: number, r: number) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, f = i >> 1, a = vp[3] + s * vp[f], b = vp[7] + s * vp[4 + f], q = vp[11] + s * vp[8 + f], l = Math.hypot(a, b, q); if ((a * x + b * y + q * z + vp[15] + s * vp[12 + f]) / l < -r) return false; } return vp[3] * x + vp[7] * y + vp[11] * z + vp[15] > -r; };
-		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, e.aire.noche ? 1 - e.tarde * 0.96 : 1, e.agua, 0); gl.uniform1f(this.pMundo.u.uMoja, cuadro('mojado')); { const f = e.faro, k = e.aire.faro; gl.uniform4f(this.pMundo.u.uFaro, f?.x ?? 0, f?.y ?? 0, f?.z ?? 0, f && k ? k[0] + (k[1] - k[0]) * e.tarde : 0); gl.uniform2f(this.pMundo.u.uFaroD, f?.dx ?? 0, f?.dz ?? 1); }
+		this.usar(this.pMundo); this.comunes(this.pMundo, vp, e); gl.uniform4f(this.pMundo.u.uExtra, 0, e.aire.noche ? 1 - e.tarde * 0.96 : 1, e.agua, 0); gl.uniform1f(this.pMundo.u.uMoja, cuadro('mojado')); gl.uniform1f(this.pMundo.u.uLava, cuadro('lava')); gl.uniform1f(this.pMundo.u.uCeni, e.aire.ceniza ? e.tarde : 0); { const f = e.faro, k = e.aire.faro; gl.uniform4f(this.pMundo.u.uFaro, f?.x ?? 0, f?.y ?? 0, f?.z ?? 0, f && k ? k[0] + (k[1] - k[0]) * e.tarde : 0); gl.uniform2f(this.pMundo.u.uFaroD, f?.dx ?? 0, f?.dz ?? 1); }
 		for (const m of this.mundo) if (cabe(m.x, m.y, m.z, m.r)) this.atar(this.pMundo, m);
 		this.usar(this.pCarro); this.comunes(this.pCarro, vp, e);
 		if (this.cierre && e.cambio < 0.96) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = -2.5 * e.cambio; } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
