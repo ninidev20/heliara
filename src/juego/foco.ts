@@ -23,7 +23,7 @@ export class Foco {
 	}
 	tic(dt: number) {
 		const c = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((g) => g && g.buttons.length >= 10) : null; if (!c) return;
-		const b = c.buttons.map((q) => q.pressed), x = c.axes[0] ?? 0, y = c.axes[1] ?? 0, toca = (n: number) => b[n] && !this.antes[n], antes = this.antes; this.antes = b;
+		const b = c.buttons.map((q) => q.pressed), x = c.axes[0] ?? 0, y = c.axes[1] ?? 0, antes = this.antes, toca = (n: number) => b[n] && !antes[n]; this.antes = b;
 		if (!this.activo()) { this.va = 'ya'; return; } if (!antes.length) return;
 		if (b.some(Boolean) || Math.abs(x) > 0.5 || Math.abs(y) > 0.5) this.usa();
 		const d = b[12] || y < -0.6 ? '0,-1' : b[13] || y > 0.6 ? '0,1' : b[14] || x < -0.6 ? '-1,0' : b[15] || x > 0.6 ? '1,0' : '';
