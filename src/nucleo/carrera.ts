@@ -2,7 +2,7 @@
 import { Azar, hacia, topar } from './azar';
 import { Bot, type Nivel } from './bot';
 import { carroNuevo, chocar, empujar, manejar, maneraDe, poner, QUIETO, type Carro, type Mando, type Suceso } from './carro';
-import type { Muestra, Pista } from './pista';
+import { vaivenDe, type Muestra, type Pista } from './pista';
 import { LLENO, Objetos, pasarEfectos } from './objetos';
 import { PILOTOS } from './pilotos';
 
@@ -80,6 +80,7 @@ export class Carrera {
 			this.rebufar(c, dt);
 			const sc = c.s;
 			manejar(p, c, m, dt, this.abierto);
+			if (p.gruas.length && !c.ruta) this.esquivar(c);
 			// Con la luna llena, pasar por su arco cambia la pista.
 			if (c.luna >= 1 && !c.ruta && !c.llego && sc < p.luna && c.s >= p.luna && c.s - sc < 20) { if (this.manda) this.bajar(c); else if (c.quien === 'tu') this.pideMarea = true; }
 			this.recoger(c, dt);
@@ -105,6 +106,14 @@ export class Carrera {
 	/** Baja la marea antes de tiempo. Si ya está abajo, la luna llena regala un empujón. */
 	bajar(c: Carro) {
 		if (!this.abierto) { this.cerrara = this.t + MAREADA; this.abierto = true; this.abrio = c.id; this.objetos.pasa(c, 'marea', 1); } else { this.objetos.pasa(c, 'marea', 0); }
+	}
+	/** El contenedor que cuelga de la grúa empuja a quien agarre. */
+	private esquivar(c: Carro) {
+		if (c.calma > 0 || c.bus > 0 || c.vuela > 0 || c.llego) return;
+		for (const g of this.pista.gruas) {
+			if (Math.abs(c.s - g.s) > 2.3) continue; const l = c.d - vaivenDe(g.fase, this.t); if (Math.abs(l) > 2.3) continue;
+			const va = vaivenDe(g.fase, this.t + 0.1) > vaivenDe(g.fase, this.t) ? 1 : -1; c.vel *= 0.55; c.lado = va * 6; c.derrape = c.nivel = c.carga = c.empuje = c.jala = 0; c.quemando = false; c.calma = 1.6; c.sucesos.push({ que: 'cajon', n: 0 }); return;
+		}
 	}
 	private rebufar(c: Carro, dt: number) {
 		let hay = false;

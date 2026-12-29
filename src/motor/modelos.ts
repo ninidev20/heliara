@@ -170,6 +170,12 @@ export function cangrejo() {
 	for (const s of [1, -1]) { f.caja(s * 0.13, 0.46, 0.14, 0.05, 0.24, 0.05, C).caja(s * 0.13, 0.6, 0.15, 0.15, 0.15, 0.15, BLANCO).caja(s * 0.13, 0.6, 0.23, 0.07, 0.09, 0.03, TINTA); f.en(s * 0.42, 0.32, 0.16, 0, 0, s * -0.5, () => f.caja(0, 0.12, 0, 0.12, 0.34, 0.12, C).caja(0, 0.4, 0, 0.3, 0.3, 0.2, C, { afina: [1.1, 1] }).caja(0.02, 0.6, 0, 0.09, 0.2, 0.18, C).caja(-0.12, 0.58, 0, 0.08, 0.16, 0.18, C)); for (let i = 0; i < 3; i++) f.en(s * 0.36, 0.14, 0.12 - i * 0.16, 0, 0, s * -0.9, () => f.caja(s * 0.16, 0, 0, 0.36, 0.07, 0.07, 0xc83c20)); }
 	return f;
 }
+/** Remolcador: chiquito y terco. */
+export function remolcador() {
+	const f = new Forma(), R = 0xe8463a; f.den = 20; f.de('liso').caja(0, 0.35, 0, 1.5, 0.7, 2.9, R, { afina: [1.16, 1.1] }).caja(0, 0.12, 0, 1.42, 0.24, 2.7, TINTA).caja(0, 0.74, 0, 1.6, 0.1, 3, BLANCO).caja(0, 1.2, 0.2, 1, 0.85, 1.1, BLANCO).caja(0, 1.7, 0.2, 1.2, 0.14, 1.3, 0x18b5ae).caja(0, 2, -0.35, 0.34, 0.7, 0.34, 0xffc21a).caja(0, 2.4, -0.35, 0.38, 0.14, 0.38, TINTA);
+	f.con({ brillo: 20 }, () => { f.caja(0, 1.28, 0.76, 0.76, 0.4, 0.04, 0x7fd4f2); for (const s of [1, -1]) f.caja(s * 0.51, 1.28, 0.2, 0.04, 0.4, 0.6, 0x7fd4f2); });
+	for (const s of [1, -1]) for (let i = 0; i < 4; i++) f.de('goma').caja(s * 0.86, 0.5, -1.05 + i * 0.7, 0.12, 0.36, 0.36, 0xffffff); f.de('goma').caja(0, 0.55, 1.6, 0.9, 0.4, 0.2, 0xffffff); f.de('tronco').caja(0, 0.6, -2.1, 0.07, 0.07, 1.5, 0xffe0a0); return f;
+}
 /** Un reguero de granos de café. */
 export function granos() {
 	const f = new Forma(); f.den = 24; f.de('liso'); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.28 * Math.sqrt(i); f.en(Math.cos(a) * r, 0.07 + (i % 3) * 0.03, Math.sin(a) * r, 0, i * 1.7, 0, () => f.caja(0, 0, 0, 0.34, 0.16, 0.24, i % 4 ? 0x7a4424 : 0xb0703c, { afina: [0.7, 0.7] }).caja(0, 0.09, 0, 0.3, 0.02, 0.05, 0x3c2014)); }

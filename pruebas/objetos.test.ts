@@ -4,7 +4,7 @@ import { Carrera, completar } from '../src/nucleo/carrera';
 import { COSTA } from '../src/nucleo/mapas/costa';
 import { CARGADO, LLENO, O } from '../src/nucleo/objetos';
 import { pistaDe } from '../src/nucleo/mapas';
-import { Pista } from '../src/nucleo/pista';
+import { Pista, vaivenDe } from '../src/nucleo/pista';
 const pista = new Pista(COSTA), va: Mando = { ...QUIETO, acelera: 1 };
 /** Una carrera andando, con todos lejos unos de otros y sin rivales que manejen. */
 const mesa = (en: number[]) => { const c = new Carrera(pista, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => { poner(pista, k, en[i] ?? 300 + i * 60, 0); k.prog = k.s; k.vel = 20; k.pinatas.fill(99); k.mangos.fill(99); }); c.orden = [...c.carros].sort((a, b) => b.prog - a.prog).map((k) => k.id); return c; };
@@ -53,4 +53,12 @@ test('el saco de café deja un reguero: quien lo pisa patina y los granos se que
 });
 test('con el volcán despierto toda la vuelta resbala, y dormido no', () => {
 	const p = pistaDe('cafetal'), timon = (abierto: boolean) => { const c = new Carrera(p, completar([], 4), 4), k = c.carros[0]; poner(p, k, 20, 0); k.vel = 22; for (let i = 0; i < 4; i++) manejar(p, k, { acelera: 1, gira: 1, derrapa: false, turbo: false }, DT, abierto); return k.timon; }; expect(timon(true)).toBeLessThan(timon(false) * 0.7);
+});
+test('el remolcador te jala a ti y frena al de adelante', () => {
+	const p = pistaDe('esclusas'), c = new Carrera(p, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => { poner(p, k, 60 - i * 9, 0); k.prog = k.s; k.vel = 24; }); c.avanzar(DT, new Map()); const [a, b] = c.carros; b.bolsa = [O.propio]; const v = a.vel; c.objetos.usar(c, b, false);
+	expect(b.jala).toBeGreaterThan(2); expect(a.vel).toBeLessThan(v * 0.75); for (let t = 0; t < 1; t += DT) c.avanzar(DT, new Map([[1, va]])); expect(b.vel).toBeGreaterThan(33); const e = c.carros[2]; b.bolsa = []; e.bolsa = [O.propio]; for (const q of [a, b]) { q.sombrero = 1; q.sombra = 9; q.calma = 0; } const u = a.vel + b.vel; c.objetos.usar(c, e, false); expect(a.sombrero + b.sombrero).toBe(1); expect(a.vel + b.vel).toBe(u);
+});
+test('el contenedor de la grúa empuja una vez, y quien pasa por el otro lado ni se entera', () => {
+	const p = pistaDe('esclusas'), g = p.gruas[0], pasa = (lado: number) => { const c = new Carrera(p, completar([], 4), 4); c.t = 9; c.bots.clear(); const k = c.carros[0], x = vaivenDe(g.fase, 9); c.carros.forEach((q, i) => poner(p, q, 10 + i * 9, 0)); poner(p, k, g.s - 0.5, x + lado); k.vel = 24; let n = 0; for (let i = 0; i < 12; i++) { c.avanzar(DT, new Map([[0, va]])); n += k.sucesos.filter((q) => q.que === 'cajon').length; } return [n, k.vel]; };
+	const [n, v] = pasa(0); expect(n).toBe(1); expect(v).toBeLessThan(18); const [m, u] = pasa(vaivenDe(g.fase, 9) > 0 ? -5 : 5); expect(m).toBe(0); expect(u).toBeGreaterThan(22);
 });

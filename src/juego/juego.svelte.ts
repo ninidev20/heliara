@@ -8,7 +8,7 @@ import { MAPAS, pistaDe } from '../nucleo/mapas';
 import { PILOTOS, PINTURAS, type Cuenta } from '../nucleo/pilotos';
 import type { Pista, Muestra } from '../nucleo/pista';
 import { escala, giroXYZ, inversa, mirando, por, type M4 } from '../motor/mates';
-import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, granos, H, HUESOS, mango, nube, paraguas, pinata, sombrero, talingo } from '../motor/modelos';
+import { bola, cajon, cangrejo, carroCompleto, concolon, diabloRojo, EJES, ESCAPES, granos, H, HUESOS, mango, nube, paraguas, pinata, remolcador, sombrero, talingo } from '../motor/modelos';
 import { CARGADO, DURA, O, objetosDe } from '../nucleo/objetos';
 import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
@@ -54,7 +54,7 @@ export class Juego {
 	readonly sonido = new Sonido();
 	carrera!: Carrera;
 	yo!: Carro;
-	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas' | 'granos', Malla> & { cajones: Malla[] };
+	private pintor!: Pintor; private modelos: Malla[] = []; private mango!: Malla; private piezas!: Record<'pinata' | 'bola' | 'concolon' | 'arriba' | 'abajo' | 'sombrero' | 'nube' | 'bus' | 'cangrejo' | 'paraguas' | 'granos' | 'remolcador', Malla> & { cajones: Malla[] };
 	private vistos: Visto[] = [];
 	private chispas = new Chispas();
 	private cola = new Quads(1400); private suelo = new Quads(600);
@@ -81,7 +81,7 @@ export class Juego {
 		this.lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.listo = -2; });
 		this.pintor = new Pintor(gl); this.listo = 0.2; await aire();
 		this.mango = this.pintor.malla(mango()); const h = (f: Parameters<Pintor['malla']>[0]) => this.pintor.malla(f);
-		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), granos: h(granos()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
+		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), granos: h(granos()), remolcador: h(remolcador()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
 		this.ponerCalidad(); await this.poner(); this.medida.jugable = Math.round(performance.now());
 		if (this.pedido) this.jugar();
 		requestAnimationFrame(this.cuadro);
@@ -92,7 +92,7 @@ export class Juego {
 		const e = L.hace(q); this.humos = e.humos; this.listo = 0.6; await aire(); if (q !== this.pista) return;
 		this.pintor.vaciar(); this.aire = L.aire;
 		for (const f of e.trozos.values()) this.pintor.mundo.push(this.pintor.malla(f));
-		this.pintor.cierre = this.pintor.malla(e.cierre); const a = e.agua(); this.pintor.ponerAgua(a.v, a.i); this.listo = 0.8; await aire(); if (q !== this.pista) return;
+		this.pintor.cierre = this.pintor.malla(e.cierre); this.pintor.moviles = e.moviles.map((q) => ({ malla: this.pintor.malla(q.forma), en: q.en })); const a = e.agua(); this.pintor.ponerAgua(a.v, a.i); this.listo = 0.8; await aire(); if (q !== this.pista) return;
 		this.alturaDe = (x, z) => e.alto(x, z);
 		this.pintor.hornearSombra(); this.vestir(); this.sonido.tema = q.datos.id; this.listo = 1;
 	}
@@ -310,6 +310,9 @@ export class Juego {
 			else if (que === 'objeto' && yo) { const o = objetosDe(this.pista.datos)[n], ya = this.explicados.has(n); this.explicados.add(n); const como = this.aparato === 'tactil' ? 'Toca su dibujo.' : this.aparato === 'control' ? 'Usa el botón de arriba.' : 'Úsalo con E o Z.'; this.decir(o.nombre, this.ajustes.uso ? (ya ? '' : `${o.que}.`) : `${o.que}. ${como}`, this.ajustes.uso ? (ya ? 1.1 : 3) : 4.5); }
 			else if (que === 'trompo' || que === 'pegado') { if (yo) this.cam.tiembla = 0.45; for (let i = 0; i < 22; i++) ch.pon(c.x + z(1), c.y + 0.7, c.z + z(1), z(9), 1 + Math.random() * 5, z(9), 0.7, 0.13, que === 'pegado' ? (i % 2 ? TONOS.sol : TONOS.arena) : (i % 3 ? TONOS.rosa : TONOS.blanco), { cae: 13 }); }
 			else if (que === 'cangrejo') { if (yo) this.decir('¡Un cangrejo en el volante!', '', 1.6); for (let i = 0; i < 12; i++) ch.pon(c.x + z(1), c.y + 1.3, c.z + z(1), z(5), 1 + Math.random() * 3, z(5), 0.5, 0.09, TONOS.naranja, { cae: 10 }); }
+			else if (que === 'jala') { for (let i = 0; i < 20; i++) ch.pon(c.x + z(2), c.y + 0.3, c.z + z(2), z(7), 1 + Math.random() * 3, z(7), 0.6, 0.12, i % 2 ? TONOS.blanco : TONOS.agua, { cae: 9 }); }
+			else if (que === 'jalado') { if (yo) this.decir('¡Te engancharon con un remolcador!', '', 1.5); for (let i = 0; i < 12; i++) ch.pon(c.x + z(1), c.y + 0.8, c.z + z(1), z(5), 1 + Math.random() * 3, z(5), 0.5, 0.09, TONOS.sol, { cae: 9 }); }
+			else if (que === 'cajon') { if (yo) { this.cam.tiembla = 0.5; this.decir('¡Cuidado con los contenedores!', '', 1.5); } for (let i = 0; i < 18; i++) ch.pon(c.x + z(1), c.y + 0.8, c.z + z(1), z(9), 1 + Math.random() * 4, z(9), 0.5, 0.09, i % 2 ? TONOS.sol : TONOS.naranja, { cae: 12 }); }
 			else if (que === 'patina') { if (yo) this.decir('¡Pisaste los granos!', '', 1.4); for (let i = 0; i < 16; i++) ch.pon(c.x + z(1.4), c.y + 0.2, c.z + z(1.4), z(6), 1 + Math.random() * 3, z(6), 0.6, 0.09, i % 3 ? TONOS.cafe : TONOS.arena, { cae: 10 }); }
 			else if (que === 'vuela') { for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28; ch.pon(c.x, c.y + 0.3, c.z, Math.cos(a) * 4, 0.6, Math.sin(a) * 4, 0.6, 0.3, TONOS.blanco, { tipo: 1, crece: 1.4, a: 0.6 }); } }
 			else if (que === 'robado' && n === O.propio) { if (yo) this.decir('¡Las hormigas se llevaron tus mangos!', '', 1.8); for (let i = 0; i < 16; i++) ch.pon(c.x + z(2), c.y + 0.5, c.z + z(2), z(3), 1 + Math.random() * 2, z(3), 0.8, 0.1, i % 2 ? TONOS.sol : TONOS.verde, { cae: 5 }); }
@@ -416,8 +419,8 @@ export class Juego {
 			else if (q.que === 'concolon' || q.que === 'granos') pon(q.que === 'granos' ? P.granos : P.concolon, x, y, z, 0, q.id * 1.3, 0);
 			else pon(Math.floor(T * 9) % 2 ? P.arriba : P.abajo, x, y, z, 0, g, 0, 1.35);
 		}
-		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; if (q.sombrero && !(q.bus > 0)) for (let i = 0; i < q.sombrero; i++) pon(P.sombrero, v.x, v.y + 2.02 + i * 0.34 + Math.sin(T * 4) * 0.05, v.z, 0.08, T * 2.6 + i, 0, q.sombra < 2 && Math.sin(T * 24) > 0 ? 0.001 : 1.25); if (q.vuela > 0 && !(q.bus > 0)) pon(P.paraguas, v.x, v.y + 1.5, v.z, Math.sin(T * 3) * 0.08, v.rumbo + Math.sin(T * 1.3) * 0.3, Math.sin(T * 2.3) * 0.1, Math.min(1, q.vuela * 3)); if (q.cangrejo > 0) pon(P.cangrejo, v.x + Math.sin(v.rumbo - v.cruce) * 0.42, v.y + 1.02 + Math.abs(Math.sin(T * 9)) * 0.08, v.z + Math.cos(v.rumbo - v.cruce) * 0.42, 0, v.rumbo - v.cruce + Math.PI + Math.sin(T * 13) * 0.3, 0, 1.15); if (q.mojado > 0) pon(P.nube, v.x, v.y + 4.1, v.z, 0, T * 0.4, 0, 1.1); }
-		this.pintor.pintar({ camara: cam, t: this.reloj, figuras: this.vistos.filter((v) => (v.figura.alma ?? 0) < 1).map((v) => v.figura), mangos, agua: mezclar(this.pista.datos.agua[0], this.pista.datos.agua[1], c.cambio), cambio: c.cambio, aire: this.aire, tarde: this.tarde, faro: this.faro(), suelo: this.suelo, chispas: this.cola });
+		for (const q of c.carros) { const v = this.vistos[q.id]; if (!v) continue; if (q.sombrero && !(q.bus > 0)) for (let i = 0; i < q.sombrero; i++) pon(P.sombrero, v.x, v.y + 2.02 + i * 0.34 + Math.sin(T * 4) * 0.05, v.z, 0.08, T * 2.6 + i, 0, q.sombra < 2 && Math.sin(T * 24) > 0 ? 0.001 : 1.25); if (q.jala > 0) { const g = q.rumbo, fx = Math.sin(g), fz = Math.cos(g), D = 4.1; pon(P.remolcador, v.x + fx * D, v.y + 0.25 + Math.sin(T * 9) * 0.07, v.z + fz * D, Math.sin(T * 7) * 0.05, g, 0); if (dt) for (const k of [-1, 1]) this.chispas.pon(v.x + fx * D + fz * k * 0.8, v.y + 0.15, v.z + fz * D - fx * k * 0.8, fz * k * 4, 1.6, -fx * k * 4, 0.4, 0.14, Math.random() < 0.5 ? TONOS.blanco : TONOS.agua, { cae: 7 }); } if (q.vuela > 0 && !(q.bus > 0)) pon(P.paraguas, v.x, v.y + 1.5, v.z, Math.sin(T * 3) * 0.08, v.rumbo + Math.sin(T * 1.3) * 0.3, Math.sin(T * 2.3) * 0.1, Math.min(1, q.vuela * 3)); if (q.cangrejo > 0) pon(P.cangrejo, v.x + Math.sin(v.rumbo - v.cruce) * 0.42, v.y + 1.02 + Math.abs(Math.sin(T * 9)) * 0.08, v.z + Math.cos(v.rumbo - v.cruce) * 0.42, 0, v.rumbo - v.cruce + Math.PI + Math.sin(T * 13) * 0.3, 0, 1.15); if (q.mojado > 0) pon(P.nube, v.x, v.y + 4.1, v.z, 0, T * 0.4, 0, 1.1); }
+		this.pintor.pintar({ camara: cam, t: this.reloj, figuras: this.vistos.filter((v) => (v.figura.alma ?? 0) < 1).map((v) => v.figura), mangos, agua: mezclar(this.pista.datos.agua[0], this.pista.datos.agua[1], c.cambio), cambio: c.cambio, carrera: c.t, aire: this.aire, tarde: this.tarde, faro: this.faro(), suelo: this.suelo, chispas: this.cola });
 	}
 	private faro() { const v = this.vistos[this.yo.id], g = v.rumbo - v.cruce; return { x: v.x, y: v.y + 1.1, z: v.z, dx: Math.sin(g), dz: Math.cos(g) }; }
 	/** De día casi no se ven. Con la niebla marcan la orilla y, sobre todo, el sendero. */

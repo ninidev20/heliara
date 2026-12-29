@@ -20,7 +20,7 @@ export const objetosDe = (d: DatosMapa) => [...OBJETOS, d.propio];
 export const CARGADO = 8;
 export const LLENO = 10, BOLSA = 2;
 /** Segundos que dura cada cosa, y hasta cuándo no te pueden volver a golpear. */
-export const DURA = { rueda: 0.85, trompo: 1.05, pegado: 1.35, mojado: 4.2, sombrero: 20, bus: 5, calma: 2.4, cangrejo: 3.2, vuela: 2.8, patina: 1.5 } as const;
+export const DURA = { rueda: 0.85, trompo: 1.05, pegado: 1.35, mojado: 4.2, sombrero: 20, bus: 5, calma: 2.4, cangrejo: 3.2, vuela: 2.8, patina: 1.5, jala: 2.2 } as const;
 export type Tipo = 'bola' | 'concolon' | 'talingo' | 'granos';
 export const TIPOS: readonly Tipo[] = ['bola', 'concolon', 'talingo', 'granos'];
 /** Algo suelto en la pista. */
@@ -46,11 +46,13 @@ export function aplicar(c: Carro, que: Suceso, n: number) {
 		if (o === O.raspadura) { if (c.quien === 'red') return; c.empuje = Math.max(c.empuje, mas ? 2.7 : 1.5); c.vel = Math.max(c.vel, 24); }
 		else if (o === O.pintao) { c.sombrero = mas ? 2 : 1; c.sombra = DURA.sombrero; }
 		else if (o === O.diablo) { c.bus = DURA.bus + (mas ? 2 : 0); c.trompo = c.pegado = c.mojado = c.cangrejo = c.vuela = c.patina = 0; c.derrape = c.nivel = c.carga = 0; }
-	} else if (que === 'trompo') { c.vuela = 0; c.trompo = DURA.trompo * k; c.vel *= 0.45; c.derrape = c.nivel = c.carga = c.empuje = 0; c.quemando = false; c.calma = DURA.trompo + DURA.calma; c.tregua = 7; }
+	} else if (que === 'trompo') { c.vuela = c.jala = 0; c.trompo = DURA.trompo * k; c.vel *= 0.45; c.derrape = c.nivel = c.carga = c.empuje = 0; c.quemando = false; c.calma = DURA.trompo + DURA.calma; c.tregua = 7; }
 	else if (que === 'pegado') { c.pegado = DURA.pegado * k; c.vel *= 0.6; c.derrape = c.nivel = c.carga = c.empuje = 0; c.calma = DURA.pegado + DURA.calma; c.tregua = 7; }
 	else if (que === 'mojado') { c.mojado = (DURA.mojado + n) * k; }
 	else if (que === 'cangrejo') { c.cangrejo = DURA.cangrejo * k; c.derrape = c.nivel = c.carga = 0; }
 	else if (que === 'vuela') { c.vuela = DURA.vuela + n; c.derrape = c.nivel = c.carga = 0; c.pegado = c.mojado = c.cangrejo = c.patina = 0; }
+	else if (que === 'jala') { c.jala = DURA.jala + n; c.vel = Math.max(c.vel, 24); c.pegado = c.mojado = c.patina = 0; }
+	else if (que === 'jalado') { c.vel *= 0.68; c.empuje = c.jala = 0; c.quemando = false; c.derrape = c.nivel = c.carga = 0; }
 	else if (que === 'patina') { c.patina = DURA.patina * k; c.vel *= 0.82; c.derrape = c.nivel = c.carga = 0; c.quemando = false; c.calma = DURA.patina + 1; }
 	else if (que === 'tapa') { c.sombrero = Math.max(0, c.sombrero - 1); c.calma = Math.max(c.calma, 1); }
 	else if (que === 'robado') { if (n !== O.propio) quita(n); }
@@ -58,7 +60,7 @@ export function aplicar(c: Carro, que: Suceso, n: number) {
 }
 /** El tiempo de los efectos corre igual para todos. */
 export function pasarEfectos(c: Carro, dt: number) {
-	for (const k of ['trompo', 'pegado', 'mojado', 'bus', 'cangrejo', 'vuela', 'patina', 'calma', 'sombra', 'tregua', 'rueda'] as const) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
+	for (const k of ['trompo', 'pegado', 'mojado', 'bus', 'cangrejo', 'vuela', 'patina', 'jala', 'calma', 'sombra', 'tregua', 'rueda'] as const) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
 	if (!c.sombra) c.sombrero = 0;
 }
 
@@ -84,11 +86,11 @@ export class Objetos {
 		return O.raspadura;
 	}
 	/** `true` si el golpe entró. Quien acaba de sufrir uno, o ya llegó, tiene un rato de calma. */
-	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo' | 'patina', n = 0, de?: Carro): boolean {
+	golpear(c: Carro, que: 'trompo' | 'pegado' | 'mojado' | 'cangrejo' | 'patina' | 'jalado', n = 0, de?: Carro): boolean {
 		if (c.llego || c.bus > 0 || (que === 'mojado' ? c.vuela > 0 : c.calma > 0)) return false;
 		if (c.sombrero > 0) { this.pasa(c, 'tapa'); return false; }
 		this.pasa(c, que, n); if (de && de !== c) this.pasa(de, 'diste', c.id);
-		if (que !== 'mojado' && que !== 'cangrejo' && que !== 'patina' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
+		if (que !== 'mojado' && que !== 'cangrejo' && que !== 'patina' && que !== 'jalado' && c.frutas) this.pasa(c, 'fruta', c.frutas - 3 < 0 ? 0 : c.frutas - 3);
 		return true;
 	}
 	private pon(w: Donde, c: Carro, que: Tipo, o: Partial<Cosa>) {
@@ -124,7 +126,8 @@ export class Objetos {
 		// El saco se abre por detrás y deja un reguero. Los granos se quedan ahí: patina todo el que pase.
 		if (w.pista.datos.propio.id === 'cafe') { for (let i = 0; i < (mas ? 6 : 3); i++) this.pon(w, c, 'granos', { s: c.s - 3.4 - (mas ? Math.floor(i / 3) * 7 : i * 4), d: mas ? (i % 3 - 1) * 3.6 : c.d + [0, 1.5, -1.5][i], dura: 16 }); return; }
 		const l = w.orden.slice(0, w.orden.indexOf(c.id)).reverse().map((k) => w.carros[k]).filter((k) => !k.llego);
-		if (w.pista.datos.propio.id === 'cangrejo') for (const k of l.slice(0, mas ? 2 : 1)) this.golpear(k, 'cangrejo', 0, c);
+		if (w.pista.datos.propio.id === 'remolcador') { this.pasa(c, 'jala', mas ? 1.4 : 0); if (l[0]) this.golpear(l[0], 'jalado', 0, c); }
+		else if (w.pista.datos.propio.id === 'cangrejo') for (const k of l.slice(0, mas ? 2 : 1)) this.golpear(k, 'cangrejo', 0, c);
 		else {
 			// Las hormigas vuelven con lo que encuentren; siempre traen algo.
 			let trae = mas ? 4 : 2;

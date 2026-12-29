@@ -13,7 +13,8 @@
 		'............/.vvv..vv..../vvvvvvvvvv../.vvvvvvvvvv./..vvvvvvvv../...k.vvv..../..kk...kk.k./.kbbk.kbbkk./kbbbbkbbkbbk/.kbbk.kk.kk./k.k.k.k.k.k./............',
 		'............/......vv..../.....bvvv.../...kkkbkk.../..kyyyyook../.kywyyyook../.kyyyyoook../.kyyyoorok../..kyooorrk../..kkooorkk../....kkkk....',
 		'.....kk...../...kkrrkk.../..kryyrryk../.kryywwyyrk./krryywwyyrrk/kkkkkkkkkkkk/.....kk...../.....kk...../.....kk...../.....kk.k.../.....kk.k.../......kk....',
-		'....kkkk..../...kccccrk../...krrrrk.../..kkcccckk../.kccccccccc./kccccrrccccc/kcccrkkrcccc/kcccrkkrcccc/kccccrrccccc/.kcccccccck./..kkkkkkkk../.r..r...r.r.'
+		'....kkkk..../...kccccrk../...krrrrk.../..kkcccckk../.kccccccccc./kccccrrccccc/kcccrkkrcccc/kcccrkkrcccc/kccccrrccccc/.kcccccccck./..kkkkkkkk../.r..r...r.r.',
+		'......kk..../......rr..../...kkkkkk.../...kwwwwk.../...kwakak.../...kwwwwk.k./kk.kkkkkkkkk/krrrrrrrrrrk/kwwwwwwwwwk./.krrrrrrrk../aakkkkkkkaa./.aa.aaa.aa..'
 	].map((d) => d.split('/').flatMap((f, y) => { const l: { x: number; y: number; w: number; c: string }[] = []; for (let x = 0; x < f.length; x++) { const u = l[l.length - 1]; if (f[x] === '.') continue; if (u && u.x + u.w === x && u.c === T[f[x]]) u.w++; else l.push({ x, y, w: 1, c: T[f[x]] }); } return l; }));
 	export const MANGO = 9;
 </script>

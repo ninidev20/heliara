@@ -12,7 +12,7 @@ export const MANEJO = {
 	niveles: [0.5, 1.15, 2], empujon: [0.5, 0.95, 1.5], llena: [0.13, 0.26, 0.42], /** Lo que crece la luna con cada nivel. */ luna: [0.05, 0.12, 0.25],
 	quema: 0.4, turbo: 1.32, gravedad: 30, brinco: 3.1,
 	/** Objetos: tope de bus, pegado al concolón y bajo el aguacero. */
-	bus: 1.4, pega: 0.5, moja: 0.86, /** Planeando con el paraguas: qué tan alto y qué tan rápido. */ plan: 2.7, planea: 1.14,
+	bus: 1.4, pega: 0.5, jala: 1.46, moja: 0.86, /** Planeando con el paraguas: qué tan alto y qué tan rápido. */ plan: 2.7, planea: 1.14,
 	/** En lo mojado: cuánto le hace caso al timón, cuánto dobla y qué tan rápido carga el derrape. */
 	resbala: 0.5, abre: 0.88, chapotea: 1.35
 } as const;
@@ -20,7 +20,7 @@ export const MANEJO = {
 export interface Mando { acelera: number; gira: number; derrapa: boolean; turbo: boolean; /** Usar el objeto, y si va para el otro lado. */ usa?: boolean; atras?: boolean }
 export const QUIETO: Mando = { acelera: 0, gira: 0, derrapa: false, turbo: false };
 export type Suceso = 'brinco' | 'nivel' | 'empujon' | 'turbo' | 'muro' | 'choque' | 'cae' | 'pirueta' | 'mango' | 'acelerador' | 'vuelta' | 'meta' | 'vacio' | 'atajo'
-	| 'rompe' | 'pinata' | 'objeto' | 'fruta' | 'usa' | 'trompo' | 'pegado' | 'mojado' | 'tapa' | 'robado' | 'diste' | 'robo' | 'llena' | 'marea' | 'cangrejo' | 'vuela' | 'patina';
+	| 'rompe' | 'pinata' | 'objeto' | 'fruta' | 'usa' | 'trompo' | 'pegado' | 'mojado' | 'tapa' | 'robado' | 'diste' | 'robo' | 'llena' | 'marea' | 'cangrejo' | 'vuela' | 'patina' | 'jala' | 'jalado' | 'cajon';
 
 export interface Carro {
 	id: number; nombre: string; piloto: number; modelo: number;
@@ -45,13 +45,13 @@ export interface Carro {
 	/** Objetos: segundos para que cada piñata vuelva a salirle, lo que lleva, los mangos juntados y lo que falta para saber qué le tocó. */
 	pinatas: Float32Array; bolsa: number[]; frutas: number; rueda: number;
 	/** Segundos que le quedan de cada efecto. `sombrero` cuenta golpes; `sombra`, cuánto le dura. */
-	trompo: number; pegado: number; mojado: number; bus: number; /** Con un cangrejo en el volante. */ cangrejo: number; /** Colgado del paraguas. */ vuela: number; /** Sobre los granos de café. */ patina: number; sombrero: number; sombra: number; calma: number; /** Mientras dure, los rivales del juego no le apuntan. */ tregua: number;
+	trompo: number; pegado: number; mojado: number; bus: number; /** Con un cangrejo en el volante. */ cangrejo: number; /** Colgado del paraguas. */ vuela: number; /** Sobre los granos de café. */ patina: number; /** Lo va jalando un remolcador. */ jala: number; sombrero: number; sombra: number; calma: number; /** Mientras dure, los rivales del juego no le apuntan. */ tregua: number;
 	/** Si ya tenía pedido usar en el tic anterior. */
 	usaba: boolean;
 	sucesos: { que: Suceso; n: number }[];
 }
 export function carroNuevo(id: number, nombre: string, piloto: number, modelo: number, quien: Carro['quien'], mangos: number, pinatas = 0): Carro {
-	return { id, nombre, piloto, modelo, quien, x: 0, y: 0, z: 0, rumbo: 0, vel: 0, lado: 0, vy: 0, aire: 0, timon: 0, cruce: 0, derrape: 0, carga: 0, nivel: 0, pedido: false, tanque: maneraDe(modelo).tanque, luna: 0, empuje: 0, quemando: false, pirueta: 0, rebufo: 0, torpe: 0, ritmo: 1, ruta: 0, s: 0, d: 0, prog: 0, llego: 0, mejor: 0, desde: 0, vueltas: 0, mangos: new Float32Array(mangos), pinatas: new Float32Array(pinatas), bolsa: [], frutas: 0, rueda: 0, trompo: 0, pegado: 0, mojado: 0, bus: 0, cangrejo: 0, vuela: 0, patina: 0, sombrero: 0, sombra: 0, calma: 0, tregua: 0, usaba: false, sucesos: [] };
+	return { id, nombre, piloto, modelo, quien, x: 0, y: 0, z: 0, rumbo: 0, vel: 0, lado: 0, vy: 0, aire: 0, timon: 0, cruce: 0, derrape: 0, carga: 0, nivel: 0, pedido: false, tanque: maneraDe(modelo).tanque, luna: 0, empuje: 0, quemando: false, pirueta: 0, rebufo: 0, torpe: 0, ritmo: 1, ruta: 0, s: 0, d: 0, prog: 0, llego: 0, mejor: 0, desde: 0, vueltas: 0, mangos: new Float32Array(mangos), pinatas: new Float32Array(pinatas), bolsa: [], frutas: 0, rueda: 0, trompo: 0, pegado: 0, mojado: 0, bus: 0, cangrejo: 0, vuela: 0, patina: 0, jala: 0, sombrero: 0, sombra: 0, calma: 0, tregua: 0, usaba: false, sucesos: [] };
 }
 /** Las cualidades del carro que lleva. */
 export const maneraDe = (modelo: number) => (CARROS[modelo] ?? CARROS[0]).m;
@@ -124,10 +124,10 @@ export function manejar(p: Pista, c: Carro, m: Mando, dt: number, abierto: boole
 	} else { if (c.quemando && c.tanque <= 0) dice('vacio'); c.quemando = false; }
 	c.empuje = Math.max(0, c.empuje - dt);
 	c.torpe = Math.max(0, c.torpe - dt);
-	const fuerte = (c.quemando || c.empuje > 0 || bus) && !loco;
+	const fuerte = (c.quemando || c.empuje > 0 || c.jala > 0 || bus) && !loco;
 
 	// Velocidad.
-	let tope = J.maxima * K.tope * c.ritmo * (bus ? J.bus : fuerte ? J.turbo : 1) * (plan ? J.planea : 1) * (c.pegado > 0 ? J.pega : 1) * (c.mojado > 0 && !bus ? J.moja : 1) * (c.derrape ? 0.975 : 1) * (1 + 0.09 * c.rebufo);
+	let tope = J.maxima * K.tope * c.ritmo * (bus ? J.bus : c.jala > 0 ? J.jala : fuerte ? J.turbo : 1) * (plan ? J.planea : 1) * (c.pegado > 0 ? J.pega : 1) * (c.mojado > 0 && !bus ? J.moja : 1) * (c.derrape ? 0.975 : 1) * (1 + 0.09 * c.rebufo);
 	if (fuera && !volando && !bus && !plan) tope *= fuerte ? Math.max(0.85, K.tierra) : K.tierra;
 	if (!volando) {
 		if (ac > 0 || fuerte) { const t = tope * (fuerte ? 1 : ac); if (c.vel < t) c.vel = Math.min(t, c.vel + Math.min(J.acelera * K.acelera, (t - c.vel) * 1.7 + 0.8) * (fuerte ? 2.7 : 1) * dt); }
