@@ -1,9 +1,9 @@
 // Teclado, dedos o control de consola: todo termina en el mismo Mando.
 import { topar } from '../nucleo/azar';
 import type { Mando } from '../nucleo/carro';
+import { mapaDe, type Teclas } from './teclas';
 
 export type Aparato = 'teclado' | 'tactil' | 'control';
-const TECLAS: Record<string, string> = { KeyW: 'va', ArrowUp: 'va', KeyS: 'frena', ArrowDown: 'frena', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', Space: 'derrapa', KeyK: 'derrapa', KeyX: 'turbo', KeyL: 'turbo', ShiftLeft: 'turbo', ShiftRight: 'turbo', KeyC: 'atras', KeyQ: 'atras', KeyE: 'objeto', KeyZ: 'objeto', KeyJ: 'objeto', Enter: 'objeto' };
 export type Boton = 'derrapa' | 'turbo' | 'frena' | 'pausa' | 'objeto';
 /** Cuánto hay que correr el dedo para doblar a fondo. */
 export const RECORRIDO = 58;
@@ -11,6 +11,9 @@ export const RECORRIDO = 58;
 export class Controles {
 	aparato: Aparato = matchMedia('(pointer: coarse)').matches ? 'tactil' : 'teclado';
 	activo = false;
+	/** Lo que la persona escogió en Ajustes. */
+	zurdo = false; solo = false; private mapa = mapaDe({});
+	poner(t: Teclas, zurdo: boolean, solo: boolean) { this.mapa = mapaDe(t); this.zurdo = zurdo; this.solo = solo; }
 	private abajo = new Set<string>(); private toque = new Set<string>();
 	private quita: (() => void)[] = [];
 	private dedos = new Map<number, { que: 'timon' | Boton; x: number; y: number; y1: number }>();
@@ -20,11 +23,10 @@ export class Controles {
 		en('keydown', (e: KeyboardEvent) => {
 			if (!this.activo || (e.target as HTMLElement)?.tagName === 'INPUT') return;
 			if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.avisa.pausa(); return; }
-			if (e.code === 'KeyR' && !e.repeat) { this.avisa.volver(); return; }
-			const k = TECLAS[e.code]; if (!k || e.ctrlKey || e.metaKey) return;
-			e.preventDefault(); this.usa('teclado'); this.abajo.add(k); if (!e.repeat) this.toque.add(k);
+			const k = this.mapa[e.code]; if (!k || e.ctrlKey || e.metaKey) return;
+			e.preventDefault(); if (k === 'volver') { if (!e.repeat) this.avisa.volver(); return; } this.usa('teclado'); this.abajo.add(k); if (!e.repeat) this.toque.add(k);
 		});
-		en('keyup', (e: KeyboardEvent) => { const k = TECLAS[e.code]; if (k) this.abajo.delete(k); });
+		en('keyup', (e: KeyboardEvent) => { const k = this.mapa[e.code]; if (k) this.abajo.delete(k); });
 		en('blur', () => this.soltar());
 	}
 	/** Los dedos se leen como toques: al avisar que son nuestros, ni la página ni la app se quedan con el arrastre. */
@@ -44,7 +46,7 @@ export class Controles {
 		this.usa('tactil');
 		const b = (document.elementFromPoint(x, y) as Element | null)?.closest<HTMLElement>('[data-b]')?.dataset.b as Boton | undefined;
 		if (b) { if (b === 'pausa') { this.avisa.pausa(); return; } this.dedos.set(id, { que: b, x, y, y1: y }); if (b !== 'objeto') this.toque.add(b); return; }
-		if (x > innerWidth * 0.55 || [...this.dedos.values()].some((d) => d.que === 'timon')) return;
+		if ((this.zurdo ? innerWidth - x : x) > innerWidth * 0.55 || [...this.dedos.values()].some((d) => d.que === 'timon')) return;
 		this.dedos.set(id, { que: 'timon', x, y, y1: y }); this.origen = { x, y }; this.timon = 0; this.avisa.timon({ x, y, dx: 0 });
 	}
 	private mueve(id: number, x: number, y = 0) {
@@ -70,11 +72,12 @@ export class Controles {
 		this.mirandoAtras = this.abajo.has('atras');
 		// Con los dedos se acelera solo.
 		if (this.aparato === 'tactil') { m.acelera = hay('frena') ? -1 : 1; m.gira = topar(m.gira + this.timon, -1, 1); m.derrapa ||= hay('derrapa'); m.turbo ||= hay('turbo'); }
-		const c = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((g) => g?.mapping === 'standard') : null;
+		else if (this.solo) m.acelera = k('frena') ? -1 : 1;
+		const c = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((g) => g && g.buttons.length >= 10) : null;
 		if (c) {
 			const b = c.buttons.map((q) => q.pressed || q.value > 0.3), x = c.axes[0] ?? 0, eje = Math.abs(x) < 0.13 ? 0 : (x - Math.sign(x) * 0.13) / 0.87;
 			if (b.some(Boolean) || eje) this.usa('control');
-			if (this.aparato === 'control') { m.acelera = Math.max(m.acelera, b[0] || b[7] ? 1 : 0) - (b[6] || b[1] ? 1 : 0); m.gira = topar(m.gira + eje + (b[15] ? 1 : 0) - (b[14] ? 1 : 0), -1, 1); m.derrapa ||= b[5]; m.usa ||= b[3] || b[12]; m.atras ||= b[6] || b[1] || b[11]; m.turbo ||= b[2] || b[4]; this.mirandoAtras ||= b[11]; if (b[9] && !this.antes[9]) this.avisa.pausa(); }
+			if (this.aparato === 'control') { m.acelera = Math.max(m.acelera, b[0] || b[7] ? 1 : 0) - (b[6] || b[1] ? (this.solo ? 2 : 1) : 0); m.gira = topar(m.gira + eje + (b[15] ? 1 : 0) - (b[14] ? 1 : 0), -1, 1); m.derrapa ||= b[5]; m.usa ||= b[3] || b[12]; m.atras ||= b[6] || b[1] || b[11]; m.turbo ||= b[2] || b[4]; this.mirandoAtras ||= b[11]; if (b[9] && !this.antes[9]) this.avisa.pausa(); }
 			this.antes = b;
 		}
 		return m;

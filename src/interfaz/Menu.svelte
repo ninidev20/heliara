@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { LEMA, NOMBRE } from '../config';
 	import type { Nivel } from '../nucleo/bot';
 	import { claveMarca, reloj } from '../juego/ajustes';
@@ -23,26 +24,27 @@
 	<header>
 		<svg class="sol" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff7a1f" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z" /><path fill="#ffc21a" d="M5 4h6v1h1v6h-1v1H5v-1H4V5h1z" /><path fill="#fff4dc" d="M5 5h3v1H6v2H5z" /></svg>
 		<h1 class="borde">{NOMBRE}</h1>
-		<p class="borde lema">{LEMA}</p>
+		<p class="borde lema">{T(LEMA)}</p>
 	</header>
 	<section>
 		<div class="arranca">
-		{#if j.listo < 0}<p class="nota">{j.listo === -1 ? 'Este navegador no deja dibujar en 3D (WebGL). Prueba con Firefox o Chrome al día.' : 'Se perdió la tarjeta de video. Recarga la página.'}</p>
-		{:else}<button class="pieza sol correr" onclick={() => j.correr()}>{j.listo === 1 ? 'Correr' : 'Armando la pista…'}</button>{/if}
-		<div class="pista"><button aria-label="Pista anterior" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{j.pista.datos.nombre}</b><span>{j.pista.datos.lugar}</span></p><button aria-label="Pista siguiente" disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
+		{#if j.listo < 0}<p class="nota">{j.listo === -1 ? T('Este navegador no deja dibujar en 3D (WebGL). Prueba con Firefox o Chrome al día.') : T('Se perdió la tarjeta de video. Recarga la página.')}</p>
+		{:else}<button class="pieza sol correr" onclick={() => j.correr()}>{j.listo === 1 ? T('Correr') : T('Armando la pista…')}</button>{/if}
+		<div class="pista"><button aria-label={T('Pista anterior')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa - 1)}>‹</button><p><b>{T(j.pista.datos.nombre)}</b><span>{T(j.pista.datos.lugar)}</span></p><button aria-label={T('Pista siguiente')} disabled={j.listo !== 1} onclick={() => j.irA(j.mapa + 1)}>›</button></div>
 		</div>
-		<div class="nivel" role="radiogroup" aria-label="Rivales">{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{t}</button>{/each}</div>
+		<div class="nivel" role="radiogroup" aria-label={T('Rivales')}>{#each niveles as [n, t] (n)}<button role="radio" aria-checked={j.ajustes.dificultad === n} class={{ si: j.ajustes.dificultad === n }} onclick={() => { j.ajustes.dificultad = n; j.guardar(); }}>{T(t)}</button>{/each}</div>
 		<div class="fila">
-			<button class="pieza rojo" onclick={() => (modo = 'modos')}>Modos</button>
-			<button class="pieza rojo" onclick={() => (garaje = true)}>Garaje</button>
-			<button class="pieza mar" onclick={() => j.conectar('azar')}>Con gente</button>
-			<button class="pieza mar" onclick={() => j.conectar('nueva')}>Con amigos</button>
-			<button class="pieza" onclick={() => (objetos = true)}>Objetos</button>
-			<button class="pieza" onclick={() => (ajustes = true)}>Ajustes</button>
+			{#if !j.ajustes.escuela && !j.ajustes.visto}<button class="pieza sol" onclick={() => j.escuela()}>{T('Aprende en un minuto')}</button>{/if}
+			<button class="pieza rojo" onclick={() => (modo = 'modos')}>{T('Modos')}</button>
+			<button class="pieza rojo" onclick={() => (garaje = true)}>{T('Garaje')}</button>
+			<button class="pieza mar" onclick={() => j.conectar('azar')}>{T('Con gente')}</button>
+			<button class="pieza mar" onclick={() => j.conectar('nueva')}>{T('Con amigos')}</button>
+			<button class="pieza" onclick={() => (objetos = true)}>{T('Objetos')}</button>
+			<button class="pieza" onclick={() => (ajustes = true)}>{T('Ajustes')}</button>
 		</div>
-		{#if j.servidor}<form class="fila" onsubmit={(e) => { e.preventDefault(); if (codigo.length === 5) j.conectar(`sala/${codigo}`); }}><input id="codigo" placeholder="Código de sala" maxlength="5" autocomplete="off" autocapitalize="characters" aria-label="Código de sala" bind:value={() => codigo, (v) => (codigo = v.toUpperCase())} /><button class="pieza" disabled={codigo.length !== 5}>Entrar</button></form>{/if}
-		{#if por[j.porque]}<p class="nota" role="status">{por[j.porque]}</p>
-		{:else}<p class="borde pie">{PILOTOS[j.ajustes.piloto].nombre} en {CARROS[j.ajustes.modelo].nombre} · 3 vueltas{#if marca}<br>Tu marca: {reloj(marca.carrera)}, mejor vuelta {reloj(marca.vuelta)}{/if}</p>{/if}
+		{#if j.servidor}<form class="fila" onsubmit={(e) => { e.preventDefault(); if (codigo.length === 5) j.conectar(`sala/${codigo}`); }}><input id="codigo" placeholder={T('Código de sala')} maxlength="5" autocomplete="off" autocapitalize="characters" aria-label={T('Código de sala')} bind:value={() => codigo, (v) => (codigo = v.toUpperCase())} /><button class="pieza" disabled={codigo.length !== 5}>{T('Entrar')}</button></form>{/if}
+		{#if por[j.porque]}<p class="nota" role="status">{T(por[j.porque])}</p>
+		{:else}<p class="borde pie">{T('{0} en {1} · 3 vueltas', PILOTOS[j.ajustes.piloto].nombre, CARROS[j.ajustes.modelo].nombre)}{#if marca}<br>{T('Tu marca: {0}, mejor vuelta {1}', reloj(marca.carrera), reloj(marca.vuelta))}{/if}</p>{/if}
 	</section>
 </main>
 {/if}

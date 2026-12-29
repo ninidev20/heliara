@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { onMount } from 'svelte';
 	import { NOMBRE } from '../config';
 	import { Juego } from '../juego/juego.svelte';
@@ -6,6 +7,7 @@
 	import FinCopa from './FinCopa.svelte';
 	import FinReloj from './FinReloj.svelte';
 	import FinReto from './FinReto.svelte';
+	import FinEscuela from './FinEscuela.svelte';
 	import Hud from './Hud.svelte';
 	import Menu from './Menu.svelte';
 	import Pausa from './Pausa.svelte';
@@ -22,13 +24,13 @@
 	});
 </script>
 
-<canvas bind:this={lienzo} aria-label="Pista de carreras"></canvas>
+<canvas bind:this={lienzo} aria-label={T('Pista de carreras')}></canvas>
 {#if j}
 	{#if j.pantalla === 'menu'}<Menu {j} />
 	{:else if j.pantalla === 'sala'}<Sala {j} />
-	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else if j.modo === 'copa'}<FinCopa {j} />{:else if j.modo === 'reto'}<FinReto {j} />{:else}<Fin {j} />{/if}
+	{:else if j.pantalla === 'fin'}{#if j.modo === 'reloj'}<FinReloj {j} />{:else if j.modo === 'copa'}<FinCopa {j} />{:else if j.modo === 'reto'}<FinReto {j} />{:else if j.modo === 'escuela'}<FinEscuela {j} />{:else}<Fin {j} />{/if}
 	{:else if j.pantalla === 'podio'}<Podio {j} />
-	{:else if j.pantalla === 'espera'}<div class="velo"><p class="arma">Armando {j.pista.datos.nombre}…</p></div>
+	{:else if j.pantalla === 'espera'}<div class="velo"><p class="arma">{T('Armando {0}…', T(j.pista.datos.nombre))}</p></div>
 	{:else}
 		<Hud {j} />
 		{#if j.aparato === 'tactil' && j.pantalla === 'carrera'}<Tactil {j} />{/if}

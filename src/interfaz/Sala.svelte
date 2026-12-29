@@ -1,25 +1,26 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { CUPO } from '../nucleo/carrera';
 	import type { Juego } from '../juego/juego.svelte';
 	let { j }: { j: Juego } = $props();
 	let copiado = $state(false);
 	const s = $derived(j.sala), enlace = $derived(`${location.origin}${location.pathname}#sala-${s?.codigo ?? ''}`);
-	async function mandar() { try { if (navigator.share) await navigator.share({ title: document.title, text: 'Corre conmigo', url: enlace }); else { await navigator.clipboard.writeText(enlace); copiado = true; setTimeout(() => (copiado = false), 2000); } } catch { /* cerró la hoja de compartir */ } }
+	async function mandar() { try { if (navigator.share) await navigator.share({ title: document.title, text: T('Corre conmigo'), url: enlace }); else { await navigator.clipboard.writeText(enlace); copiado = true; setTimeout(() => (copiado = false), 2000); } } catch { /* cerró la hoja de compartir */ } }
 </script>
 
 <div class="sala">
 	<div class="caja">
-		{#if !s}<h2>Buscando sala…</h2>
+		{#if !s}<h2>{T('Buscando sala…')}</h2>
 		{:else}
-			<h2>{s.privada ? 'Tu sala' : 'Carrera con gente'}</h2>
-			<p>En {s.mapa}</p>
-			{#if s.privada}<p>Código <b class="codigo">{s.codigo}</b></p><button class="pieza mar" onclick={mandar}>{copiado ? 'Enlace copiado' : 'Mandar enlace'}</button>{/if}
-			<ul>{#each { length: CUPO } as _, i (i)}<li class={{ vacio: !s.gente[i], yo: s.gente[i]?.yo }}>{s.gente[i]?.nombre ?? 'Rival del juego, si nadie llega'}</li>{/each}</ul>
-			{#if s.corriendo}<p>Están corriendo. Entras a la próxima.</p>
-			{:else if s.privada}{#if s.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>Empezar</button>{:else}<p>Espera a que arranque quien hizo la sala.</p>{/if}
-			{:else}<p class="en">Arranca en {s.en ?? '…'} s</p>{/if}
+			<h2>{s.privada ? T('Tu sala') : T('Carrera con gente')}</h2>
+			<p>{T('En {0}', T(s.mapa))}</p>
+			{#if s.privada}<p>{T('Código')} <b class="codigo">{s.codigo}</b></p><button class="pieza mar" onclick={mandar}>{copiado ? T('Enlace copiado') : T('Mandar enlace')}</button>{/if}
+			<ul>{#each { length: CUPO } as _, i (i)}<li class={{ vacio: !s.gente[i], yo: s.gente[i]?.yo }}>{s.gente[i]?.nombre ?? T('Rival del juego, si nadie llega')}</li>{/each}</ul>
+			{#if s.corriendo}<p>{T('Están corriendo. Entras a la próxima.')}</p>
+			{:else if s.privada}{#if s.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Empezar')}</button>{:else}<p>{T('Espera a que arranque quien hizo la sala.')}</p>{/if}
+			{:else}<p class="en">{T('Arranca en {0} s', s.en ?? '…')}</p>{/if}
 		{/if}
-		<button class="pieza" onclick={() => j.salir()}>Salir</button>
+		<button class="pieza" onclick={() => j.salir()}>{T('Salir')}</button>
 	</div>
 </div>
 

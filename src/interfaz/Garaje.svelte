@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { onMount } from 'svelte';
 	import type { Juego } from '../juego/juego.svelte';
 	import { ganada } from '../juego/ajustes';
@@ -13,14 +14,14 @@
 </script>
 
 <div class="garaje">
-	<div class="caja" role="dialog" aria-label="Garaje">
-		<div class="gira"><button aria-label="Piloto anterior" onclick={() => j.escoger('piloto', a.piloto - 1)}>‹</button><p><b>{piloto.nombre}</b><span>{piloto.que}</span></p><button aria-label="Piloto siguiente" onclick={() => j.escoger('piloto', a.piloto + 1)}>›</button></div>
-		<div class="gira"><button aria-label="Carro anterior" onclick={() => j.escoger('modelo', a.modelo - 1)}>‹</button><p><b>{carro.nombre}</b></p><button aria-label="Carro siguiente" onclick={() => j.escoger('modelo', a.modelo + 1)}>›</button></div>
-		<p class="mana">{carro.mana}</p>
-		<dl>{#each barras as [n, v] (n)}<div><dt>{n}</dt><dd aria-label="{v} de 5">{#each { length: 5 } as _, i (i)}<i class={{ si: i < v }}></i>{/each}</dd></div>{/each}</dl>
-		<div class="tarros" role="radiogroup" aria-label="Pintura">{#each PINTURAS as p, i (p.id)}<button role="radio" aria-checked={a.pintura === i} aria-label={p.nombre} class={{ si: a.pintura === i, cerrada: !ganada(a, i), fabrica: p.color === null }} style:--c={p.color === null ? '' : `#${p.color.toString(16).padStart(6, '0')}`} onclick={() => j.escoger('pintura', i)}></button>{/each}</div>
-		<p class="pinta"><b>{pinta.nombre}</b>{#if !mia && pinta.pide} · {pinta.como} ({a.cuentas[pinta.pide[0]]} de {pinta.pide[1]}){/if}</p>
-		<button class="pieza sol" onclick={listo}>Listo</button>
+	<div class="caja" role="dialog" aria-label={T('Garaje')}>
+		<div class="gira"><button aria-label={T('Piloto anterior')} onclick={() => j.escoger('piloto', a.piloto - 1)}>‹</button><p><b>{piloto.nombre}</b><span>{T(piloto.que)}</span></p><button aria-label={T('Piloto siguiente')} onclick={() => j.escoger('piloto', a.piloto + 1)}>›</button></div>
+		<div class="gira"><button aria-label={T('Carro anterior')} onclick={() => j.escoger('modelo', a.modelo - 1)}>‹</button><p><b>{carro.nombre}</b></p><button aria-label={T('Carro siguiente')} onclick={() => j.escoger('modelo', a.modelo + 1)}>›</button></div>
+		<p class="mana">{T(carro.mana)}</p>
+		<dl>{#each barras as [n, v] (n)}<div><dt>{T(n)}</dt><dd aria-label={T('{0} de 5', v)}>{#each { length: 5 } as _, i (i)}<i class={{ si: i < v }}></i>{/each}</dd></div>{/each}</dl>
+		<div class="tarros" role="radiogroup" aria-label={T('Pintura')}>{#each PINTURAS as p, i (p.id)}<button role="radio" aria-checked={a.pintura === i} aria-label={T(p.nombre)} class={{ si: a.pintura === i, cerrada: !ganada(a, i), fabrica: p.color === null }} style:--c={p.color === null ? '' : `#${p.color.toString(16).padStart(6, '0')}`} onclick={() => j.escoger('pintura', i)}></button>{/each}</div>
+		<p class="pinta"><b>{T(pinta.nombre)}</b>{#if !mia && pinta.pide} · {T(pinta.como)} ({T('{0} de {1}', a.cuentas[pinta.pide[0]], pinta.pide[1])}){/if}</p>
+		<button data-volver class="pieza sol" onclick={listo}>{T('Listo')}</button>
 	</div>
 </div>
 

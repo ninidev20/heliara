@@ -1,24 +1,25 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { PILOTOS } from '../nucleo/pilotos';
 	let { j }: { j: Juego } = $props();
 	const elimina = $derived(j.modo === 'elimina');
 	const yo = $derived(j.tabla.findIndex((q) => q.yo) + 1);
-	const titulo = $derived(yo === 1 ? '¡Ganaste!' : yo <= 3 ? '¡Al podio!' : elimina ? 'Quedaste fuera' : 'Buena carrera');
+	const titulo = $derived(T(yo === 1 ? '¡Ganaste!' : yo <= 3 ? '¡Al podio!' : elimina ? 'Quedaste fuera' : 'Buena carrera'));
 </script>
 
 <div class="fin">
 	<div class="tabla">
 		<h2 class="borde">{titulo}</h2>
-		{#if j.hud.marca}<p class="marca">{j.hud.marca}</p>{/if}
-		{#if j.hud.gano}<p class="marca gano">Pintura nueva en el Garaje: {j.hud.gano}</p>{/if}
-		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}</span><time>{elimina ? (i ? (q.t ? `salió en ${reloj(q.t).slice(0, 4)}` : 'corriendo') : 'aguantó') : q.t ? reloj(q.t) : 'corriendo'}</time></li>{/each}</ol>
-		{#if !elimina}<p class="mejor">Tu mejor vuelta: {reloj(j.yo.mejor)}</p>{/if}
+		{#if j.hud.marca}<p class="marca">{T(j.hud.marca)}</p>{/if}
+		{#if j.hud.gano}<p class="marca gano">{T('Pintura nueva en el Garaje: {0}', j.hud.gano)}</p>{/if}
+		<ol>{#each j.tabla as q, i (i)}<li class={{ yo: q.yo }} style:--k={i}><b>{i + 1}</b><i style:background={PILOTOS[q.piloto].color}></i><span>{q.nombre}</span><time>{elimina ? (i ? (q.t ? T('salió en {0}', reloj(q.t).slice(0, 4)) : T('corriendo')) : T('aguantó')) : q.t ? reloj(q.t) : T('corriendo')}</time></li>{/each}</ol>
+		{#if !elimina}<p class="mejor">{T('Tu mejor vuelta: {0}', reloj(j.yo.mejor))}</p>{/if}
 		<div class="botones">
-			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : 'Espera a que quien hizo la sala dé la revancha') : `Otra carrera en ${j.sala?.en ?? '…'} s`}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>Revancha</button>{/if}
-			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>Revancha</button>{/if}
-			<button class="pieza" onclick={() => j.salir()}>Menú</button>
+			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Revancha')}</button>{/if}
+			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{/if}
+			<button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button>
 		</div>
 	</div>
 </div>

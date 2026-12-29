@@ -4,6 +4,8 @@ interface Punto { x: number; y: number; z: number; vx: number; vy: number; vz: n
 export type Tono = readonly [number, number, number];
 export const TONOS: Record<string, Tono> = { sol: [1, 0.78, 0.16], naranja: [1, 0.42, 0.1], blanco: [1, 0.96, 0.86], agua: [0.2, 0.95, 0.9], rosa: [1, 0.3, 0.42], humo: [0.86, 0.84, 0.9], polvo: [0.86, 0.62, 0.4], arena: [0.95, 0.85, 0.62], morado: [0.62, 0.42, 0.95], verde: [0.4, 0.85, 0.35], cafe: [0.5, 0.29, 0.16], ceniza: [0.2, 0.17, 0.19], copo: [0.62, 0.58, 0.58] };
 export const NIVEL: readonly Tono[] = [TONOS.blanco, TONOS.agua, TONOS.naranja, TONOS.sol];
+/** Azul, naranja y blanco: se distinguen aunque no se vea bien el rojo o el verde. */
+export const NIVEL_CLARO: readonly Tono[] = [TONOS.blanco, [0.16, 0.42, 1], [1, 0.5, 0.05], [1, 1, 1]];
 const Q = new Float32Array(12);
 export class Chispas {
 	private l: Punto[] = []; private huellas: { p: Float32Array; t: number }[] = []; private h = 0; private ultima = new Map<number, number[]>();

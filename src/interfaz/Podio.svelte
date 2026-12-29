@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enIngles, T, terminacion } from '../juego/idioma.svelte';
 	import type { Juego } from '../juego/juego.svelte';
 	import { copaDe, posiciones } from '../nucleo/copas';
 	import Medalla from './Medalla.svelte';
@@ -7,9 +8,9 @@
 </script>
 
 {#if c}<main>
-	<header><h2 class="borde">{yo === 1 ? '¡Campeón!' : yo <= 3 ? '¡Al podio!' : 'Será la próxima'}</h2><p class="borde">{copaDe(c.copa).nombre} · {c.puntos[0]} puntos, {yo}.º lugar</p></header>
+	<header><h2 class="borde">{T(yo === 1 ? '¡Campeón!' : yo <= 3 ? '¡Al podio!' : 'Será la próxima')}</h2><p class="borde">{T('{0} · {1} puntos, {2}.º lugar', T(copaDe(c.copa).nombre), c.puntos[0], `${yo}${enIngles() ? terminacion(yo) : ''}`)}</p></header>
 	<footer><ol>{#each l.slice(0, 3) as i, n (i)}<li class={{ yo: i === 0 }}><Medalla {n} lado={36} />{c.gente[i].nombre}</li>{/each}</ol>
-		<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.salir()}>Listo</button></footer>
+		<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.salir()}>{T('Listo')}</button></footer>
 </main>{/if}
 
 <style>

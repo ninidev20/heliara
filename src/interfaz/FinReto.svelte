@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { cuanto, reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { MEDALLAS } from '../nucleo/fantasma';
@@ -9,9 +10,9 @@
 </script>
 
 {#if r && v}<div class="fin"><div class="tabla">
-	<h2 class="borde">{v.bien ? `¡Medalla de ${MEDALLAS[Math.min(m, 2)].nombre.toLowerCase()}!` : 'Casi, casi'}</h2>
-	<div class="hoja"><Medalla n={m} lado={84} /><div><b>{r.nombre}</b>{#if v.bien}<time>{reloj(v.t)}</time>{#if v.nueva}<p>Tu mejor marca</p>{/if}{#if m > 0}<p>Te faltan {cuanto(Math.max(0.01, v.t - r.tiempos[m - 1]))} s para la de {MEDALLAS[m - 1].nombre.toLowerCase()}</p>{/if}{:else}<p>{v.por}.</p><p>{r.que}.</p>{/if}</div></div>
-	<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => (v.bien && m === 0 && i < RETOS.length - 1 ? j.retar(i + 1) : j.jugar())}>{v.bien && m === 0 && i < RETOS.length - 1 ? 'El que sigue' : 'Otra vez'}</button><button class="pieza" onclick={() => j.salir()}>Menú</button></div>
+	<h2 class="borde">{T(v.bien ? `¡Medalla de ${MEDALLAS[Math.min(m, 2)].nombre.toLowerCase()}!` : 'Casi, casi')}</h2>
+	<div class="hoja"><Medalla n={m} lado={84} /><div><b>{T(r.nombre)}</b>{#if v.bien}<time>{reloj(v.t)}</time>{#if v.nueva}<p>{T('Tu mejor marca')}</p>{/if}{#if m > 0}<p>{T('Te faltan {0} s para la de {1}', cuanto(Math.max(0.01, v.t - r.tiempos[m - 1])), T(MEDALLAS[m - 1].nombre.toLowerCase()))}</p>{/if}{:else}<p>{T(v.por)}.</p><p>{T(r.que)}.</p>{/if}</div></div>
+	<div class="botones"><!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => (v.bien && m === 0 && i < RETOS.length - 1 ? j.retar(i + 1) : j.jugar())}>{v.bien && m === 0 && i < RETOS.length - 1 ? T('El que sigue') : T('Otra vez')}</button><button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button></div>
 </div></div>{/if}
 
 <style>

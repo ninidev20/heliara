@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { T } from '../juego/idioma.svelte';
 	import { reloj } from '../juego/ajustes';
 	import type { Juego } from '../juego/juego.svelte';
 	import { pistaDe } from '../nucleo/mapas';
@@ -7,9 +8,9 @@
 	let { j, cerrar }: { j: Juego; cerrar: () => void } = $props();
 </script>
 
-<div class="caja" role="dialog" aria-label="Retos">
-	<div class="alto"><h2>Retos</h2><button class="pieza" onclick={cerrar}>Volver</button></div>
-	<ul>{#each RETOS as r, i (r.id)}<li><button disabled={j.listo !== 1} onclick={() => j.retar(i)}><Medalla n={medallaReto(r, j.ajustes.retos[r.id])} lado={40} /><span><b>{r.nombre}</b>{r.que}.<small>{pistaDe(r.mapa).datos.nombre} · {j.ajustes.retos[r.id] ? `tu marca ${reloj(j.ajustes.retos[r.id])}` : `oro en ${reloj(r.tiempos[0])}`}</small></span></button></li>{/each}</ul>
+<div class="caja" role="dialog" aria-label={T('Retos')}>
+	<div class="alto"><h2>{T('Retos')}</h2><button data-volver class="pieza" onclick={cerrar}>{T('Volver')}</button></div>
+	<ul>{#each RETOS as r, i (r.id)}<li><button disabled={j.listo !== 1} onclick={() => j.retar(i)}><Medalla n={medallaReto(r, j.ajustes.retos[r.id])} lado={40} /><span><b>{T(r.nombre)}</b>{T(r.que)}.<small>{T(pistaDe(r.mapa).datos.nombre)} · {j.ajustes.retos[r.id] ? T('tu marca {0}', reloj(j.ajustes.retos[r.id])) : T('oro en {0}', reloj(r.tiempos[0]))}</small></span></button></li>{/each}</ul>
 </div>
 
 <style>

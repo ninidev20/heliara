@@ -19,6 +19,7 @@ export async function abrir(w: number, h: number, tactil = false) {
 	win.matchMedia = (q: string) => ({ matches: q.includes('coarse') ? tactil : false, addEventListener() {} });
 	win.requestAnimationFrame = (f: (t: number) => void) => cola.push(f);
 	if (tactil) win.ontouchstart = null;
+	for (const [k, v] of [['language', process.env.LENGUA ?? 'es-PA'], ['languages', [process.env.LENGUA ?? 'es-PA']]] as const) Object.defineProperty(win.navigator, k, { value: v, configurable: true });
 	for (const k of ['window', 'document', 'navigator', 'location', 'history', 'localStorage', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'matchMedia', 'requestAnimationFrame', 'HTMLCanvasElement', 'HTMLInputElement', 'HTMLMediaElement', 'SVGElement', 'getComputedStyle', 'DocumentFragment', 'HTMLTemplateElement', 'MutationObserver', 'customElements', 'addEventListener', 'removeEventListener', 'innerWidth', 'innerHeight'])
 		Object.defineProperty(globalThis, k, { value: k === 'window' ? win : typeof win[k] === 'function' && /^(add|remove|get|match|request)/.test(k) ? win[k].bind(win) : win[k], configurable: true, writable: true });
 	(globalThis as any).devicePixelRatio = 1;

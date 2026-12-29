@@ -19,3 +19,29 @@ jobs:
       - run: bun run check
       - run: bun run build
       - run: bun test pruebas
+  # El juego compilado, en los tres motores que usa la gente. Las fotos quedan pegadas a la revisión.
+  navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: npx playwright install --with-deps ${{ matrix.navegador }}
+      - run: xvfb-run -a node --import tsx herramientas/navegadores.mts ${{ matrix.navegador }} fotos
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: fotos-${{ matrix.navegador }}
+          path: fotos
+          retention-days: 7
