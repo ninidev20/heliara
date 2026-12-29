@@ -2,6 +2,7 @@
 	import { T } from '../juego/idioma.svelte';
 	import { CUPO } from '../nucleo/carrera';
 	import type { Juego } from '../juego/juego.svelte';
+	import { acceso } from '../juego/acceso.svelte';
 	import Gestos from './Gestos.svelte';
 	import Voto from './Voto.svelte';
 	let { j }: { j: Juego } = $props();
@@ -20,7 +21,7 @@
 				<ul>{#each Array.from({ length: CUPO }, (_, i) => s.gente[i]) as g, i (i)}<li class={{ vacio: !g, yo: g?.yo, cayo: g?.cayo }}><span>{g?.nombre ?? T('Rival del juego, si nadie llega')}</span>{#if g?.cayo}<small>{T('sin señal')}</small>{:else if g && j.gesto(dijo(g.id))}<small class="dice">{T(j.gesto(dijo(g.id)))}</small>{/if}</li>{/each}</ul>
 			</div>
 			<div class="der">
-				{#if s.corriendo}<p>{T('Están corriendo. Entras a la próxima.')}</p>{:else}<Voto {j} />{/if}
+				{#if s.corriendo}<p>{T('Están corriendo. Entras a la próxima.')}</p>{:else}<Voto {j} />{#if s.privada && acceso.completo && s.opciones.length === 1}<p>{T('Aquí se corre en Costa Mangle. Para votar otra pista, todos en la sala necesitan el juego completo.')}</p>{/if}{/if}
 				{#if s.gente.length > 1}<Gestos {j} />{/if}
 				{#if j.sinSenal}<p class="en">{T('Se fue la señal. Volviendo a entrar…')}</p>
 				{:else if !s.corriendo}{#if s.privada}{#if s.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Empezar')}</button>{:else}<p>{T('Espera a que arranque quien hizo la sala.')}</p>{/if}{:else}<p class="en">{T('Arranca en {0} s', s.en ?? '…')}</p>{/if}{/if}

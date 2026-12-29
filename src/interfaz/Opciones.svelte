@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { hablar, nombreTecla, T } from '../juego/idioma.svelte';
+	import { CUENTA, cuenta } from '../juego/cuenta.svelte';
 	import type { Juego } from '../juego/juego.svelte';
 	import { ACCIONES, asignar, reservada, teclaDe, type Accion } from '../juego/teclas';
 	let { j, cerrar }: { j: Juego; cerrar: () => void } = $props();
@@ -19,6 +20,7 @@
 	<h2>{T('Ajustes')}</h2>
 	<div class="tres partes" role="tablist">{#each partes as [p, t] (p)}<button role="tab" aria-selected={parte === p} class={{ si: parte === p }} onclick={() => (parte = p)}>{T(t)}</button>{/each}</div>
 	{#if parte === 'general'}
+		{#if cuenta.hay}<div class="cuenta"><p>{#if cuenta.nombre}<b>{cuenta.nombre}</b>{cuenta.guardado === 'mal' ? T('Ahora no se pudo guardar en tu cuenta. Tu avance sigue en este aparato.') : T('Tu avance se guarda en tu cuenta NiniDev20.')}{:else}{T('Con tu cuenta NiniDev20 guardas tu avance y lo sigues en otro aparato.')}{/if}</p><a class="pieza mar" href={CUENTA}>{cuenta.nombre ? T('Ver mi cuenta') : T('Entrar')}</a></div>{/if}
 		<label for="nombre">{T('Tu nombre en la carrera')}</label><input id="nombre" maxlength="14" autocomplete="off" placeholder={T('Tú')} bind:value={j.ajustes.nombre} onchange={() => j.guardar()} />
 		<label for="musica">{T('Música')}</label><input id="musica" type="range" min="0" max="1" step="0.05" bind:value={j.ajustes.musica} oninput={() => j.guardar()} />
 		<label for="efectos">{T('Motor y efectos')}</label><input id="efectos" type="range" min="0" max="1" step="0.05" bind:value={j.ajustes.efectos} oninput={() => j.guardar()} />
@@ -49,6 +51,7 @@
 	h2, b { font-weight: 400; } h2 { font-size: 42px; line-height: 1; } label, .caja > span { margin-top: 5px; } button:focus-visible, input:focus-visible { outline-color: var(--rojo); }
 	input:not([type=range]) { min-height: 46px; padding: 4px 10px; border: 4px solid var(--tinta); background: #fff; font-size: 22px; } input[type=range] { accent-color: var(--rojo); height: 34px; width: 100%; }
 	.tres { display: flex; gap: 8px; } .tres button { flex: 1; min-height: 44px; border: 4px solid var(--tinta); } .tres .si { background: var(--tinta); color: var(--crema); } .partes { margin-bottom: 6px; } .partes .si { background: var(--rojo); }
+	.cuenta { display: flex; align-items: center; gap: 14px; background: #ead9b8; padding: 8px 14px 12px; font-size: 20px; } .cuenta p { flex: 1; } .cuenta b { display: block; font-size: 25px; overflow-wrap: anywhere; } .cuenta .pieza { margin: 4px 0; padding-inline: 16px; }
 	.opcion { display: grid; gap: 7px; margin: 8px 0; } .opcion b { display: block; font-size: 25px; } .opcion p { font-size: 20px; }
 	ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: 10px; padding: 3px 0; } li span { flex: 1; } li button { min-width: 132px; min-height: 44px; padding: 2px 10px 4px; border: 4px solid var(--tinta); background: #fff; } .oye { background: var(--sol) !important; }
 	.dato { font-size: 18px; color: #6a5a86; } .pieza { justify-self: start; margin: 6px 0 0 4px; padding-inline: 30px; } .chica { min-height: 42px; }
