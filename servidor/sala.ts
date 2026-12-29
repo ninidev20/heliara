@@ -7,12 +7,14 @@ import { MAPAS, pistaDe } from '../src/nucleo/mapas';
 import { apodo, CALMA, ENVIOS, escribirFoto, GESTOS, GUARDA, LARGO_ESTADO, leer, sano, VERSION, type DelServidor, type Puesto } from '../src/red/cable';
 
 export type Mandar = (d: string | ArrayBuffer) => void;
-export interface Persona { id: number; nombre: string; piloto: number; modelo: number; pintura: number; mandar: Mandar; echar: () => void; /** Su puesto en la carrera de ahora, o -1. */ puesto: number; ultimo: number; trampas: number; callado: number; /** Cuándo bajó la marea por última vez. */ marea: number; voto: number; gesto: number; llave: string; /** Segundos desde que se le fue la señal, o -1. */ cayo: number; /** La conexión que vale ahora: quien vuelve trae otra. */ con: Persona; /** Si esta conexión es de alguien que ya estaba. */ es: Persona | null; /** El final que se perdió por estar sin señal. */ perdio: string }
+export interface Persona { id: number; nombre: string; piloto: number; modelo: number; pintura: number; mandar: Mandar; echar: () => void; /** Su puesto en la carrera de ahora, o -1. */ puesto: number; ultimo: number; trampas: number; callado: number; /** Cuándo bajó la marea por última vez. */ marea: number; voto: number; gesto: number; llave: string; /** Segundos desde que se le fue la señal, o -1. */ cayo: number; /** La conexión que vale ahora: quien vuelve trae otra. */ con: Persona; /** Si esta conexión es de alguien que ya estaba. */ es: Persona | null; /** El final que se perdió por estar sin señal. */ perdio: string; /** Si tiene el juego completo, según su cuenta. */ todo: boolean }
 /** Lo que espera una sala abierta antes de arrancar: más si estás solo, para dar tiempo a que llegue alguien. */
 export const ESPERA_SOLO = 20, ESPERA_JUNTOS = 10, REVANCHA = 15;
 /** Sin saber nada de alguien: corriendo, su carro lo sigue un rival; esperando, se le guarda el puesto. */
 const CALLADO = 6, CALLADO_SALA = 25;
 const llaveNueva = () => crypto.randomUUID();
+
+const TODAS: readonly string[] = MAPAS.map((m) => m.id);
 
 export class Sala {
 	readonly gente = new Map<number, Persona>();
@@ -29,7 +31,10 @@ export class Sala {
 	private n = 0; private debe = 0; private reparte = 0; private avisado = -1; private puestos: Puesto[] = []; private z: Azar;
 	/** Se llama cuando cambia si cabe más gente, para que el vestíbulo lo sepa. */
 	cambia: () => void = () => {};
-	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS, /** Pistas que se pueden correr aquí. */ private pistas: readonly string[] = MAPAS.map((m) => m.id)) { this.z = new Azar(semilla); this.mapa = pistas[0]; this.sortear(); }
+	constructor(readonly codigo: string, readonly privada: boolean, semilla: number, readonly vueltas = VUELTAS, /** Pistas que puede correr cualquiera. Las demás, solo si todos en la sala tienen el juego completo. */ private demo: readonly string[] = TODAS) { this.pistas = demo; this.z = new Azar(semilla); this.mapa = demo[0]; this.sortear(); }
+	/** Las que se corren con la gente que hay ahora. */
+	private pistas: readonly string[];
+	private revisar() { const l = this.gente.size && [...this.gente.values()].every((p) => p.todo) ? TODAS : this.demo; if (l.length === this.pistas.length) return; this.pistas = l; if (!l.includes(this.mapa)) this.mapa = l[0]; if (!this.carrera) this.sortear(); }
 	private sortear() { this.opciones = this.privada || this.pistas.length < 4 ? [...this.pistas] : this.z.mezcla(this.pistas.filter((m) => m !== this.mapa || !this.n)).slice(0, 3); for (const p of this.gente.values()) p.voto = -1; }
 	/** La que lleva más votos. En un empate, al azar entre las empatadas; sin votos, la de quien abrió la sala o cualquiera de las tres. */
 	private ganadora() { const v = this.opciones.map((_m, i) => [...this.gente.values()].filter((p) => p.voto === i && p.cayo < 0).length), m = Math.max(...v); if (!m) return this.privada ? this.mapa : this.opciones[this.z.entero(this.opciones.length)]; const l = this.opciones.filter((_q, i) => v[i] === m); return l[this.z.entero(l.length)]; }
@@ -37,8 +42,8 @@ export class Sala {
 	get cabe() { return !this.carrera && this.gente.size < CUPO; }
 	get jefe() { return Math.min(...(this.presentes.length ? this.presentes : [...this.gente.values()]).map((p) => p.id), Infinity); }
 
-	entrar(mandar: Mandar, echar: () => void): Persona {
-		const p = { id: ++this.n, nombre: '', piloto: 0, modelo: 0, pintura: 0, mandar, echar, puesto: -1, ultimo: 0, trampas: 0, callado: 0, marea: -99, voto: -1, gesto: -9, llave: llaveNueva(), cayo: -1, es: null, perdio: '' } as unknown as Persona;
+	entrar(mandar: Mandar, echar: () => void, todo = this.demo.length === TODAS.length): Persona {
+		const p = { id: ++this.n, nombre: '', piloto: 0, modelo: 0, pintura: 0, mandar, echar, puesto: -1, ultimo: 0, trampas: 0, callado: 0, marea: -99, voto: -1, gesto: -9, llave: llaveNueva(), cayo: -1, es: null, perdio: '', todo } as unknown as Persona;
 		p.con = p; return p;
 	}
 	llega(c: Persona, d: string | ArrayBuffer) {
@@ -56,9 +61,9 @@ export class Sala {
 			if (this.gente.size >= CUPO || (this.carrera && !this.privada)) { this.decir(p, { que: 'no', por: 'llena' }); p.echar(); return; }
 			const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 6 ? (v as number) : 0);
 			let nombre = apodo(m.nombre) || `Piloto ${p.id}`; while ([...this.gente.values()].some((q) => q.nombre === nombre)) nombre = `${nombre.slice(0, 11)} ${p.id}`;
-			Object.assign(p, { nombre, piloto: n(m.piloto), modelo: n(m.modelo), pintura: n(m.pintura) });
-			if (this.privada && !this.gente.size && this.pistas.includes(m.mapa as string)) this.mapa = m.mapa as string;
-			this.gente.set(p.id, p); this.usada = true;
+			Object.assign(p, { nombre, piloto: p.todo ? n(m.piloto) : 0, modelo: p.todo ? n(m.modelo) : 0, pintura: n(m.pintura) });
+			this.gente.set(p.id, p); this.usada = true; this.revisar();
+			if (this.privada && this.gente.size === 1 && this.pistas.includes(m.mapa as string)) this.mapa = m.mapa as string;
 			if (!this.privada) this.en = this.gente.size === 1 ? ESPERA_SOLO : this.gente.size >= CUPO ? Math.min(this.en ?? 4, 4) : Math.min(this.en ?? ESPERA_JUNTOS, ESPERA_JUNTOS);
 			this.contar(); this.cambia();
 		} else if (m.que === 'empezar') { if (this.gente.has(p.id) && this.privada && !this.carrera && p.id === this.jefe) this.largar(); }
@@ -87,6 +92,7 @@ export class Sala {
 		if (!this.gente.delete(p.id)) return;
 		this.soltar(p); if (this.carrera && p.puesto >= 0) this.puestos[p.puesto].de = -1;
 		if (!this.gente.size) { this.carrera = null; this.en = null; }
+		this.revisar();
 		this.contar(); this.cambia();
 	}
 	private decir(p: Persona, m: DelServidor) { p.mandar(JSON.stringify(m)); }

@@ -1,17 +1,25 @@
 // El juego compilado en un navegador de verdad: abre, aprende, corre, cambia opciones y toma fotos.
 // Corre en la revisión de GitHub: `node --import tsx herramientas/navegadores.mts chromium|firefox|webkit carpeta`
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as pw from 'playwright';
 const cual = (process.argv[2] ?? 'chromium') as 'chromium' | 'firefox' | 'webkit', sal = process.argv[3] ?? 'fotos'; mkdirSync(sal, { recursive: true });
-let linea = '', cae = false, demo = ''; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`).replace('name="heliara:demo" content=""', `name="heliara:demo" content="${demo}"`)); }).listen(4173);
+// Una cuenta de mentira, con las mismas reglas de la de ninidev20.dev: galleta, ventas, partida con versión y 409 si otro se adelantó.
+const banco = { precio: true, compro: false, datos: null as unknown, version: 0 };
+function tienda(q: IncomingMessage, r: ServerResponse) {
+	const di = (x: unknown, e = 200) => { r.statusCode = e; r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)); }, entro = /nini_cuenta=/.test(q.headers.cookie ?? '');
+	if (q.url!.includes('/yo')) return di({ cuenta: entro ? { nombre: 'Nini', correo: 'nini@prueba.dev', juegos: banco.compro ? ['heliara'] : [], logros: {} } : null, ventas: banco.precio ? { heliara: { precio: '4.99 USD', cobra: 'Tebex', pronto: false } } : {}, puertas: { google: 'x', github: null, correo: true } });
+	if (!entro) return di({ error: 'Vuelve a entrar a tu cuenta.' }, 401); if (q.method !== 'POST') return di({ datos: banco.datos, version: banco.version });
+	let t = ''; q.on('data', (d) => (t += d)); q.on('end', () => { const p = JSON.parse(t); if (p.juego !== 'heliara' || p.version !== banco.version) return di({ error: 'Hay una partida más nueva en otro aparato.' }, 409); banco.datos = p.datos; di({ version: ++banco.version }); });
+}
+let linea = '', cae = false, demo = '', api = ''; const html = readFileSync('dist/index.html', 'utf8'), s = createServer((q, r) => { if (q.url?.startsWith('/cuenta/api/')) { tienda(q, r); return; } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html.replace('name="heliara:linea" content=""', `name="heliara:linea" content="${linea}"`).replace('name="heliara:demo" content=""', `name="heliara:demo" content="${demo}"`).replace('name="heliara:cuenta" content=""', `name="heliara:cuenta" content="${api}"`)); }).listen(4173);
 const b = await pw[cual].launch(cual === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : cual === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } : {});
 const errores: string[] = [], R: Record<string, unknown> = { navegador: cual, version: b.version() }; let pagina!: pw.Page;
 const revisa = (si: boolean, que: string) => { if (!si) errores.push(que); };
-async function abrir(w: number, h: number, locale: string, movil = false) {
-	const c = await b.newContext({ viewport: { width: w, height: h }, locale, hasTouch: movil, timezoneId: locale === 'es-PA' ? 'America/Panama' : 'Europe/London', ...(movil && cual !== 'firefox' ? { isMobile: true } : {}) }), p = (pagina = await c.newPage());
+async function abrir(w: number, h: number, locale: string, movil = false, entro = false) {
+	const c = await b.newContext({ viewport: { width: w, height: h }, locale, hasTouch: movil, timezoneId: locale === 'es-PA' ? 'America/Panama' : 'Europe/London', ...(movil && cual !== 'firefox' ? { isMobile: true } : {}) }), p = (pagina = await c.newPage()); if (entro) await c.addCookies([{ name: 'nini_cuenta', value: 'x'.repeat(43), url: 'http://localhost:4173' }]);
 	p.on('pageerror', (e) => errores.push(`${locale} ${w}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text()) && !(cae && /WebSocket|8788/.test(m.text()))) errores.push(`${locale} ${w} consola: ${m.text()}`); });
 	await p.goto('http://localhost:4173/#prueba'); await p.waitForFunction(() => (window as any).heliara && (window as any).heliara.listo !== 0 && ((window as any).heliara.listo === 1 || (window as any).heliara.listo < 0), null, { timeout: 60_000 }); return p;
 }
@@ -34,6 +42,16 @@ try {
 	}
 	// La demo: se mira todo, se corre lo que trae.
 	demo = 'si'; for (const [w, h, n] of [[1280, 720, 'demo'], [320, 568, 'demo-chico']] as const) { p = await abrir(w, h, 'es-PA', w < 500); await p.getByRole('button', { name: 'Pista siguiente' }).click(); await p.waitForFunction(() => (window as any).heliara.listo === 1, null, { timeout: 30_000 }); await foto(p, n); await p.getByRole('button', { name: 'Correr', exact: true }).click(); revisa(await p.getByText('Muy pronto.').isVisible(), 'la demo dejó correr otra pista'); await foto(p, `${n}-completo`); await p.keyboard.press('Escape'); await p.context().close(); } demo = '';
+	// La cuenta: la demo ofrece comprar; al volver de pagar se abre, el avance se guarda y otro aparato lo recupera todo.
+	demo = 'si'; api = '/cuenta/api/'; const nube = (p: pw.Page, que: string, f: () => unknown) => p.waitForFunction(f, null, { timeout: 15_000 }).catch(() => { errores.push(que); });
+	{
+		const v = await abrir(1280, 720, 'es-PA'); await nube(v, 'no preguntó por la cuenta', () => !!(window as any).heliara.precio); await v.getByRole('button', { name: 'El juego completo' }).click(); revisa(await v.getByRole('link', { name: 'Comprar' }).isVisible(), 'no ofrece comprar'); revisa((await v.getByRole('link', { name: 'Comprar' }).getAttribute('href')) === '/cuenta?comprar=heliara', 'el enlace de comprar no es el de la tienda'); await foto(v, 'comprar'); await v.keyboard.press('Escape'); await v.getByRole('button', { name: 'Ajustes', exact: true }).click(); revisa(await v.getByRole('link', { name: 'Entrar' }).isVisible(), 'no ofrece entrar'); await foto(v, 'cuenta-entrar'); await v.context().close();
+		const a = await abrir(390, 844, 'es-PA', true, true); await nube(a, 'no saludó a la cuenta', () => (window as any).heliara.quienJuega === 'Nini'); await a.evaluate(() => { const j = (window as any).heliara; j.ajustes.cuentas.carreras = 3; j.ajustes.musica = 0.2; j.escoger('piloto', 3); }); await a.waitForTimeout(300); // Al dejar la pestaña se guarda lo pendiente, sin esperar el minuto.
+		await a.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await a.waitForTimeout(1500); revisa((banco.datos as any)?.luce?.piloto === 3, 'no guardó el avance en la cuenta');
+		banco.compro = true; await a.reload(); await nube(a, 'la compra no abrió el juego', () => (window as any).heliara.completo === true); await a.waitForFunction(() => (window as any).heliara.listo === 1, null, { timeout: 60_000 }); revisa(!(await a.getByRole('button', { name: 'El juego completo' }).count()), 'sigue ofreciendo la compra a quien ya compró'); await a.getByRole('button', { name: 'Ajustes', exact: true }).click(); await foto(a, 'cuenta-nini'); await a.context().close();
+		const o = await abrir(1280, 720, 'es-PA', false, true); await nube(o, 'otro aparato no recuperó la compra ni el avance', () => { const j = (window as any).heliara; return j.completo && j.ajustes.cuentas.carreras === 3 && j.ajustes.piloto === 3; }); revisa((await o.evaluate(() => (window as any).heliara.ajustes.musica)) !== 0.2, 'los ajustes del aparato viajaron'); await o.getByRole('button', { name: 'Pista siguiente' }).click(); await o.waitForFunction(() => (window as any).heliara.listo === 1, null, { timeout: 30_000 }); await o.getByRole('button', { name: 'Correr', exact: true }).click(); await nube(o, 'con la compra no se corre en otra pista', () => (window as any).heliara.pantalla === 'carrera' && (window as any).heliara.pista.datos.id !== 'costa'); await o.context().close();
+	}
+	demo = api = '';
 	// Dos personas en la misma sala, con el servidor de verdad corriendo aquí mismo: enlace, voto, gesto, corte de señal y llegada.
 	const srv = spawn('bun', ['servidor/local.ts'], { env: { ...process.env, PUERTO: '8788', VUELTAS: '1' }, stdio: 'inherit' }); linea = 'http://localhost:8788/heliara/linea/'; await new Promise((r) => setTimeout(r, 1500));
 	try {
