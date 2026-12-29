@@ -90,7 +90,7 @@ export class Juego {
 		const gl = this.lienzo.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) as WebGLRenderingContext | null;
 		if (!gl) { this.listo = -1; return; }
 		this.lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.listo = -2; });
-		this.pintor = new Pintor(gl); this.listo = 0.2; await aire();
+		this.pintor = new Pintor(gl); this.listo = 0.2; const info = gl.getExtension('WEBGL_debug_renderer_info'); this.sinTarjeta = /swiftshader|llvmpipe|software|basic render/i.test(String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))); await aire();
 		this.mango = this.pintor.malla(mango()); const h = (f: Parameters<Pintor['malla']>[0]) => this.pintor.malla(f);
 		this.piezas = { pinata: h(pinata()), bola: h(bola()), concolon: h(concolon()), arriba: h(talingo(true)), abajo: h(talingo(false)), sombrero: h(sombrero()), nube: h(nube()), bus: h(diabloRojo()), cangrejo: h(cangrejo()), paraguas: h(paraguas()), granos: h(granos()), remolcador: h(remolcador()), cajones: [0, 1, 2].map((n) => h(cajon(n, CAJON[n]))) };
 		this.ponerCalidad(); await this.poner(); this.medida.jugable = Math.round(performance.now());
@@ -115,7 +115,9 @@ export class Juego {
 	}
 	get mapa() { return MAPAS.findIndex((m) => m.id === this.pista.datos.id); }
 	private alturaDe: (x: number, z: number) => number = () => 0;
-	private ponerCalidad() { const c = this.ajustes.calidad, movil = matchMedia('(pointer: coarse)').matches; const fino = c === 'alta' || (c === 'auto' && !movil); if (this.pintor.fino !== fino) this.pintor.calidad(fino); this.escala = c === 'baja' ? 0.7 : 1; this.chispas.tope = fino ? 700 : 320; this.medida.calidad = fino ? 'alta' : 'ligera'; }
+	/** Computadora que dibuja con el procesador: arranca ligero en vez de descubrirlo a mitad de la carrera. */
+	private sinTarjeta = false;
+	private ponerCalidad() { const c = this.ajustes.calidad, movil = matchMedia('(pointer: coarse)').matches; const lerdo = c === 'auto' && this.sinTarjeta, fino = c === 'alta' || (c === 'auto' && !movil && !lerdo); if (this.pintor.fino !== fino) this.pintor.calidad(fino); this.escala = c === 'baja' ? 0.7 : lerdo ? 0.6 : 1; this.chispas.tope = fino ? 700 : 320; this.medida.calidad = fino ? 'alta' : 'ligera'; }
 	/** Una malla por cada pareja de piloto y carro que corre. */
 	private hechos = new Map<string, Malla>();
 	private vestir() {
@@ -236,7 +238,7 @@ export class Juego {
 		this.medida.cuadros = Math.round(mezclar(this.medida.cuadros || 60, 1 / Math.max(dt, 0.001), 0.04));
 		if (this.ajustes.calidad !== 'auto' || this.pantalla !== 'carrera') return;
 		// Si el aparato no alcanza, primero baja la nitidez; si aún así no llega, la luz.
-		if (dt > 1 / 42) { this.lentos++; this.rapidos = 0; } else { this.lentos = Math.max(0, this.lentos - 0.5); this.rapidos++; }
+		if (dt > 1 / 42) { this.lentos += dt > 1 / 28 ? 3 : 1; this.rapidos = 0; } else { this.lentos = Math.max(0, this.lentos - 0.5); this.rapidos++; }
 		if (this.lentos > 45) { this.lentos = 0; if (this.escala > 0.6) this.escala -= 0.14; else if (this.pintor.fino) { this.pintor.calidad(false); this.medida.calidad = 'ligera'; this.escala = 0.8; } }
 	}
 	private tic() {
