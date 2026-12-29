@@ -15,7 +15,7 @@
 	{:else}<div class="riel quieto"><i></i></div>{/if}
 	<button class="derrapa" data-b="derrapa" style:--c={nivel[h.nivel]}>Derrapar</button>
 	<button class={['turbo', { hay: h.tanque > 0.1, quema: h.quemando }]} data-b="turbo" style:--t="{h.tanque * 100}%"><span>Turbo</span></button>
-	<button class={['objeto', { hay: h.bolsa.length, cargada: h.frutas >= LLENO }]} data-b="objeto" aria-label="Usar objeto">{#if h.rueda && !h.bolsa.length}<Icono n={h.rueda - 1} lado={60} />{:else if h.bolsa.length}<Icono n={h.bolsa[0]} lado={60} />{/if}{#if h.bolsa.length > 1 || (h.rueda && h.bolsa.length)}<i><Icono n={h.rueda ? h.rueda - 1 : h.bolsa[1]} lado={26} /></i>{/if}</button>
+	{#if j.modo === 'carrera'}<button class={['objeto', { hay: h.bolsa.length, cargada: h.frutas >= LLENO }]} data-b="objeto" aria-label="Usar objeto">{#if h.rueda && !h.bolsa.length}<Icono n={h.rueda - 1} lado={60} />{:else if h.bolsa.length}<Icono n={h.bolsa[0]} lado={60} />{/if}{#if h.bolsa.length > 1 || (h.rueda && h.bolsa.length)}<i><Icono n={h.rueda ? h.rueda - 1 : h.bolsa[1]} lado={26} /></i>{/if}</button>{/if}
 	<button class="frena" data-b="frena" aria-label="Frenar">Freno</button>
 	<button class="pausa" data-b="pausa" aria-label="Pausa">II</button>
 </div>

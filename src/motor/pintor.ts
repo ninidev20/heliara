@@ -6,7 +6,7 @@ import type { Ambiente } from './paisajes';
 
 export interface Malla { v: WebGLBuffer; i: WebGLBuffer; n: number; x: number; y: number; z: number; r: number }
 export interface Camara { x: number; y: number; z: number; ax: number; ay: number; az: number; ladeo: number; fov: number }
-export interface Figura { malla: Malla; huesos: Float32Array; /** Resplandor dorado, de 0 a 1. */ sol: number }
+export interface Figura { malla: Malla; huesos: Float32Array; /** Resplandor dorado, de 0 a 1. */ sol: number; /** Un fantasma se ve a medias: de 0 (sólido) a 1 (casi no está). */ alma?: number }
 export interface Escena { camara: Camara; t: number; figuras: Figura[]; /** Piezas sueltas: mangos, piñatas y objetos. */ mangos: { malla: Malla; m: M4 }[]; agua: number; /** De 0 a 1: cuánto se ha abierto el atajo. */ cambio: number; aire: Ambiente; /** 0 de día, 1 cayendo el sol. */ tarde: number; suelo: Quads; chispas: Quads }
 /** Bolsa de cuadritos que se llena en cada cuadro sin crear basura: x y z, u v, tipo, r g b a. */
 export class Quads {
@@ -73,6 +73,7 @@ const FMUNDO = `${COMUN}varying vec3 vP,vN;varying vec4 vC;varying vec2 vT;varyi
 uniform vec4 uExtra;uniform vec3 uCen;
 void main(){vec4 t=dibujo(vT,vI);if(t.a<.5)discard;vec3 a=pow(t.rgb*vC.rgb,vec3(2.2)),n=normalize(vN);
 #ifdef CARRO
+ if(uExtra.w>0.){vec2 g=mod(floor(gl_FragCoord.xy),2.);if((g.x==g.y?g.x*.25:.5+g.x*.25)+.12<uExtra.w)discard;a=mix(a,vec3(.75,.92,1.),.45);}
  vec3 v=normalize(uOjo-vP);float so=sombra(uCen);vec3 c=alumbra(a,n,vP,so);float f=pow(1.-max(0.,dot(n,v)),3.);
  c+=cielo(reflect(-v,n))*f*.28+luzSol()*pow(max(0.,dot(n,normalize(uSol+v))),40.)*.35*so;
  c+=vec3(1.,.62,.12)*uExtra.x*(f*1.6+.10);c+=a*vC.a*7.;
@@ -197,7 +198,7 @@ export class Pintor {
 		for (const m of this.mundo) if (cabe(m.x, m.y, m.z, m.r)) this.atar(this.pMundo, m);
 		this.usar(this.pCarro); this.comunes(this.pCarro, vp, e);
 		if (this.cierre && e.cambio < 0.96) { const b = new Float32Array(16 * 9); for (let i = 0; i < 9; i++) { b.set(uno(), i * 16); b[i * 16 + 13] = -2.5 * e.cambio; } gl.uniformMatrix4fv(this.pCarro.u.uB, false, b); gl.uniform4f(this.pCarro.u.uExtra, 0, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); this.atar(this.pCarro, this.cierre); }
-		for (const f of e.figuras) { const h = f.huesos; if (!cabe(h[12], h[13], h[14], 3)) continue; gl.uniformMatrix4fv(this.pCarro.u.uB, false, h); gl.uniform4f(this.pCarro.u.uExtra, f.sol, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, h[12], h[13] + 1, h[14]); this.atar(this.pCarro, f.malla); }
+		for (const f of e.figuras) { const h = f.huesos; if (!cabe(h[12], h[13], h[14], 3)) continue; gl.uniformMatrix4fv(this.pCarro.u.uB, false, h); gl.uniform4f(this.pCarro.u.uExtra, f.sol, 0, 0, f.alma ?? 0); gl.uniform3f(this.pCarro.u.uCen, h[12], h[13] + 1, h[14]); this.atar(this.pCarro, f.malla); }
 		if (e.mangos.length) { gl.uniform4f(this.pCarro.u.uExtra, 0.35, 0, 0, 0); gl.uniform3f(this.pCarro.u.uCen, 0, 90, 0); for (const q of e.mangos) if (cabe(q.m[12], q.m[13], q.m[14], q.malla.r)) { gl.uniformMatrix4fv(this.pCarro.u.uB, false, q.m); this.atar(this.pCarro, q.malla); } }
 		// Cielo al final de lo macizo: solo se pinta donde no hay nada.
 		gl.depthFunc(gl.LEQUAL); this.usar(this.pCielo); this.comunes(this.pCielo, vp, e);

@@ -18,12 +18,13 @@ export class Bot {
 	private piensa = 1.5; private ve = new Map<number, boolean>();
 	readonly ritmo: number;
 	readonly demora: number;
-	constructor(semilla: number, dificultad: Nivel, puesto: number) {
+	/** `fijo`: a qué parte del tope corre, sin tomar en cuenta la dificultad. */
+	constructor(semilla: number, dificultad: Nivel, puesto: number, fijo?: number) {
 		this.z = new Azar(semilla);
 		this.gusto = this.z.entre(-1.6, 1.6);
-		this.ritmo = NIVELES[dificultad] - puesto * 0.0085 + this.z.entre(-0.006, 0.006);
+		this.ritmo = NIVELES[dificultad] - puesto * 0.0085 + this.z.entre(-0.006, 0.006); if (fijo) this.ritmo = fijo;
 		this.demora = this.z.entre(0.02, 0.4);
-		this.va = this.z.n() < 0.6;
+		this.va = this.z.n() < 0.6 || !!fijo;
 	}
 	/** `brecha`: metros que le lleva a la persona (positivo si va adelante). */
 	decidir(p: Pista, c: Carro, otros: Carro[], brecha: number, abierto: boolean, dt: number, w?: Carrera): Mando {

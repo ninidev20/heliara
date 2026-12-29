@@ -38,5 +38,6 @@ export const COSTA: DatosMapa = {
 	],
 	pinatas: [0.12, 0.37, 0.635, 0.87],
 	rampas: [0.565],
+	medallas: [88, 94, 102],
 	luna: 0.6
 };

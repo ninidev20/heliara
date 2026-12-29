@@ -11,6 +11,8 @@ export async function abrir(w: number, h: number, tactil = false) {
 	const html = readFileSync('dist/index.html', 'utf8'), gl = crear(w, h, { preserveDrawingBuffer: true, antialias: true }) as any, errores: unknown[] = [];
 	win.document.body.innerHTML = '<div id="app"></div>';
 	let cola: ((t: number) => void)[] = [], ahora = 0;
+	// Dibujar por software es lo lento: entre foto y foto se puede jugar sin pintar.
+	let pinta = true; for (const k of ['drawElements', 'drawArrays']) { const f = gl[k].bind(gl); gl[k] = (...a: unknown[]) => { if (pinta) f(...a); }; }
 	win.HTMLCanvasElement.prototype.getContext = (t: string) => (t === 'webgl' ? gl : null);
 	Object.defineProperty(win.HTMLElement.prototype, 'clientWidth', { get: () => w, configurable: true }); Object.defineProperty(win.HTMLElement.prototype, 'clientHeight', { get: () => h, configurable: true });
 	win.HTMLElement.prototype.setPointerCapture = () => {};
@@ -26,7 +28,7 @@ export async function abrir(w: number, h: number, tactil = false) {
 	await import(f);
 	for (let i = 0; i < 400 && win.heliara?.listo !== 1; i++) await new Promise((r) => setTimeout(r, 20));
 	return {
-		win, gl, errores, get j() { return win.heliara; },
+		win, gl, errores, pintar(si: boolean) { pinta = si; }, get j() { return win.heliara; },
 		async pasar(seg: number, cada?: (t: number) => void, hz = 60) { for (let i = 0; i < seg * hz; i++) { cada?.(i / hz); const q = cola; cola = []; ahora += 1000 / hz; for (const g of q) g(ahora); if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } },
 		tecla(c: string, abajo = true) { win.dispatchEvent(new win.KeyboardEvent(abajo ? 'keydown' : 'keyup', { code: c, bubbles: true })); },
 		toque(t: string, id: number, x: number, y: number, en?: string) { win.document.elementFromPoint = () => (en ? win.document.querySelector(`[data-b="${en}"]`) : win.document.querySelector('.zona')); const e = new win.Event(t, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'changedTouches', { value: [{ identifier: id, clientX: x, clientY: y }] }); win.document.querySelector('.zona').dispatchEvent(e); },
