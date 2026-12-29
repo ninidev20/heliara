@@ -20,7 +20,7 @@
 	<h2>{T('Ajustes')}</h2>
 	<div class="tres partes" role="tablist">{#each partes as [p, t] (p)}<button role="tab" aria-selected={parte === p} class={{ si: parte === p }} onclick={() => (parte = p)}>{T(t)}</button>{/each}</div>
 	{#if parte === 'general'}
-		{#if cuenta.hay}<div class="cuenta"><p>{#if cuenta.nombre}<b>{cuenta.nombre}</b>{cuenta.guardado === 'mal' ? T('Ahora no se pudo guardar en tu cuenta. Tu avance sigue en este aparato.') : T('Tu avance se guarda en tu cuenta NiniDev20.')}{:else}{T('Con tu cuenta NiniDev20 guardas tu avance y lo sigues en otro aparato.')}{/if}</p><a class="pieza mar" href={CUENTA}>{cuenta.nombre ? T('Ver mi cuenta') : T('Entrar')}</a></div>{/if}
+		{#if cuenta.hay}<div class="cuenta"><p>{#if cuenta.nombre}<b>{cuenta.nombre}</b>{cuenta.guardado === 'mal' ? T('Ahora no se pudo guardar en tu cuenta. Tu avance sigue en este aparato.') : T('Tu avance se guarda en tu cuenta NiniDev20.')}{:else}{T('Con tu cuenta NiniDev20 guardas tu avance y lo sigues en otro aparato.')}{/if}</p><a class="pieza mar" href={CUENTA}>{cuenta.nombre ? T('Ver mi cuenta') : T('Iniciar sesión')}</a></div>{/if}
 		<label for="nombre">{T('Tu nombre en la carrera')}</label><input id="nombre" maxlength="14" autocomplete="off" placeholder={T('Tú')} bind:value={j.ajustes.nombre} onchange={() => j.guardar()} />
 		<label for="musica">{T('Música')}</label><input id="musica" type="range" min="0" max="1" step="0.05" bind:value={j.ajustes.musica} oninput={() => j.guardar()} />
 		<label for="efectos">{T('Motor y efectos')}</label><input id="efectos" type="range" min="0" max="1" step="0.05" bind:value={j.ajustes.efectos} oninput={() => j.guardar()} />

@@ -4,7 +4,8 @@ import { acceso } from './acceso.svelte';
 const JUEGO = 'heliara';
 /** Vacía en los archivos sueltos: ahí no hay cuenta que valga. */
 const api = document.querySelector<HTMLMetaElement>('meta[name="heliara:cuenta"]')?.content ?? '';
-export const CUENTA = '/cuenta', COMPRAR = `/cuenta?comprar=${JUEGO}`;
+/** Con `volver`, la web regresa al juego en cuanto uno entra. */
+export const CUENTA = `/cuenta?volver=${JUEGO}`, COMPRAR = `/cuenta?comprar=${JUEGO}`;
 export const cuenta = $state({ /** Si las cuentas están abiertas. */ hay: false, nombre: '', /** Vacío mientras no se venda. */ precio: '', pronto: true, guardado: '' as '' | 'bien' | 'mal' });
 let version = 0, ultimo = '';
 interface Yo { cuenta?: { nombre?: unknown; correo?: unknown; juegos?: unknown } | null; ventas?: Record<string, { precio?: unknown; pronto?: unknown }>; puertas?: Record<string, unknown> }
