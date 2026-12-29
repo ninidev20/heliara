@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
         navegador: [chromium, firefox, webkit]
     steps:
@@ -25,4 +25,4 @@ jobs:
           node-version: 22
       - run: bun install --frozen-lockfile
       - run: npx playwright install --with-deps ${{ matrix.navegador }}
-      - run: xvfb-run -a node --import tsx herramientas/vivo.mts ${{ matrix.navegador }}
+      - run: xvfb-run -a node --import tsx herramientas/amigo.mts ${{ matrix.navegador }}
