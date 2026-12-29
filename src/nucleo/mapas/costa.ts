@@ -4,7 +4,7 @@ const E = 1.14, p = (x: number, z: number, y: number, m: Partial<Punto> = {}): P
 export const COSTA: DatosMapa = {
 	id: 'costa', nombre: 'Costa Mangle', lugar: 'Playa, pueblo y selva', cambio: 'Baja la marea y se abre un atajo por la laguna', agua: [0, -1.25],
 	voz: { ultima: 'Bajó la marea: hay atajo por la laguna', tu: '¡Bajaste la marea!', tuQue: 'El atajo está abierto: métete por la laguna', otro: 'bajó la marea!', cierra: 'Subió la marea', atajo: '¡Por la laguna!', llena: 'Pasa por el arco de la luna y baja la marea.' },
-	propio: { id: 'cangrejo', nombre: 'Cangrejo', que: 'Se le sube al volante al de adelante', cargado: 'Salen dos, a los dos de adelante' },
+	propio: { id: 'cangrejo', nombre: 'Cangrejo', que: 'Se le sube al volante al de adelante', cargado: 'Salen dos, a los dos de adelante', dibujo: 7 },
 	puntos: [
 		p(-22, 84, 1.6, { suelo: 'asfalto', borde: 'muro', w: 7 }),
 		p(38, 84, 1.6, { w: 7 }),

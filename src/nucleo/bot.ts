@@ -85,7 +85,7 @@ export class Bot {
 		else if (o === O.bola) { const k = a(5, 34), q = a(-14, -3); if (k && Math.abs(k.d - c.d) < 2.6) si = true; else if (q && Math.abs(q.d - c.d) < 2) si = atras = true; }
 		else if (o === O.concolon) si = !!a(-22, -3);
 		else if (o === O.pintao) si = !c.sombrero;
-		else if (o === O.propio) si = w.orden[0] !== c.id;
+		else if (o === O.propio) si = w.pista.datos.propio.id === 'paraguas' ? kl < 0.03 : w.orden[0] !== c.id;
 		else si = true;
 		if (si || viejo) { m.usa = true; m.atras = atras; this.piensa = this.z.entre(1.2, 4); }
 	}

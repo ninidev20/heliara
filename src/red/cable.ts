@@ -2,7 +2,7 @@
 import type { Carro, Suceso } from '../nucleo/carro';
 import { TIPOS, type Cosa } from '../nucleo/objetos';
 
-export const VERSION = 4;
+export const VERSION = 5;
 /** Cuántas veces por segundo se manda el carro propio y cuántas reparte la sala. */
 export const ENVIOS = 15;
 export interface Gente { id: number; nombre: string; piloto: number; modelo: number; pintura: number }

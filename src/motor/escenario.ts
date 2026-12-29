@@ -30,6 +30,14 @@ export abstract class Escenario {
 	/** El color que tiñe la calle y su orilla. */
 	protected tinte(su: Suelo): number { return su === 'arena' ? 0xffe9c4 : su === 'tierra' ? 0xffdcc0 : 0xffffff; }
 	protected tinteOrilla(_ar: string): number { return 0xffffff; }
+	/** El cuadro de la calle y el de su orilla. */
+	protected cara(su: Suelo, moja: boolean): string { return moja ? 'mojado' : su === 'piedra' ? 'piedrita' : su; }
+	protected orilla(su: Suelo, selva: boolean): string { return su === 'arena' || su === 'tablas' ? 'arena' : selva ? 'tierra' : 'pasto'; }
+	/** Cuánta luz de farol le cae a un punto de la calle. */
+	protected charco(_x: number, _z: number): number { return 0; }
+	/** La tierra debajo de un puente. */
+	protected bajo(h: number): number { return Math.min(h, this.p.datos.agua[0] - 1.7); }
+	protected get ventana(): [string, number] { return ['ventana', 0]; }
 	/** Si el agua sigue hasta el horizonte. */
 	protected get mar() { return false; }
 	/** El pedazo al que le toca un punto. */
@@ -48,7 +56,7 @@ export abstract class Escenario {
 			la = Math.sqrt(la);
 			const c = this.cercaV[this.cercaV.length - 1]; c.a = la;
 			if (!c.puente) { const orilla = c.w + ARCEN + 1.6; h = mezclar(c.y - 0.55, h, suave(orilla, orilla + 13, c.l)); }
-			else h = Math.min(h, this.p.datos.agua[0] - 1.7);
+			else h = this.bajo(h);
 			if (la < 12 && c.l > c.w + 1) h = mezclar(ya - 0.12, h, suave(6.2, 11, la));
 			else if (la < 7) h = Math.min(h, ya - 0.3);
 			this.alturas[j * N + i] = h;
@@ -78,16 +86,24 @@ export abstract class Escenario {
 	/** Un punto a `d` metros de lado de la calle. */
 	protected lado(s: number, d: number, y = 0, ruta = 0): [number, number, number] { const e = this.p.rutaDe(ruta).en(s, m0); return [e.x - e.tz * d, e.y + y, e.z + e.tx * d]; }
 	protected piso(f: Forma, s0: number, s1: number, a: number, b: number, a2: number, b2: number, y: [number, number], c: number, den: number) {
-		f.den = den; const n = f.n, u = (s: number, d: number) => [s * den, d * den] as const, v = (s: number, d: number, h: number) => { const q = this.lado(s, d, h), [i, j] = u(s, d); f.vert(q[0], q[1], q[2], 0, 1, 0, c, i, j); };
+		f.den = den; const n = f.n, u = (s: number, d: number) => [s * den, d * den] as const, v = (s: number, d: number, h: number) => { const q = this.lado(s, d, h), [i, j] = u(s, d); f.brillo = this.charco(q[0], q[2]); f.vert(q[0], q[1], q[2], 0, 1, 0, c, i, j); };
 		v(s0, a, y[0]); v(s0, b, y[1]); v(s1, b2, y[1]); v(s1, a2, y[0]);
-		f.i.push(n, n + 1, n + 2, n, n + 2, n + 3);
+		f.brillo = 0; f.i.push(n, n + 1, n + 2, n, n + 2, n + 3);
 	}
 	protected calle() {
 		const r = this.p.ruta, L = r.largo, n = Math.round(L / 2.05), ds = L / n;
 		for (let i = 0; i < n; i++) {
 			const s = i * ds, s1 = s + ds, e = r.en(s), e1 = r.en(s1), f = this.en(e.x, e.z), t = r.tramo[r.i(Math.round((s + ds / 2) / r.paso))], su = t.suelo as Suelo, w = e.w, w1 = e1.w, dur = su === 'asfalto';
-			const blanco = 0xffffff, ar = su === 'arena' || su === 'tablas' ? 'arena' : t.selva ? 'tierra' : 'pasto';
-			f.de(su === 'piedra' ? 'piedrita' : su); this.piso(f, s, s1, -w, w, -w1, w1, [0.05, 0.05], this.tinte(su), su === 'tablas' ? 16 : 14);
+			const blanco = 0xffffff, ar = this.orilla(su, !!t.selva);
+			f.de(this.cara(su, !!t.moja)); this.piso(f, s, s1, -w, w, -w1, w1, [0.05, 0.05], this.tinte(su), su === 'tablas' ? 16 : 14);
+			if (t.puente && dur) {
+				// Viaducto: losa de concreto con sus columnas.
+				const C = 0xb4aec8, g = 1.1; f.de('piedrita'); this.piso(f, s, s1, -w - ARCEN - 0.6, -w, -w1 - ARCEN - 0.6, -w1, [0.03, 0.05], C, 13); this.piso(f, s, s1, w, w + ARCEN + 0.6, w1, w1 + ARCEN + 0.6, [0.05, 0.03], C, 13);
+				for (const k of [-1, 1]) { const a = this.lado(s, k * (w + ARCEN + 0.6), 0.03), b = this.lado(s1, k * (w1 + ARCEN + 0.6), 0.03), A: V = [a[0], a[1] - g, a[2]], B: V = [b[0], b[1] - g, b[2]]; k > 0 ? f.cara(A, B, b, a, 0x8a84a8) : f.cara(B, A, a, b, 0x8a84a8); }
+				if (i % 9 === 0) { const y0 = this.alto(e.x, e.z), h = e.y - g - y0; if (h > 1) { f.en(e.x, y0 + h / 2, e.z, 0, Math.atan2(e.tx, e.tz), 0, () => f.caja(0, 0, 0, 3, h + 0.6, 1.6, 0x9a94b8).caja(0, h / 2, 0, w * 2 + 5, 0.9, 1.8, 0xa49ec0)); } }
+				f.de('liso'); for (const k of [-1, 1]) this.piso(f, s, s1, k * (w - 0.55) - 0.1, k * (w - 0.55) + 0.1, k * (w1 - 0.55) - 0.1, k * (w1 - 0.55) + 0.1, [0.065, 0.065], 0xf4ecdc, 14); if (i % 4 < 2) this.piso(f, s, s1, -0.11, 0.11, -0.11, 0.11, [0.065, 0.065], 0xffd860, 14);
+				continue;
+			}
 			if (t.puente || su === 'tablas') {
 				// Entablado: sobresale un poco, con vigas y pilotes.
 				f.de('tablas'); this.piso(f, s, s1, -w - ARCEN, -w, -w1 - ARCEN, -w1, [0.03, 0.05], 0xe6d2bc, 16); this.piso(f, s, s1, w, w + ARCEN, w1, w1 + ARCEN, [0.05, 0.03], 0xe6d2bc, 16);
@@ -170,8 +186,8 @@ export abstract class Escenario {
 			f.de('tronco'); for (const a of [-1, 1]) for (const c of [-1, 1]) f.caja(a * (w / 2 - 0.4), 0, c * (d / 2 - 0.4), 0.4, 3, 0.4, 0xffffff);
 			f.de('tablas').caja(0, b, 0.6, w + 0.6, 0.24, d + 1.8, 0xffffff); f.de('tablilla').caja(0, b + H / 2, 0, w, H, d, col);
 			const n = Math.max(2, Math.floor(w / 2.1)), Z = d / 2 + 0.03;
-			for (let p = 0; p < pisos; p++) for (let i = 0; i < n; i++) { const X = (i - (n - 1) / 2) * (w / n), puerta = p === 0 && i === (n >> 1), Y = b + 0.1 + p * 2.9 + (puerta ? 0 : 0.75), h = puerta ? 2.3 : 1.6; f.de(puerta ? 'puerta' : 'ventana').cara([X - 0.8, Y, Z], [X + 0.8, Y, Z], [X + 0.8, Y + h, Z], [X - 0.8, Y + h, Z], 0xffffff, true); }
-			for (const s of [1, -1]) f.de('ventana').cara([s * (w / 2 + 0.03), b + 0.85, s * 0.8], [s * (w / 2 + 0.03), b + 0.85, -s * 0.8], [s * (w / 2 + 0.03), b + 2.45, -s * 0.8], [s * (w / 2 + 0.03), b + 2.45, s * 0.8], 0xffffff, true);
+			for (let p = 0; p < pisos; p++) for (let i = 0; i < n; i++) { const X = (i - (n - 1) / 2) * (w / n), puerta = p === 0 && i === (n >> 1), Y = b + 0.1 + p * 2.9 + (puerta ? 0 : 0.75), h = puerta ? 2.3 : 1.6; f.con({ brillo: puerta ? 0 : this.ventana[1] }, () => f.de(puerta ? 'puerta' : this.ventana[0]).cara([X - 0.8, Y, Z], [X + 0.8, Y, Z], [X + 0.8, Y + h, Z], [X - 0.8, Y + h, Z], 0xffffff, true)); }
+			for (const s of [1, -1]) f.con({ brillo: this.ventana[1] }, () => f.de(this.ventana[0]).cara([s * (w / 2 + 0.03), b + 0.85, s * 0.8], [s * (w / 2 + 0.03), b + 0.85, -s * 0.8], [s * (w / 2 + 0.03), b + 2.45, -s * 0.8], [s * (w / 2 + 0.03), b + 2.45, s * 0.8], 0xffffff, true));
 			if (pisos > 1) { f.de('tablas').caja(0, b + 2.8, d / 2 + 0.7, w, 0.16, 1.4, 0xffffff); f.de('liso').caja(0, b + 3.6, d / 2 + 1.35, w, 0.1, 0.1, 0xfff6e2); for (let i = 0; i <= n * 2; i++) f.caja((i / (n * 2) - 0.5) * w, b + 3.2, d / 2 + 1.35, 0.08, 0.8, 0.08, 0xfff6e2); }
 			// Techo de zinc a dos aguas.
 			const T = b + H, a = 1.7, W = w / 2 + 0.6, D = d / 2 + (pisos > 1 ? 1.6 : 0.9);

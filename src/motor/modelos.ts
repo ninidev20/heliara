@@ -170,6 +170,12 @@ export function cangrejo() {
 	for (const s of [1, -1]) { f.caja(s * 0.13, 0.46, 0.14, 0.05, 0.24, 0.05, C).caja(s * 0.13, 0.6, 0.15, 0.15, 0.15, 0.15, BLANCO).caja(s * 0.13, 0.6, 0.23, 0.07, 0.09, 0.03, TINTA); f.en(s * 0.42, 0.32, 0.16, 0, 0, s * -0.5, () => f.caja(0, 0.12, 0, 0.12, 0.34, 0.12, C).caja(0, 0.4, 0, 0.3, 0.3, 0.2, C, { afina: [1.1, 1] }).caja(0.02, 0.6, 0, 0.09, 0.2, 0.18, C).caja(-0.12, 0.58, 0, 0.08, 0.16, 0.18, C)); for (let i = 0; i < 3; i++) f.en(s * 0.36, 0.14, 0.12 - i * 0.16, 0, 0, s * -0.9, () => f.caja(s * 0.16, 0, 0, 0.36, 0.07, 0.07, 0xc83c20)); }
 	return f;
 }
+/** Paraguas de playa, de gajos, con su mango. */
+export function paraguas() {
+	const f = new Forma(), n = 10; f.den = 20; f.de('liso').caja(0, 0.5, 0, 0.08, 1.9, 0.08, 0x7a4a34);
+	for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, b = ((i + 1) / n) * 6.2832, P = (g: number, r: number, y: number): [number, number, number] => [Math.cos(g) * r, y, Math.sin(g) * r], c = [0xf0384a, 0xffc21a, 0x18b5ae, 0xfff6e2, 0x8f5fd6][i % 5]; f.con({ brillo: 16 }, () => { f.cara(P(b, 1.75, 1.15), P(a, 1.75, 1.15), P(a, 1, 1.68), P(b, 1, 1.68), c, false, true); f.cara(P(b, 1, 1.68), P(a, 1, 1.68), P(a, 0.02, 1.95), P(b, 0.02, 1.95), c, false, true); }); }
+	f.bola(0, 2, 0, 0.1, 0xffc21a, 1, 1, 6); return f;
+}
 export function nube() { const f = new Forma(); f.den = 12; for (const [x, y, z, r] of [[0, 0, 0, 0.72], [0.72, -0.1, 0.1, 0.5], [-0.74, -0.08, -0.06, 0.54], [0.25, 0.22, -0.34, 0.5], [-0.3, 0.12, 0.4, 0.48]]) f.de('piedrita').bola(x, y, z, r, 0x8f98be, 0.74, 1, 8); return f; }
 /** El diablo rojo: bus de barrio, pintado hasta el techo. Usa los mismos huesos que un carro. */
 export function diabloRojo() {

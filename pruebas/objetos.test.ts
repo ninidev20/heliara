@@ -35,3 +35,13 @@ test('las hormigas traen mangos de los de adelante, y a quien va atrás no le qu
 	const s = pistaDe('selva'), c = new Carrera(s, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => { poner(s, k, 400 - i * 30, 0); k.prog = k.s; k.frutas = 5; }); c.orden = [0, 1, 2, 3, 4, 5]; c.carros[2].frutas = 0; c.carros[2].bolsa = [O.propio]; c.objetos.usar(c, c.carros[2], false);
 	expect(c.carros.map((k) => k.frutas)).toEqual([3, 3, 6, 5, 5, 5]);
 });
+test('el paraguas te levanta por encima del concolón y de los demás, y te vuelve a bajar', () => {
+	const p = pistaDe('ciudad'), c = new Carrera(p, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => poner(p, k, 200 + i * 40, 0)); const k = c.carros[0]; k.vel = 24; k.bolsa = [O.propio]; c.objetos.usar(c, k, false); expect(k.vuela).toBeGreaterThan(2.5); expect(k.bolsa).toEqual([]);
+	let alto = 0, choca = 0; for (let t = 0; t < 2.6; t += DT) { c.avanzar(DT, new Map([[0, { ...va, gira: Math.max(-1, Math.min(1, -k.d * 0.3)) }]])); alto = Math.max(alto, k.y - p.alto(0, k.s, k.d)); choca += k.sucesos.filter((q) => q.que === 'choque').length; } expect(alto).toBeGreaterThan(2.3); expect(choca).toBe(0); expect(c.objetos.golpear(k, 'mojado')).toBe(false);
+	for (let t = 0; t < 1.5; t += DT) c.avanzar(DT, new Map([[0, va]])); expect(k.vuela).toBe(0); expect(k.aire).toBeLessThan(0.1);
+});
+test('en lo mojado el timón responde más tarde y el derrape carga antes', () => {
+	const p = pistaDe('ciudad'), donde = (moja: boolean) => p.ruta.tramo.findIndex((t, i) => !!t.moja === moja && !t.puente && [0, 20, 40].every((q) => !!p.ruta.tramo[p.ruta.i(i + q)].moja === moja && Math.abs(p.ruta.K[p.ruta.i(i + q)]) < 0.03)) * p.ruta.paso;
+	const mide = (s: number) => { const c = new Carrera(p, completar([], 4), 4); c.t = 5; c.bots.clear(); c.carros.forEach((k, i) => poner(p, k, s + 300 + i * 9, 0)); const k = c.carros[0]; poner(p, k, s, 0); k.vel = 24; for (let t = 0; t < 0.12; t += DT) c.avanzar(DT, new Map([[0, { ...va, gira: 1 }]])); const timon = k.timon; for (let t = 0; t < 0.7; t += DT) c.avanzar(DT, new Map([[0, { ...va, gira: 0.4, derrapa: true }]])); return { timon, carga: k.carga + k.nivel }; };
+	const seco = mide(donde(false)), moja = mide(donde(true)); expect(moja.timon).toBeLessThan(seco.timon * 0.8); expect(moja.carga).toBeGreaterThan(seco.carga);
+});

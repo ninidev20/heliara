@@ -104,8 +104,8 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 **Entra:** correr solo contra tu fantasma y contra tres fantasmas del juego (bronce, plata y oro) por pista, de uno en uno: sale el de la próxima medalla que falta; la mejor vuelta de cada carro; pantalla de récords.
 **Está lista cuando:** el fantasma repite tu carrera exacta y la medalla de oro cuesta, pero sale.
 
-### 0.6 · Ciudad de noche
-**Entra:** la tercera pista: de noche, con faroles, mercado y techos; el piso mojado resbala; el paraguas.
+### ✅ 0.6 · Ciudad de noche
+**Entra:** la tercera pista: de noche, con bahía, viaducto, casco viejo y mercado; se va la luz y se abre el portón del mercado; el piso mojado resbala, pero el derrape carga más rápido; el paraguas, que te deja planear.
 **Está lista cuando:** se distingue la pista de noche en un teléfono con poco brillo.
 
 ### 0.7 · Copas
@@ -153,10 +153,11 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 - **Aparatos:** cada pantalla se revisa a 320, 390, 844 y 1280 de ancho.
 - **Honestidad:** lo que no se ha probado en un aparato real se dice.
 
-## Medidas de hoy (0.5)
+## Medidas de hoy (0.6)
 
-- Primera carga: 111 KB con gzip, con las dos pistas adentro.
+- Primera carga: 116 KB con gzip, con las tres pistas adentro.
 - Contrarreloj: un fantasma guardado pesa 14 KB en el aparato y se aparta de tu recorrido 5 cm como mucho. El oro pide 1:28 en Costa Mangle y 1:54 en Selva de niebla; a todo dar, un piloto del juego lo logra con los seis carros por entre medio segundo y tres segundos. Falta ver cuánto le cuesta a una persona.
+- Ciudad de noche: 1113 metros, y su atajo ahorra 69. Con la ciudad apagada, la calle se marca con ojos de gato, velas y los faros del carro. Falta verla en un teléfono con poco brillo.
 - Selva de niebla: 1091 metros contra 905 de Costa Mangle; una carrera dura cerca de dos minutos. Su atajo ahorra 68 metros y el de Costa Mangle, 41. En las dos, alguien abre el atajo con la luna casi una vez por carrera.
 - La selva dibuja cerca de 20 por ciento más triángulos que la costa. Falta medir los cuadros en un teléfono real.
 - En 72 carreras entre rivales, los seis carros quedan en promedio entre el puesto 3,3 y el 3,7. Alguien baja la marea antes de tiempo casi una vez por carrera.
