@@ -39,7 +39,7 @@ jobs:
       - run: bun run build
       - run: npx playwright install --with-deps ${{ matrix.navegador }}
       - run: xvfb-run -a node --import tsx herramientas/navegadores.mts ${{ matrix.navegador }} fotos
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: fotos-${{ matrix.navegador }}

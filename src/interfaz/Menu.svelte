@@ -22,7 +22,7 @@
 {#if garaje}<Garaje {j} cerrar={() => (garaje = false)} />{:else}
 <main>
 	<header>
-		<svg class="sol" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff7a1f" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z" /><path fill="#ffc21a" d="M5 4h6v1h1v6h-1v1H5v-1H4V5h1z" /><path fill="#fff4dc" d="M5 5h3v1H6v2H5z" /></svg>
+		<svg class="astro" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff7a1f" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z" /><path fill="#ffc21a" d="M5 4h6v1h1v6h-1v1H5v-1H4V5h1z" /><path fill="#fff4dc" d="M5 5h3v1H6v2H5z" /></svg>
 		<h1 class="borde">{NOMBRE}</h1>
 		<p class="borde lema">{T(LEMA)}</p>
 	</header>
@@ -57,7 +57,7 @@
 	main > * { pointer-events: auto; max-width: 480px; }
 	header { position: relative; }
 	h1 { font-weight: 400; font-size: clamp(84px, min(17vw, 27vh), 178px); line-height: .8; letter-spacing: .01em; color: var(--crema); position: relative; text-shadow: -4px 0 var(--tinta), 4px 0 var(--tinta), 0 -4px var(--tinta), 0 4px var(--tinta), 4px 4px var(--tinta), -4px 4px var(--tinta), -4px -4px var(--tinta), 4px -4px var(--tinta), 0 8px var(--rojo), 4px 8px var(--rojo), -4px 8px var(--rojo), 0 12px var(--tinta), 4px 12px var(--tinta), -4px 12px var(--tinta); }
-	.sol { position: absolute; width: clamp(96px, min(17vw, 28vh), 176px); left: -34px; top: -38%; }
+	.astro { position: absolute; width: clamp(96px, min(17vw, 28vh), 176px); left: -34px; top: -38%; }
 	.lema { margin-top: 24px; font-size: clamp(21px, 2.4vw, 27px); max-width: 17em; }
 	section { display: grid; gap: 14px; justify-items: start; }
 	.correr { font-size: 44px; line-height: 1; min-height: 72px; padding: 8px 46px 14px; }
@@ -69,6 +69,6 @@
 	button:disabled { opacity: .55; }
 	@media (max-height: 460px) { .lema, .pie, .pista span { display: none; } .pista button { height: 40px; } main { gap: 16px; } main > section { max-width: 620px; } .arranca { display: flex; align-items: center; gap: 16px; } .pista { width: 290px; } .fila { gap: 11px; } .fila .pieza { min-height: 42px; padding: 3px 13px 6px; } section { gap: 11px; } .correr { min-height: 58px; font-size: 36px; } h1 { font-size: 80px; } }
 	/* De pie: el nombre arriba, los botones abajo y el carro en medio. */
-	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 44px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .sol { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section, .arranca { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
+	@media (max-aspect-ratio: 1/1) { main { justify-content: space-between; align-items: center; padding: calc(var(--a) + 44px) var(--d) calc(var(--b) + 10px) var(--i); } header { text-align: center; } h1 { font-size: clamp(84px, 29vw, 170px); } .astro { left: 50%; translate: -50% 0; top: -52px; } .lema { margin: 22px auto 0; } section, .arranca { justify-items: center; width: 100%; } .correr { width: min(100%, 330px); } .fila { justify-content: center; } .pie { text-align: center; } }
 	@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .lema, .pie, .pista span { display: none; } .pista button { height: 42px; } .correr { min-height: 54px; font-size: 34px; } section, .arranca { gap: 11px; } .fila { gap: 10px; width: 100%; } .fila .pieza { flex: 1 1 auto; min-height: 42px; padding: 2px 6px 5px; font-size: 19px; } }
 </style>
