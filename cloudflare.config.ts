@@ -22,7 +22,9 @@ export default defineConfig(({ mode }) => ({
 			VESTIBULO: bindings.durableObject({ worker: 'heliara', exportName: 'VestibuloHeliara' }),
 			ORIGENES: bindings.text('https://ninidev20.dev'),
 			// Pistas en las que se corre con gente. Vacío: todas.
-			PISTAS: bindings.text(mode === 'nube-completa' ? '' : 'costa')
+			PISTAS: bindings.text(mode === 'nube-completa' ? '' : 'costa'),
+			// La cuenta y las compras viven en el Worker de ninidev20.dev (en Cloudflare se llama ninidev20-dev): las salas le preguntan a él.
+			CUENTA: bindings.worker({ worker: 'ninidev20-dev' })
 		},
 		exports: {
 			SalaHeliara: exports.durableObject({ storage: 'sqlite' }),

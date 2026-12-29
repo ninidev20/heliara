@@ -12,5 +12,5 @@ function enUnaPagina(): Plugin {
 	} };
 }
 /** `nube`: la demo, para /heliara/. `nube-linea`: la demo con las salas encendidas. `nube-completa`: todo, con salas. */
-const segun = (modo: string): Plugin => ({ name: 'heliara:modo', transformIndexHtml: (h) => { if (modo === 'nube-linea' || modo === 'nube-completa') h = h.replace('name="heliara:linea" content=""', 'name="heliara:linea" content="linea/"'); return modo === 'nube' || modo === 'nube-linea' ? h.replace('name="heliara:demo" content=""', 'name="heliara:demo" content="si"') : h; } });
+const segun = (modo: string): Plugin => ({ name: 'heliara:modo', transformIndexHtml: (h) => { if (modo.startsWith('nube')) h = h.replace('name="heliara:cuenta" content=""', 'name="heliara:cuenta" content="/cuenta/api/"'); if (modo === 'nube-linea' || modo === 'nube-completa') h = h.replace('name="heliara:linea" content=""', 'name="heliara:linea" content="linea/"'); return modo === 'nube' || modo === 'nube-linea' ? h.replace('name="heliara:demo" content=""', 'name="heliara:demo" content="si"') : h; } });
 export default defineConfig(({ mode }) => ({ base: './', plugins: [svelte(), segun(mode), enUnaPagina(), ...(mode.startsWith('nube') ? [cloudflare()] : [])], build: { target: 'es2022', modulePreload: false, assetsInlineLimit: 100000 } }));

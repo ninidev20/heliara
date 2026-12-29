@@ -15,7 +15,9 @@ import { paisajeDe } from '../motor/paisajes';
 import { Pintor, Quads, type Camara, type Figura, type Malla } from '../motor/pintor';
 import { GESTOS } from '../red/cable';
 import { Linea, porCable } from '../red/linea';
-import { claveMarca, cuanto, ganada, guardarAjustes, guardarFantasma, leerAjustes, leerFantasma, tiemposDe, type Ajustes } from './ajustes';
+import { claveMarca, cuanto, fantasmasDe, ganada, guardarAjustes, guardarFantasma, leerAjustes, leerFantasma, ponerFantasmas, respaldar, sinAvance, tiemposDe, type Ajustes } from './ajustes';
+import { empacar, juntar } from './avance';
+import { cuenta, mirar, sincronizar } from './cuenta.svelte';
 import { Chispas, NIVEL, NIVEL_CLARO, TONOS } from './chispas';
 import { Controles, type Aparato } from './controles';
 import { Sonido } from './sonido';
@@ -28,6 +30,7 @@ import { teclaDe, type Accion } from './teclas';
 export type Pantalla = 'menu' | 'sala' | 'carrera' | 'pausa' | 'fin' | 'podio' | 'espera';
 /** Lo que se dibuja de un carro entre dos tics, y lo que solo es para verse. */
 interface Visto { x: number; y: number; z: number; rumbo: number; cruce: number; rueda: number; cabeza: number; ladea: number; alza: number; sol: number; figura: Figura; malla: Malla; /** De 0 a 1 mientras es bus. */ bus: number }
+const IDS = MAPAS.map((m) => m.id);
 const m1: Muestra = { x: 0, y: 0, z: 0, tx: 0, tz: 1, w: 6, k: 0 }, A = new Float32Array(16), B = new Float32Array(16);
 
 export class Juego {
@@ -78,9 +81,9 @@ export class Juego {
 	private k = 1; private diceHasta = 0; private explicados = new Set<number>(); private contados = 0; private desdeCuenta = 0;
 	constructor(private lienzo: HTMLCanvasElement) {
 		this.controles = new Controles({ pausa: () => this.pausar(), habla: (n) => { if (!this.linea) return; if (n < 0) this.hablando = !this.hablando; else this.linea.gesto(n); }, volver: () => this.volver(), aparato: (a) => (this.aparato = a), timon: (p) => (this.timon = p) });
-		this.aplicar(); this.aparato = this.controles.aparato; this.pista = pistaDe(this.ajustes.mapa);
+		this.huella = this.seña(); this.aplicar(); this.aparato = this.controles.aparato; this.pista = pistaDe(this.ajustes.mapa);
 		Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos });
-		document.addEventListener('visibilitychange', () => { this.sonido.callar(document.hidden); if (document.hidden && this.pantalla === 'carrera' && !this.linea) this.pausar(); });
+		document.addEventListener('visibilitychange', () => { this.sonido.callar(document.hidden); if (document.hidden && this.pantalla === 'carrera' && !this.linea) this.pausar(); if (document.hidden) { if (this.subida) void this.subir(); } else if (this.pantalla === 'menu') void this.verCuenta(); });
 		this.nueva();
 		void this.levantar();
 	}
@@ -98,6 +101,8 @@ export class Juego {
 		this.ponerCalidad(); await this.poner(); this.medida.jugable = Math.round(performance.now());
 		if (this.pedido) this.jugar();
 		requestAnimationFrame(this.cuadro);
+		// La cuenta va de última: nadie espera por ella para jugar.
+		setTimeout(() => void this.verCuenta(), 300);
 	}
 	/** Arma la pista de ahora. Se hace en el aparato, con código: cambiar de pista no descarga nada. */
 	private async poner() {
@@ -112,7 +117,7 @@ export class Juego {
 	/** Cambia de pista. `n` es su puesto en la lista, dando la vuelta. */
 	async irA(n: number) {
 		const d = MAPAS[(n + MAPAS.length) % MAPAS.length]; if (d.id === this.pista.datos.id || (this.listo !== 1 && this.listo < 0.3)) return;
-		this.ajustes.mapa = d.id; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); this.pista = pistaDe(d.id); this.nueva(); this.ponerCamara(true); await this.poner();
+		this.ajustes.mapa = d.id; this.grabar(); this.pista = pistaDe(d.id); this.nueva(); this.ponerCamara(true); await this.poner();
 		if (this.pedido && this.listo === 1) this.jugar();
 	}
 	get mapa() { return MAPAS.findIndex((m) => m.id === this.pista.datos.id); }
@@ -181,7 +186,7 @@ export class Juego {
 	nuevaCopa(id: string) { const a = this.ajustes; this.semilla = (this.semilla * 48271 + 11) >>> 0; this.corrida = empezarCopa(id, { nombre: a.nombre || T('Tú'), ...this.conQue, pintura: this.puesta, quien: 'tu' }, a.dificultad, this.semilla); this.guardarCopa(); this.modo = 'copa'; this.jugar(); }
 	seguirCopa() { if (!this.ajustes.copa) return; this.corrida = $state.snapshot(this.ajustes.copa) as Corrida; this.modo = 'copa'; this.jugar(); }
 	dejarCopa() { this.corrida = null; this.guardarCopa(); }
-	private guardarCopa() { this.ajustes.copa = this.corrida && !acabada(this.corrida) ? this.corrida : null; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
+	private guardarCopa() { this.ajustes.copa = this.corrida && !acabada(this.corrida) ? this.corrida : null; this.grabar(); }
 	/** Los tres primeros de la copa, en sus cajones, frente a la meta. */
 	podio() {
 		const c = this.corrida; if (!c) return; const l = posiciones(c); this.modo = 'carrera'; this.nueva([...l.slice(0, 3), ...l.slice(3)].map((i) => c.gente[i])); this.pantalla = 'podio'; this.sonido.prisa = 1; this.sonido.efecto('meta');
@@ -232,7 +237,27 @@ export class Juego {
 	/** Vuelve a la pista, mirando hacia adelante. */
 	volver() { const c = this.yo, pr = c.prog; if (this.carrera.t < 0 || c.llego) return; poner(this.pista, c, this.pista.aVuelta(c.ruta, c.s), 0); c.prog = pr; }
 	private aplicar() { const a = this.ajustes; hablar(a.idioma); this.controles.poner($state.snapshot(a.teclas), a.zurdo, a.solo); }
-	guardar() { guardarAjustes($state.snapshot(this.ajustes) as Ajustes); this.aplicar(); Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos }); this.sonido.nivelar(); if (this.listo === 1) this.ponerCalidad(); }
+	guardar() { this.grabar(); this.aplicar(); Object.assign(this.sonido.volumen, { musica: this.ajustes.musica, efectos: this.ajustes.efectos }); this.sonido.nivelar(); if (this.listo === 1) this.ponerCalidad(); }
+	/** Guarda en el aparato y, si cambió el avance y hay cuenta, también allá: como mucho una vez por minuto. */
+	private grabar() {
+		const f = this.seña(); if (f !== this.huella) { this.ajustes.tocado = Date.now(); this.huella = f; if (cuenta.nombre && !this.subida) this.subida = window.setTimeout(() => void this.subir(), Math.max(1500, this.subio + 60_000 - Date.now())); }
+		guardarAjustes($state.snapshot(this.ajustes) as Ajustes);
+	}
+	private huella = ''; private subida = 0; private subio = 0; private miro = 0; private mirando = false;
+	private seña() { return JSON.stringify({ ...empacar($state.snapshot(this.ajustes) as Ajustes, {}), tocado: 0 }); }
+	private avance() { return empacar($state.snapshot(this.ajustes) as Ajustes, fantasmasDe(IDS)); }
+	private junta(n: unknown) { const antes = [this.ajustes.piloto, this.ajustes.modelo, this.ajustes.pintura].join(), q = juntar($state.snapshot(this.ajustes) as Ajustes, fantasmasDe(IDS), n); Object.assign(this.ajustes, q.ajustes); ponerFantasmas(q.fantasmas); this.huella = this.seña(); guardarAjustes($state.snapshot(this.ajustes) as Ajustes); if (this.listo === 1 && this.pantalla === 'menu' && !this.linea && antes !== [this.ajustes.piloto, this.ajustes.modelo, this.ajustes.pintura].join()) this.nueva(); }
+	private async subir(leyendo?: boolean) { clearTimeout(this.subida); this.subida = 0; this.subio = Date.now(); await sincronizar((n) => this.junta(n), () => JSON.stringify(this.avance()), leyendo); }
+	/** Pregunta por la cuenta: al abrir, y al volver a la pestaña por si acaba de entrar o de comprar. */
+	async verCuenta() {
+		if (this.mirando || Date.now() - this.miro < 4000) return; this.mirando = true; this.miro = Date.now();
+		try {
+			const antes = cuenta.nombre, quien = await mirar(); if (!quien) return;
+			// Entró otra persona en el mismo aparato: su avance es el de su cuenta, no el de quien jugaba antes.
+			if (this.ajustes.dueno && this.ajustes.dueno !== quien) { respaldar($state.snapshot(this.ajustes) as Ajustes); Object.assign(this.ajustes, sinAvance(this.ajustes, IDS)); this.nueva(); }
+			const cambio = this.ajustes.dueno !== quien; this.ajustes.dueno = quien; this.huella = this.seña(); guardarAjustes($state.snapshot(this.ajustes) as Ajustes); if (cambio || !antes || this.subida) await this.subir(cambio || !antes);
+		} finally { this.mirando = false; }
+	}
 	avisar(a: string, b = '', dura = 2.2) { this.hud.aviso = a; this.hud.aviso2 = b; this.hud.avisoN++; this.avisoHasta = this.reloj + dura; }
 
 	/** Una línea corta sobre objetos: no tapa la pista como un aviso. */
@@ -300,7 +325,7 @@ export class Juego {
 		this.ajustes.relojes[id] = { v: REGLAS, t: Math.min(yo.llego, antes?.t ?? Infinity), vueltas: de }; this.ajustes.visto = true;
 		this.hecho = { t: yo.llego, medalla: m1, nueva: m1 < m0, dif: antes ? yo.llego - antes.t : null, vueltas, mejor: vueltas.indexOf(corta), nuevaVuelta };
 		if (m1 === 0 && m0 > 0) this.sumar('oros', true);
-		guardarAjustes($state.snapshot(this.ajustes) as Ajustes);
+		this.grabar();
 	}
 	private terminar() {
 		this.controles.activo = false; this.sonido.prisa = 1;
@@ -310,18 +335,18 @@ export class Juego {
 			if (acabada(c)) { const l = posiciones(c).indexOf(0) + 1, k = `${c.copa}-${c.dificultad}`; this.sumar('copas', true); if (l === 1) this.sumar('trofeos', true); if (l <= 3) this.ajustes.copas[k] = Math.min(l, this.ajustes.copas[k] ?? 9); }
 			this.ajustes.visto = true; this.guardarCopa(); this.pantalla = 'fin'; return;
 		}
-		if (this.clase) { this.ajustes.escuela = this.ajustes.visto = this.ajustes.uso = this.ajustes.luna = true; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); this.sonido.efecto('meta'); this.pantalla = 'fin'; return; }
+		if (this.clase) { this.ajustes.escuela = this.ajustes.visto = this.ajustes.uso = this.ajustes.luna = true; this.grabar(); this.sonido.efecto('meta'); this.pantalla = 'fin'; return; }
 		if (this.modo === 'reloj') { this.cerrarReloj(); this.pantalla = 'fin'; return; }
 		if (this.modo === 'reto' && this.vigia && this.prueba) {
 			const v = this.vigia, bien = v.estado === 'hecho', antes = this.ajustes.retos[this.prueba.id], nueva = bien && (!antes || v.t < antes), oro = bien && medallaReto(this.prueba, v.t) === 0 && medallaReto(this.prueba, antes) > 0;
-			if (nueva) this.ajustes.retos[this.prueba.id] = v.t; if (oro) this.sumar('oros', true); this.logro = { bien, t: v.t, por: v.por, nueva }; this.ajustes.visto = true; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); this.sonido.efecto(bien ? 'meta' : 'vacio'); this.pantalla = 'fin'; return;
+			if (nueva) this.ajustes.retos[this.prueba.id] = v.t; if (oro) this.sumar('oros', true); this.logro = { bien, t: v.t, por: v.por, nueva }; this.ajustes.visto = true; this.grabar(); this.sonido.efecto(bien ? 'meta' : 'vacio'); this.pantalla = 'fin'; return;
 		}
-		if (this.modo === 'elimina') { this.pantalla = 'fin'; this.hud.marca = ''; if (!this.contada) { this.contada = true; this.sumar('carreras', true); if (this.carrera.lugar(this.yo.id) === 1) this.sumar('ganadas', true); this.ajustes.visto = true; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); } this.hacerTabla(); return; }
+		if (this.modo === 'elimina') { this.pantalla = 'fin'; this.hud.marca = ''; if (!this.contada) { this.contada = true; this.sumar('carreras', true); if (this.carrera.lugar(this.yo.id) === 1) this.sumar('ganadas', true); this.ajustes.visto = true; this.grabar(); } this.hacerTabla(); return; }
 		this.pantalla = 'fin';
 		const yo = this.yo, k = claveMarca(this.ajustes.dificultad, this.pista.datos.id), m = this.ajustes.marcas[k];
 		this.hud.marca = '';
 		if (!this.linea) { if (!m || yo.llego < m.carrera) this.hud.marca = m ? '¡Tu mejor carrera!' : 'Primera marca guardada'; else if (yo.mejor < m.vuelta) this.hud.marca = '¡Tu mejor vuelta!'; this.ajustes.marcas[k] = { carrera: Math.min(m?.carrera ?? Infinity, yo.llego), vuelta: Math.min(m?.vuelta ?? Infinity, yo.mejor) }; this.ajustes.visto = true; }
-		if (!this.contada) { this.contada = true; this.sumar('carreras', true); if (this.carrera.lugar(yo.id) === 1) this.sumar('ganadas', true); guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
+		if (!this.contada) { this.contada = true; this.sumar('carreras', true); if (this.carrera.lugar(yo.id) === 1) this.sumar('ganadas', true); this.grabar(); }
 		this.hacerTabla();
 	}
 	hacerTabla() { const c = this.carrera; this.tabla = c.orden.map((id) => { const k = c.carros[id]; return { nombre: k.nombre, piloto: k.piloto, t: k.llego, yo: k === this.yo, bot: k.quien === 'bot' || (!!this.linea && !!this.linea.esBot(id)) }; }); }
@@ -383,7 +408,7 @@ export class Juego {
 		else if (yo) S.efecto(o === O.raspadura ? 'acelerador' : o === O.talingo ? 'talingo' : o === O.aguacero ? 'mojado' : o === O.pintao ? 'objeto' : 'lanza');
 		if (o === O.raspadura && yo) this.cam.tiembla = Math.max(this.cam.tiembla, 0.22);
 		if (o === O.aguacero && !yo && this.yo.mojado > 3) this.decir(T('¡{0} mandó un aguacero!', c.nombre), '', 1.8);
-		if (yo && !this.ajustes.uso) { this.ajustes.uso = true; guardarAjustes($state.snapshot(this.ajustes) as Ajustes); }
+		if (yo && !this.ajustes.uso) { this.ajustes.uso = true; this.grabar(); }
 		if (yo && n & CARGADO) this.decir(T('¡Va cargado!'), '', 1.2);
 	}
 	/** Pone cada carro entre los dos últimos tics y le mueve los huesos. */
