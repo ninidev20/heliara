@@ -145,7 +145,8 @@ Siete objetos para ti y para los rivales, con ayuda a quien va atrás.
 
 ### 🟡 0.13 · Cuenta y compra (construida y apagada)
 **Ya está:** la demo sabe qué deja correr; el avance se guarda en la cuenta y en el aparato; la compra abre el juego, se recupera en otro aparato y una devolución lo cierra; las salas le preguntan a la cuenta quién compró. Detalles en [CUENTA.md](CUENTA.md). Se probó con el código real de la cuenta y pagos simulados, sin tienda ni dinero.
-**Falta:** poner Heliara en el catálogo de ninidev20.dev, regalar una copia y una compra de prueba de verdad. Que baste con que un amigo compre para correr juntos en las seis pistas es una idea sin decidir: hoy todos lo necesitan.
+**En vivo desde la 0.13.0**, sin vender nada. **0.13.1:** rivales más parejos con la gente: en Tranquilo y Normal cada uno corre a un paso distinto, quién es el más rápido cambia en cada carrera y, si te fue mal, el final ofrece rivales más suaves. Lo mide `pruebas/justo.test.ts` con una persona fingida.
+**Falta:** regalar una copia y una compra de prueba de verdad. Que baste con que un amigo compre para correr juntos en las seis pistas es una idea sin decidir: hoy todos lo necesitan.
 **Entra:** entrar con la cuenta NiniDev20, guardar el avance en la cuenta y en el aparato, desbloquear con la compra, regalar una copia, recuperar la compra en otro aparato. El pago va por la misma tienda que Noctara.
 **Está lista cuando:** una compra de prueba desbloquea, se recupera en otro aparato y nadie sin compra pasa de la demo. Queda apagado hasta el visto bueno.
 

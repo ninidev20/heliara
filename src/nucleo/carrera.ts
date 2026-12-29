@@ -38,11 +38,13 @@ export class Carrera {
 	corte = 0;
 	private cierra = Infinity;
 	private z: Azar;
+	/** Qué tan rápido le toca ser a cada rival: cambia en cada carrera, para que no gane siempre el mismo. */
+	private turnos: number[];
 	/** Desde cuándo pide turbo cada quien en la salida, para el arranque perfecto. */
 	private arranque = new Map<number, number>();
 	constructor(readonly pista: Pista, gente: Inscrito[], readonly semilla: number, readonly dificultad: Nivel = 'normal', readonly vueltas = VUELTAS, private conObjetos = true, /** Cada cuántos segundos sale el último. Cero: no sale nadie. */ readonly elimina = 0) {
 		this.corte = elimina;
-		this.z = new Azar(semilla); this.objetos = new Objetos(semilla);
+		this.z = new Azar(semilla); this.turnos = new Azar(semilla ^ 0x5bd1e995).mezcla(gente.slice(0, CUPO).flatMap((g, i) => (g.quien === 'bot' ? [i] : []))); this.objetos = new Objetos(semilla);
 		gente.slice(0, CUPO).forEach((g, i) => {
 			const c: Carro = carroNuevo(i, g.nombre, g.piloto, g.modelo, g.quien, pista.mangos.length, pista.pinatas.length);
 			poner(pista, c, -5 - i * 3.1, i % 2 ? 2.5 : -2.5);
@@ -53,7 +55,7 @@ export class Carrera {
 		this.orden = this.carros.map((c) => c.id);
 	}
 	/** Un carro sin dueño lo toma un bot: rivales de relleno, quien se desconectó y quien ya llegó. */
-	hacerBot(c: Carro) { this.bots.set(c.id, new Bot(this.semilla ^ (c.id * 7919 + 13), this.dificultad, c.id, undefined, c.quien === 'bot' ? c.piloto : 0)); }
+	hacerBot(c: Carro) { this.bots.set(c.id, new Bot(this.semilla ^ (c.id * 7919 + 13), this.dificultad, c.quien === 'bot' ? this.turnos.indexOf(c.id) : 2, undefined, c.quien === 'bot' ? c.piloto : 0)); }
 	vuelta(c: Carro) { return topar(Math.floor(c.prog / this.pista.largo) + 1, 1, this.vueltas); }
 	lugar(id: number) { return this.orden.indexOf(id) + 1; }
 
@@ -142,7 +144,7 @@ export class Carrera {
 	private revisar(c: Carro, total: number) {
 		if (this.fin) return;
 		const n = Math.floor(c.prog / this.pista.largo);
-		if (c.llego || n <= c.vueltas) { if (n > c.vueltas) c.vueltas = n; return; }
+		if (c.llego || n <= c.vueltas) return;
 		if (c.vueltas === 0 && n >= 1 || n > c.vueltas) {
 			const tardo = this.t - c.desde;
 			if (n >= 1) c.mejor = c.mejor ? Math.min(c.mejor, tardo) : tardo;

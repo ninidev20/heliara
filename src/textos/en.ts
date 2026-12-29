@@ -3,7 +3,7 @@
 export const EN: Record<string, string> = {
 	// Menú
 	'En la última vuelta cae el sol y cambia la pista': 'On the last lap the sun sets and the track changes',
-	Tranquilo: 'Chill', Normal: 'Normal', Picante: 'Spicy', Rivales: 'Rivals', Correr: 'Race', 'Armando la pista…': 'Building the track…', 'Armando {0}…': 'Building {0}…',
+	Tranquilo: 'Chill', Normal: 'Normal', Picante: 'Spicy', Rivales: 'Rivals', 'Con rivales más suaves': 'With easier rivals', Correr: 'Race', 'Armando la pista…': 'Building the track…', 'Armando {0}…': 'Building {0}…',
 	'Pista anterior': 'Previous track', 'Pista siguiente': 'Next track', 'Pista de carreras': 'Race track',
 	Modos: 'Modes', Garaje: 'Garage', 'Con gente': 'Online', 'Con amigos': 'With friends', Objetos: 'Items', Ajustes: 'Settings', 'Aprende en un minuto': 'Learn in a minute',
 	'Código de sala': 'Room code', Entrar: 'Join', '{0} en {1} · 3 vueltas': '{0} in {1} · 3 laps', 'Tu marca: {0}, mejor vuelta {1}': 'Your record: {0}, best lap {1}',
