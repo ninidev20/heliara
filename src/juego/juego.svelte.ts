@@ -225,7 +225,7 @@ export class Juego {
 			corte: () => { this.sinSenal = true; if (l.estado === 'corriendo' && !this.carrera.fin) for (const c of this.carrera.carros) if (c !== this.yo && !c.llego) { c.quien = 'bot'; this.carrera.hacerBot(c); } },
 			vuelve: () => { this.sinSenal = false; for (const c of this.carrera.carros) if (c !== this.yo && c.quien === 'bot') { c.quien = 'red'; this.carrera.bots.delete(c.id); } if (this.pantalla === 'carrera') this.avisar(T('¡Volviste!'), '', 1.2); },
 			gesto: (de, n) => { const g = l.gente.find((q) => q.id === de); if (!g || !this.ajustes.gestos) return; const k = ++this.nDicho; this.dichos = [...this.dichos.filter((d) => d.de !== de), { k, de, nombre: g.nombre, n }].slice(-4); setTimeout(() => (this.dichos = this.dichos.filter((d) => d.k !== k)), 2600); },
-			cierra: (por) => { if (por === 'red' && this.pantalla === 'sala') void this.preguntar(); this.linea = null; this.sala = null; this.sinSenal = this.hablando = false; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
+			cierra: (por) => { if (this.linea !== l) return; if (l.privada && (this.pantalla === 'carrera' || this.pantalla === 'pausa')) { this.salir(); this.sala = null; this.porque = por; return; } if (por === 'red' && this.pantalla === 'sala') void this.preguntar(); this.linea = null; this.sala = null; this.sinSenal = this.hablando = false; this.porque = por; if (this.pantalla === 'sala' || this.pantalla === 'fin') this.pantalla = 'menu'; else if (this.pantalla === 'carrera' || this.pantalla === 'pausa') this.soloBots(); }
 		}, undefined, (codigo) => cable(`sala/${codigo}`));
 		this.linea = l;
 	}

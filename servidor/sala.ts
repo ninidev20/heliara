@@ -66,7 +66,11 @@ export class Sala {
 			if (this.privada && this.gente.size === 1 && this.pistas.includes(m.mapa as string)) this.mapa = m.mapa as string;
 			if (!this.privada) this.en = this.gente.size === 1 ? ESPERA_SOLO : this.gente.size >= CUPO ? Math.min(this.en ?? 4, 4) : Math.min(this.en ?? ESPERA_JUNTOS, ESPERA_JUNTOS);
 			this.contar(); this.cambia();
-		} else if (m.que === 'empezar') { if (this.gente.has(p.id) && this.privada && !this.carrera && p.id === this.jefe) this.largar(); }
+		} else if (m.que === 'empezar') { if (this.gente.has(p.id) && this.privada && !this.carrera && p.id === this.jefe) {
+			// En una revancha no quitar el asiento de quien se está reconectando.
+			if (this.puestos.length && (this.presentes.length < 2 || this.presentes.length !== this.gente.size)) return;
+			this.largar();
+		} }
 		else if (m.que === 'chao') this.salir(c);
 		else if (m.que === 'voto') { if (this.gente.has(p.id) && !this.carrera && Number.isInteger(m.n) && (m.n as number) >= 0 && (m.n as number) < this.opciones.length) { p.voto = p.voto === m.n ? -1 : (m.n as number); this.contar(); } }
 		else if (m.que === 'gesto') { if (this.gente.has(p.id) && Number.isInteger(m.n) && (m.n as number) >= 0 && (m.n as number) < GESTOS.length && this.reloj - p.gesto >= CALMA) { p.gesto = this.reloj; for (const q of this.presentes) this.decir(q, { que: 'gesto', de: p.id, n: m.n as number }); } }

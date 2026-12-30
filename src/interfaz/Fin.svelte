@@ -7,6 +7,7 @@
 	import Voto from './Voto.svelte';
 	import MasJuegos from './MasJuegos.svelte';
 	let { j }: { j: Juego } = $props();
+	const esperar = $derived(!!j.sala && (j.sala.gente.length < 2 || j.sala.gente.some((p) => p.cayo)));
 	const elimina = $derived(j.modo === 'elimina');
 	const yo = $derived(j.tabla.findIndex((q) => q.yo) + 1);
 	const titulo = $derived(T(yo === 1 ? '¡Ganaste!' : yo <= 3 ? '¡Al podio!' : elimina ? 'Quedaste fuera' : 'Buena carrera'));
@@ -23,7 +24,7 @@
 		{#if !elimina}<p class="mejor">{T('Tu mejor vuelta: {0}', reloj(j.yo.mejor))}</p>{/if}
 		{#if j.linea}<div class="junto"><Voto {j} /><Gestos {j} /></div>{/if}
 		<div class="botones">
-			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" onclick={() => j.linea?.empezar()}>{T('Revancha')}</button>{/if}
+			{#if j.linea}<p class="borde">{j.sala?.privada ? (j.sala.jefe ? '' : T('Espera a que quien hizo la sala dé la revancha')) : T('Otra carrera en {0} s', j.sala?.en ?? '…')}</p>{#if j.sala?.privada && j.sala.jefe}<button class="pieza sol" disabled={esperar} onclick={() => j.linea?.empezar()}>{esperar ? T('Esperando a tus amigos…') : T('Revancha')}</button>{/if}
 			{:else}<!-- svelte-ignore a11y_autofocus --><button autofocus class="pieza sol" onclick={() => j.jugar()}>{T('Revancha')}</button>{#if suave}<button class="pieza mar" onclick={() => { j.ajustes.dificultad = suave; j.guardar(); j.jugar(); }}>{T('Con rivales más suaves')}</button>{/if}{/if}
 			<button data-volver class="pieza" onclick={() => j.salir()}>{T('Menú')}</button><MasJuegos {j} callado />
 		</div>
