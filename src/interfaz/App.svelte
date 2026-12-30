@@ -2,6 +2,8 @@
 	import { T } from '../juego/idioma.svelte';
 	import { onMount } from 'svelte';
 	import { NOMBRE } from '../config';
+	import { conAmigos, miSala, oirAmigos } from '../juego/amigos';
+	import { CUPO } from '../nucleo/carrera';
 	import { Juego } from '../juego/juego.svelte';
 	import Completo from './Completo.svelte';
 	import Fin from './Fin.svelte';
@@ -22,7 +24,11 @@
 		if (location.hash === '#prueba') (window as unknown as { heliara: Juego }).heliara = j;
 		// El enlace de un amigo trae el código de su sala.
 		const m = location.hash.match(/^#sala-([A-Z0-9]{5})$/); if (m) { j.quien = 'amigos'; if (j.servidor) j.conectar(`sala/${m[1]}`); }
+		else if (conAmigos()) { j.quien = 'amigos'; j.conectar('nueva'); }
+		void oirAmigos();
 	});
+	// Tus amigos de NiniDev20 pueden entrar mientras haya sala.
+	$effect(() => { const s = j?.sala; miSala(s?.privada && s.codigo ? { codigo: s.codigo, gente: s.gente.length, caben: CUPO } : null); });
 </script>
 
 <canvas bind:this={lienzo} aria-label={T('Pista de carreras')}></canvas>
